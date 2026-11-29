@@ -10,7 +10,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 @property --gl{syntax:"<color>";inherits:true;initial-value:rgb(124 108 255 / .5)}
-:root{--bg:#0f1014;--sf:#1b1c22;--tx:#f4f4f6;--mu:#a3a5ad;--gl:rgb(124 108 255 / .5);color-scheme:dark;transition:--gl 1.2s}
+@property --c1{syntax:"<color>";inherits:true;initial-value:#4b3fbf}
+@property --c2{syntax:"<color>";inherits:true;initial-value:#8f3fbf}
+@property --c3{syntax:"<color>";inherits:true;initial-value:#2a3a8f}
+@property --cb{syntax:"<color>";inherits:true;initial-value:#14122a}
+:root{--bg:#0f1014;--sf:#1b1c22;--tx:#f4f4f6;--mu:#a3a5ad;--gl:rgb(124 108 255 / .5);color-scheme:dark;transition:--gl 1.2s,--c1 1.4s,--c2 1.4s,--c3 1.4s,--cb 1.4s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:500 16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
@@ -38,7 +42,10 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #mini .art{width:44px;height:44px;border-radius:50%}
 #mini .tx{flex:1;text-align:left}
 #mini .pbtn{width:46px;height:46px;background:#c9c2ff;color:#1d1840}
-#pl{z-index:10;background:radial-gradient(circle 430px at 50% 300px,var(--gl),transparent 100%),var(--bg);display:flex;flex-direction:column}
+#pl{z-index:10;background:var(--cb);display:flex;flex-direction:column}
+#bg{position:fixed;inset:-25%;z-index:-1;background:radial-gradient(circle at 25% 20%,var(--c1),transparent 58%),radial-gradient(circle at 80% 45%,var(--c2),transparent 58%),radial-gradient(circle at 35% 90%,var(--c3),transparent 62%);animation:dr 26s ease-in-out infinite alternate}
+@keyframes dr{to{transform:translate(6%,-5%) rotate(12deg) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){#bg{animation:none}}
 #pl .top{display:flex;justify-content:space-between;align-items:center}
 #pl .top .g{width:44px;height:44px}
 #pl .big{width:min(300px,76vw);aspect-ratio:1;margin:28px auto 0;border-radius:40px;box-shadow:0 0 90px 22px var(--gl)}
@@ -71,6 +78,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <div id="mini" hidden><div class="art"></div><div class="tx" id="mtx"><b id="mt"></b><i id="ma"></i></div><button class="g pbtn" id="mb" aria-label="Play or pause"></button></div>
 </section>
 <section id="pl" class="scr" hidden>
+<div id="bg"></div>
 <div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" style="font-size:14px;font-weight:700">Now playing</div><span style="width:44px"></span></div>
 <div class="art big"></div>
 <h3 id="t"></h3><div class="ar" id="a"></div>
@@ -112,7 +120,8 @@ $('#files').onclick=()=>$('#fi').click();
 $('#fi').onchange=e=>{dir=null;readAll([...e.target.files].map(f=>({name:f.name,getFile:async()=>f})),false)};
 function list(){$('#cnt').textContent=songs.length+' songs';$('#ls').innerHTML=songs.map((s,i)=>{const u=cu(s);return `<button class="r" data-i="${i}"><span class="cv" style="background:${u?'#333':grad(s.title)}">${u?'<img alt="" src="'+u+'">':''}</span><span class="tx"><b>${esc(s.title)}</b><i>${esc(s.artist)}</i></span></button>`}).join('')}
 $('#ls').onclick=e=>{const b=e.target.closest('.r');if(b)play(+b.dataset.i)};
-function setGlow(s,u){const r=document.documentElement.style,set=(a,b,c)=>r.setProperty('--gl',`rgb(${a} ${b} ${c} / .5)`);if(!u){r.setProperty('--gl',`hsl(${hue(s.title)} 80% 62% / .5)`);return}const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let R=0,G=0,B=0,W=0;for(let k=0;k<d.length;k+=4){const mx=Math.max(d[k],d[k+1],d[k+2]),mn=Math.min(d[k],d[k+1],d[k+2]),sa=(mx-mn)/(mx||1),w=.1+sa*sa;R+=d[k]*w;G+=d[k+1]*w;B+=d[k+2]*w;W+=w}set(R/W|0,G/W|0,B/W|0)};im.src=u}
+function paint(hs,sa){const L=[38,32,28],r=document.documentElement.style,w=h=>(Math.round(h)%360+360)%360;hs.forEach((h,i)=>r.setProperty('--c'+(i+1),`hsl(${w(h)} ${sa}% ${L[i]}%)`));r.setProperty('--cb',`hsl(${w(hs[0])} 40% 9%)`);r.setProperty('--gl',`hsl(${w(hs[0])} 70% 55% / .5)`)}
+function setGlow(s,u){const h0=hue(s.title);if(!u){paint([h0,h0+40,h0-40],60);return}const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data,b={};let S=0,N=0;for(let k=0;k<d.length;k+=4){const R=d[k],G=d[k+1],B=d[k+2],mx=Math.max(R,G,B),dl=mx-Math.min(R,G,B),sa=dl/(mx||1);if(mx<40||sa<.15)continue;let h=mx===R?((G-B)/dl+6)%6:mx===G?(B-R)/dl+2:(R-G)/dl+4;h*=60;const q=Math.floor(h/40),w=sa*mx,e=b[q]||(b[q]={w:0,h:0});e.w+=w;e.h+=h*w;S+=sa*w;N+=w}const t=Object.values(b).sort((p,q)=>q.w-p.w).slice(0,3).map(e=>e.h/e.w);if(!t.length){paint([h0,h0+40,h0-40],25);return}while(t.length<3)t.push(t[0]+(t.length===1?40:-40));paint(t,Math.min(75,Math.max(45,Math.round(S/N*100))))};im.src=u}
 function ui(s){const u=cu(s);$('#t').textContent=$('#mt').textContent=s.title;$('#a').textContent=$('#ma').textContent=s.artist;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u})`:grad(s.title));setGlow(s,u);$('#mini').hidden=false;
 if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album,artwork:u?[{src:u,sizes:'256x256',type:'image/jpeg'}]:[]})}
 async function play(i,retry){const s=songs[i];if(!s)return;try{const f=await s.h.getFile();if(au._u)URL.revokeObjectURL(au._u);au.src=au._u=URL.createObjectURL(f);cur=i;ui(s);await au.play()}catch(e){if(!retry&&s.h.requestPermission&&await s.h.requestPermission({mode:'read'})==='granted')return play(i,1);say('Could not play that song. Try reconnecting your folder.')}}
