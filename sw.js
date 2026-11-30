@@ -1,4 +1,7 @@
-const C='pp-v1';
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json'])));self.skipWaiting()});
-self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).then(r=>{const k=r.clone();caches.open(C).then(c=>c.put(e.request,k));return r}).catch(()=>caches.match(e.request)))});
+// Sonata service worker: network first, cached copy when offline.
+const CACHE='sonata-v1';
+const CORE=['./','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/favicon.svg'];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)));self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()))});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!/^https?:/.test(r.url)||r.url.includes('lrclib.net'))return;
+ e.respondWith(fetch(r).then(res=>{if(res.ok||res.type==='opaque'){const k=res.clone();caches.open(CACHE).then(c=>c.put(r,k))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});

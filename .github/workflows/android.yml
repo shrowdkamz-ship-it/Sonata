@@ -1,0 +1,70 @@
+name: Build Android app
+
+# Builds a signed Sonata APK and publishes it as a GitHub release.
+# Runs when the Android project changes, or by hand from the Actions tab.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.SONATA_KEYSTORE_B64 != '' && secrets.SONATA_STORE_PASSWORD != '' }}
+    steps:
+      - name: Waiting for the signing secrets
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Add the SONATA_KEYSTORE_B64 and SONATA_STORE_PASSWORD secrets, then run this workflow again."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+
+      - uses: actions/setup-java@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          gradle-version: '8.9'
+
+      - name: Restore signing key
+        if: env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.SONATA_KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/sonata.jks
+
+      - name: Build APK
+        if: env.HAS_KEY == 'true'
+        working-directory: android
+        env:
+          SONATA_STORE_PASSWORD: ${{ secrets.SONATA_STORE_PASSWORD }}
+          SONATA_VERSION_CODE: ${{ github.run_number }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        if: env.HAS_KEY == 'true'
+        run: cp android/app/build/outputs/apk/release/app-release.apk sonata-1.0.${{ github.run_number }}.apk
+
+      - name: Publish release
+        if: env.HAS_KEY == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Sonata 1.0.${{ github.run_number }}
+          make_latest: true
+          files: sonata-1.0.${{ github.run_number }}.apk
+          body: |
+            Download the APK below on your Android phone and open it to install.
+            If Android asks, allow installs from your browser or file manager.
+            Updating: install the new APK over the old one. Your songs, playlists and lyrics stay.

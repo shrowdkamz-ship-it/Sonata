@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1014">
-<title>Pocket Player</title>
+<title>Sonata</title>
+<meta name="description" content="Sonata: a music player for the songs on your phone, with cover-colour backgrounds, synced lyrics and playlists.">
+<meta name="application-name" content="Sonata"><meta name="apple-mobile-web-app-title" content="Sonata">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 @property --gl{syntax:"<color>";inherits:true;initial-value:rgb(124 108 255 / .5)}
@@ -70,6 +73,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .sbar{display:flex;align-items:center;gap:12px;height:52px;border-radius:26px;background:var(--sf);padding:0 18px;color:var(--mu)}
 .sbar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:500 16px "Plus Jakarta Sans",system-ui,sans-serif}
 .sbar:focus-within{box-shadow:inset 0 0 0 2px #7c6cff}
+.sbar input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .sh{font-size:22px;font-weight:800;margin:26px 0 12px}
 .hz{display:flex;gap:14px;overflow-x:auto;margin:0 -24px;padding:0 24px;scrollbar-width:none}
 .tl{flex:none;width:148px;text-align:left}
@@ -163,10 +167,13 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .tg:before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .tg:checked{background:var(--ac)}.tg:checked:before{transform:translateX(20px)}
 .tg:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.brand{display:flex;align-items:center;gap:12px;font-size:26px;font-weight:800;letter-spacing:-.03em;margin-bottom:auto;padding-top:8px}
+.about{font-size:13px;color:var(--mu);text-align:center;margin:26px 0 0;line-height:1.6}.about a{color:var(--ac);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
 <section id="welcome" class="scr">
+<div class="brand"><svg width="44" height="44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="23" fill="#0f1730"/><g transform="translate(9 9) scale(.82)"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="url(#g)"/><path d="M50.5 70V22" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round"/></g></svg><span>sonata</span></div>
 <h1>Let's find<br>your music</h1>
 <p class="mu" style="margin:0 0 28px;max-width:320px">Pick the folder where your songs live. They stay on your phone and nothing is uploaded.</p>
 <button class="bt m" id="pick">Choose music folder</button>
@@ -209,6 +216,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <label class="sr"><span><b>Dark mode</b></span><input type="checkbox" class="tg" id="i-dark"></label>
 </div>
 <div class="sl">Library</div><div class="card"><button class="sr" id="chg"><span><b>Choose music folder</b></span></button><button class="sr" id="rs"><span><b>Rescan for new songs</b></span></button></div>
+<p class="about">Sonata 1.0<br><a href="https://github.com/shrowdkamz-ship-it/Sonata" target="_blank" rel="noopener">About this project on GitHub</a></p>
 </section>
 <section id="pp" class="scr" hidden>
 <button class="bk" id="ppb">&lsaquo; Playlists</button>
@@ -492,7 +500,7 @@ const tabsLbl=()=>$('#v-tabs').textContent=cfg.tabs.filter(t=>t[1]).map(t=>TABN[
 function setUI(){$('#v-speed').textContent=(+cfg.speed).toFixed(1)+'x';$('#i-speed').value=cfg.speed;$('#v-xf').textContent=cfg.xf?cfg.xf+(cfg.xf===1?' second':' seconds'):'Off';$('#i-xf').value=cfg.xf;$('#i-sil').checked=cfg.sil;$('#i-lock').checked=cfg.lock;$('#i-dup').checked=cfg.nodup;$('#i-dark').checked=cfg.dark;$('#v-queue').textContent=cfg.qm==='all'?'Play all songs in the list':'Play only the song you tap';$('#v-mpl').textContent=pls.length+(pls.length===1?' playlist':' playlists');tabsLbl();sleepLbl()}
 function theme(){document.documentElement.dataset.th=cfg.dark?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=cfg.dark?'#0f1014':'#f4f4f7'}
 function mediaKeys(){if(!('mediaSession' in navigator))return;const m=navigator.mediaSession,H={play:()=>au.play(),pause:()=>au.pause(),previoustrack:prev,nexttrack:()=>nxt(1),seekto:e=>{au.currentTime=e.seekTime}};for(const k in H){try{m.setActionHandler(k,cfg.lock?H[k]:null)}catch{}}if(!cfg.lock)m.metadata=null;else if(cur>=0)setMeta(songs[cur])}
-function setMeta(s){if(!('mediaSession' in navigator)||!cfg.lock||!s)return;const u=cu(s);navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album,artwork:u?[{src:u,sizes:'256x256',type:'image/jpeg'}]:[]})}
+function setMeta(s){if(!('mediaSession' in navigator)||!cfg.lock||!s)return;const u=cu(s);navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album,artwork:u?[{src:u,sizes:'256x256',type:'image/jpeg'}]:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]})}
 function manageTabs(){sheet({title:'Manage tabs',sub:'Choose which shelves show in Search, and drag to reorder them.',html:`<div id="tbl">${cfg.tabs.map(([k,o])=>`<div class="si" data-k="${k}"><span class="tx" style="flex:1"><b>${TABN[k]}</b></span><input type="checkbox" class="tg" data-tg="${k}" ${o?'checked':''} aria-label="Show ${TABN[k]}"><span class="hd2" aria-hidden="true">${GRIP}</span></div>`).join('')}</div>`,init:el=>{const L=el.querySelector('#tbl'),upd=()=>{saveCfg();chips();shelfR();tabsLbl()};sortable(L,ord=>{cfg.tabs=ord.map(k=>cfg.tabs.find(t=>t[0]===k)).filter(Boolean);upd()});L.onchange=e=>{const k=e.target.dataset.tg,t=cfg.tabs.find(x=>x[0]===k);if(!t)return;if(!e.target.checked&&cfg.tabs.filter(x=>x[1]).length<=1){e.target.checked=true;toast('Keep at least one shelf');return}t[1]=e.target.checked?1:0;upd()}}})}
 $('#i-speed').oninput=e=>{cfg.speed=+e.target.value;A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=cfg.speed});setUI()};$('#i-speed').onchange=saveCfg;
 $('#i-xf').oninput=e=>{cfg.xf=+e.target.value;setUI()};$('#i-xf').onchange=saveCfg;

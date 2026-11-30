@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The build number comes from GitHub Actions, so every new APK installs over the old one.
+def buildNumber = (System.getenv('SONATA_VERSION_CODE') ?: '1').toInteger()
+
+android {
+    namespace 'io.github.shrowdkamzshipit.sonata'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.shrowdkamzshipit.sonata'
+        minSdk 21
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../sonata.jks')
+            storePassword System.getenv('SONATA_STORE_PASSWORD')
+            keyAlias 'sonata'
+            keyPassword System.getenv('SONATA_STORE_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
