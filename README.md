@@ -6,7 +6,7 @@
 
 <p align="center">
   A music player for the songs already on your phone.<br>
-  Cover-colour backgrounds, synced lyrics, playlists, and no account or uploads.
+  Cover-colour backgrounds, synced lyrics, playlists. Works offline, with no account or uploads.
 </p>
 
 <p align="center">
@@ -24,7 +24,8 @@
 
 ## Features
 
-- **Plays your own music.** Point Sonata at your music folder once. Songs, covers and artist names are read straight from the files, and nothing is uploaded anywhere.
+- **Plays your own music.** On Android, Sonata finds every song on your phone by itself and picks up new downloads when you reopen it. Covers and artist names come straight from the files, and nothing is uploaded anywhere.
+- **A real Android player.** Keeps playing in the background, with the media notification, lock-screen controls, and headset and Bluetooth buttons. Works fully offline.
 - **Cover-colour backgrounds.** The player picks the main colours from each song's cover and fills the screen with a slow-moving gradient that changes with every song.
 - **Synced lyrics.** Swipe up on the player for lyrics that follow the song line by line. Tap any line to jump to that moment. Lyrics can be found on the web, imported from an `.lrc` file, or pasted in, and they stay saved for offline use.
 - **Today's mix.** The home screen builds a fresh mix every day. Play it in order, shuffle it, or browse what's in it.
@@ -33,8 +34,9 @@
 - **Playlists.** Create, rename, reorder by hand, sort, favourite, shuffle, and give them a custom cover.
 - **Queue.** See what's up next and drag songs into any order while you listen.
 - **Song menu.** Add to a playlist, play next, add to the queue, share, see track details, jump to the album or artist, or delete the file.
-- **Player settings.** Sleep timer, play speed, crossfade, skip silence, lock-screen controls, and light or dark mode.
+- **Player settings.** Sleep timer, play speed, skip silence, and light or dark mode (plus crossfade in the web version).
 - **Skips broken files.** If a song can't play, Sonata says so and moves on to the next one.
+- **Tells you about updates.** The Android app shows a banner when a newer version is out.
 
 <p align="center">
   <img src="docs/screenshots/search.png" width="200" alt="Search with shelves">
@@ -49,40 +51,42 @@
 
 1. Open the [latest release](https://github.com/shrowdkamz-ship-it/Sonata/releases/latest) on your phone and download the `.apk` file.
 2. Open it to install. If Android asks, allow installs from your browser or file manager.
-3. To update, install the newer APK over the old one. Your songs, playlists and lyrics stay.
+3. Open Sonata and tap **Allow access to your music**. Allowing notifications too gives you the playback controls.
+4. When an update is out, Sonata shows a banner. Tap it, download the new APK and install it over the old one. Your playlists, favourites and lyrics stay.
 
 **Web app**
 
-Open [shrowdkamz-ship-it.github.io/Sonata](https://shrowdkamz-ship-it.github.io/Sonata/) in Chrome, then choose **Add to Home screen** from Chrome's menu.
-
-> Sonata needs **Chrome on Android** (or a desktop Chromium browser) to open your music folder. Other browsers can still play songs you pick one by one.
+For a laptop or desktop, open [shrowdkamz-ship-it.github.io/Sonata](https://shrowdkamz-ship-it.github.io/Sonata/) in Chrome or Edge and choose your music folder. Other browsers can still play songs you pick one by one.
 
 ## Privacy
 
-Your music never leaves your phone. Sonata keeps its library, playlists, favourites and lyrics in your browser's own storage. The only thing ever sent out is a song's title and artist, and only when you tap **Search the web** for lyrics, which asks [LRCLIB](https://lrclib.net).
+Your music never leaves your device, and there's no account. Playlists, favourites and lyrics are stored on the device itself. Sonata only goes online for two things: a song's title and artist when you tap **Search the web** for lyrics (sent to [LRCLIB](https://lrclib.net)), and a quick check on GitHub for a newer version of the Android app.
+
+The Android app asks for two permissions: access to your music, to find your songs, and notifications, to show the playback controls.
 
 ## How it's built
 
-Sonata is a single-page web app with no framework and no build step, packaged for Android as a [Trusted Web Activity](https://developer.chrome.com/docs/android/trusted-web-activity), so the app always runs the latest version of the website.
+The screens are a single web page with no framework and no build step. The Android app bundles that page inside the APK and adds native parts written in Java: [Media3 ExoPlayer](https://developer.android.com/media/media3) for playback and the media notification, and Android's music library for finding songs and covers.
 
 ```
-index.html                 the whole app: layout, styles and logic
-manifest.json, sw.js       install details and offline support
+index.html                 the screens: layout, styles and logic (shared by web and Android)
+vendor/                    the font and the tag reader, bundled for offline use
+manifest.json, sw.js       web app install details and offline support
 icons/                     app icons
-android/                   the Android app (Trusted Web Activity)
-.github/workflows/         builds a signed APK on every Android change
+android/                   the Android app: player service, music library, bridge to the screens
+.github/workflows/         builds a signed APK whenever the app changes
 docs/screenshots/          images used in this README
 ```
 
-**Updating the app.** Changes to `index.html` reach both the web app and the Android app as soon as GitHub Pages republishes, with no new APK needed. A new APK is only built when something in `android/` changes, or when the **Build Android app** workflow is run by hand from the Actions tab. It's published to Releases automatically.
+**Updating the app.** Every change to the app (`index.html`, `vendor/`, `icons/` or `android/`) automatically builds a new signed APK and publishes it under Releases. The web version updates as soon as GitHub Pages republishes.
 
-**Building the APK yourself.** The workflow needs two repository secrets: `SONATA_KEYSTORE_B64` (the signing key, base64-encoded) and `SONATA_STORE_PASSWORD`. Keep the same key forever, because Android only accepts updates signed with the key that signed the first install.
+**Building the APK yourself.** The workflow needs two repository secrets: `SONATA_KEYSTORE_B64` (the signing key, base64-encoded) and `SONATA_STORE_PASSWORD`. Keep the same key forever, because Android only accepts updates signed with the key that signed the first install. If a build fails, its log is saved to the `build-logs` branch.
 
 ## Credits
 
 - [jsmediatags](https://github.com/aadsm/jsmediatags) reads song titles, artists and covers from the files.
 - [LRCLIB](https://lrclib.net) provides lyrics from the web.
-- [Android Browser Helper](https://github.com/GoogleChrome/android-browser-helper) powers the Android app.
+- [Media3 ExoPlayer](https://github.com/androidx/media) plays the music on Android.
 - [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) is the typeface.
 
 ## Author

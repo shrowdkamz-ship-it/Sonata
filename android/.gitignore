@@ -4,3 +4,6 @@ app/build/
 local.properties
 *.jks
 *.keystore
+
+# The screens are copied in from the main project when the APK is built
+app/src/main/assets/web/

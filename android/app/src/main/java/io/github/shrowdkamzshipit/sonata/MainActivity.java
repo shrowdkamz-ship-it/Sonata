@@ -1,0 +1,560 @@
+package io.github.shrowdkamzshipit.sonata;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.PendingIntent;
+import android.content.ComponentName;
+import android.content.ContentUris;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.util.LruCache;
+import android.util.Size;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.annotation.NonNull;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
+import androidx.webkit.WebViewAssetLoader;
+
+import com.google.common.util.concurrent.ListenableFuture;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * Shows the Sonata screens (bundled in the app, no internet needed) and connects them
+ * to Android: the music library, the background player, sharing and deleting.
+ */
+public class MainActivity extends Activity {
+
+    private static final String HOST = "appassets.androidplatform.net";
+    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3;
+    private static final int BG = 0xFF0F1014;
+
+    private WebView web;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private ListenableFuture<MediaController> controllerFuture;
+    private ExoPlayer player;
+    private final List<Runnable> pending = new ArrayList<>();
+    private ValueCallback<Uri[]> fileCallback;
+    private volatile String lastState = "{}";
+    private boolean askedOnce = false;
+
+    private final LruCache<Long, byte[]> artCache = new LruCache<Long, byte[]>(12 * 1024 * 1024) {
+        @Override
+        protected int sizeOf(Long key, byte[] value) {
+            return value.length + 64;
+        }
+    };
+
+    private final Player.Listener listener = new Player.Listener() {
+        @Override
+        public void onEvents(@NonNull Player p, @NonNull Player.Events events) {
+            pushState();
+        }
+    };
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (player != null && player.isPlaying()) pushState();
+            main.postDelayed(this, 500);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+
+        web = new WebView(this);
+        web.setBackgroundColor(BG);
+        setContentView(web);
+
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setAllowFileAccess(false);
+        ws.setAllowContentAccess(false);
+
+        final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/art/", this::art)
+                .build();
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return loader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                openExternal(u);
+                return true;
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    String[] types = params.getAcceptTypes();
+                    boolean image = types != null && types.length > 0 && types[0] != null && types[0].startsWith("image");
+                    i.setType(image ? "image/*" : "*/*");
+                    startActivityForResult(i, REQ_FILE);
+                    return true;
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+            }
+        });
+
+        web.addJavascriptInterface(new Bridge(), "SonataNative");
+        PlaybackService.sink = this::emit;
+        web.loadUrl("https://" + HOST + "/assets/web/index.html");
+        connectPlayer();
+    }
+
+    // ---------- player connection ----------
+
+    private void connectPlayer() {
+        SessionToken token = new SessionToken(this, new ComponentName(this, PlaybackService.class));
+        controllerFuture = new MediaController.Builder(this, token).buildAsync();
+        controllerFuture.addListener(() -> {
+            PlaybackService service = PlaybackService.instance;
+            if (service == null || service.player == null) return;
+            player = service.player;
+            player.addListener(listener);
+            for (Runnable r : pending) r.run();
+            pending.clear();
+            pushState();
+        }, main::post);
+    }
+
+    /** Runs an action on the player, on the main thread, once the player is ready. */
+    private void onPlayer(Consumer<ExoPlayer> action) {
+        main.post(() -> {
+            if (player != null) action.accept(player);
+            else pending.add(() -> action.accept(player));
+        });
+    }
+
+    private void pushState() {
+        if (player == null) return;
+        try {
+            int n = player.getMediaItemCount();
+            long d = player.getDuration();
+            JSONObject o = new JSONObject();
+            o.put("t", "st");
+            o.put("playing", player.isPlaying());
+            o.put("pwr", player.getPlayWhenReady());
+            o.put("idx", n > 0 ? player.getCurrentMediaItemIndex() : -1);
+            o.put("pos", player.getCurrentPosition());
+            o.put("dur", d == C.TIME_UNSET ? -1 : d);
+            o.put("n", n);
+            emit(o.toString());
+            JSONArray ids = new JSONArray();
+            for (int i = 0; i < n; i++) ids.put(player.getMediaItemAt(i).mediaId);
+            o.put("ids", ids);
+            lastState = o.toString();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void emit(String json) {
+        main.post(() -> {
+            if (web != null) web.evaluateJavascript("window.__nat&&__nat(" + json + ")", null);
+        });
+    }
+
+    // ---------- music library ----------
+
+    private String audioPermission() {
+        return Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+    }
+
+    private boolean hasAudioAccess() {
+        return checkSelfPermission(audioPermission()) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private Uri songUri(String id) {
+        return ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id));
+    }
+
+    @SuppressWarnings("deprecation")
+    private String scanLibrary() {
+        JSONArray out = new JSONArray();
+        if (!hasAudioAccess()) return "[]";
+        boolean modern = Build.VERSION.SDK_INT >= 29;
+        String location = modern ? MediaStore.Audio.Media.RELATIVE_PATH : MediaStore.Audio.Media.DATA;
+        String[] columns = {
+                MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
+                MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.MIME_TYPE,
+                location
+        };
+        try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns,
+                MediaStore.Audio.Media.IS_MUSIC + " != 0", null, null)) {
+            if (c == null) return "[]";
+            while (c.moveToNext()) {
+                long duration = c.getLong(5);
+                if (duration > 0 && duration < 5000) continue; // skip tiny clips and sounds
+                String name = c.getString(6);
+                if (name == null) continue;
+                String where = c.getString(9);
+                String path;
+                if (modern) {
+                    path = (where == null ? "" : where) + name;
+                } else {
+                    path = where == null ? name : where;
+                    String root = "/storage/emulated/0/";
+                    if (path.startsWith(root)) path = path.substring(root.length());
+                }
+                JSONObject o = new JSONObject();
+                o.put("id", c.getLong(0));
+                o.put("t", c.getString(1));
+                o.put("a", c.getString(2));
+                o.put("al", c.getString(3));
+                o.put("ai", c.getLong(4));
+                o.put("d", duration);
+                o.put("p", path);
+                o.put("sz", c.getLong(7));
+                o.put("m", c.getString(8));
+                out.put(o);
+            }
+        } catch (Exception ignored) {
+        }
+        return out.toString();
+    }
+
+    /** Serves a song's cover picture at https://appassets.androidplatform.net/art/<song id>. */
+    private WebResourceResponse art(@NonNull String path) {
+        try {
+            long id = Long.parseLong(path.replaceAll("[^0-9]", ""));
+            byte[] data = artCache.get(id);
+            if (data == null) {
+                Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        Bitmap b = getContentResolver().loadThumbnail(u, new Size(512, 512), null);
+                        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                        b.compress(Bitmap.CompressFormat.JPEG, 88, bytes);
+                        data = bytes.toByteArray();
+                    } catch (Exception ignored) {
+                    }
+                }
+                if (data == null) {
+                    MediaMetadataRetriever r = new MediaMetadataRetriever();
+                    try {
+                        r.setDataSource(this, u);
+                        data = r.getEmbeddedPicture();
+                    } catch (Exception ignored) {
+                    } finally {
+                        try {
+                            r.release();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+                if (data == null) data = new byte[0];
+                artCache.put(id, data);
+            }
+            if (data.length == 0) return notFound();
+            return new WebResourceResponse("image/jpeg", null, new ByteArrayInputStream(data));
+        } catch (Exception e) {
+            return notFound();
+        }
+    }
+
+    private WebResourceResponse notFound() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                new HashMap<>(), new ByteArrayInputStream(new byte[0]));
+    }
+
+    private List<MediaItem> parseItems(String json) {
+        List<MediaItem> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(json);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                String id = o.getString("id");
+                MediaMetadata.Builder meta = new MediaMetadata.Builder()
+                        .setTitle(o.optString("t"))
+                        .setArtist(o.optString("a"))
+                        .setAlbumTitle(o.optString("al"));
+                long albumId = o.optLong("ai", 0);
+                if (albumId > 0) meta.setArtworkUri(Uri.parse("content://media/external/audio/albumart/" + albumId));
+                out.add(new MediaItem.Builder()
+                        .setMediaId(id)
+                        .setUri(songUri(id))
+                        .setMediaMetadata(meta.build())
+                        .build());
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    // ---------- actions ----------
+
+    private void openExternal(Uri u) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void deleteSong(String id) {
+        try {
+            Uri u = songUri(id);
+            if (Build.VERSION.SDK_INT >= 30) {
+                PendingIntent request = MediaStore.createDeleteRequest(getContentResolver(), Collections.singletonList(u));
+                startIntentSenderForResult(request.getIntentSender(), REQ_DELETE, null, 0, 0, 0);
+            } else {
+                emitDeleted(getContentResolver().delete(u, null, null) > 0);
+            }
+        } catch (Exception e) {
+            emitDeleted(false);
+        }
+    }
+
+    private void emitDeleted(boolean ok) {
+        emit("{\"t\":\"del\",\"ok\":" + ok + "}");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_DELETE) {
+            emitDeleted(resultCode == RESULT_OK);
+        } else if (requestCode == REQ_FILE && fileCallback != null) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) result = new Uri[]{data.getData()};
+            fileCallback.onReceiveValue(result);
+            fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQ_PERMISSION) return;
+        boolean ok = hasAudioAccess();
+        if (!ok && askedOnce && !shouldShowRequestPermissionRationale(audioPermission())) {
+            // Android won't ask again: open Sonata's settings page so access can be turned on there.
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+            } catch (Exception ignored) {
+            }
+        }
+        askedOnce = true;
+        emit("{\"t\":\"perm\",\"ok\":" + ok + "}");
+    }
+
+    // ---------- lifecycle ----------
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        main.removeCallbacks(tick);
+        main.post(tick);
+        if (web != null) web.evaluateJavascript("window.__resume&&__resume()", null);
+    }
+
+    @Override
+    protected void onPause() {
+        main.removeCallbacks(tick);
+        super.onPause();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        web.evaluateJavascript("(window.__back&&__back())?'y':'n'", value -> {
+            if (value == null || !value.contains("y")) moveTaskToBack(true);
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        main.removeCallbacks(tick);
+        if (player != null) player.removeListener(listener);
+        PlaybackService.sink = null;
+        if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    // ---------- what the screens can call ----------
+
+    public class Bridge {
+        @JavascriptInterface public boolean hasAccess() { return hasAudioAccess(); }
+
+        @JavascriptInterface public void requestAccess() {
+            main.post(() -> {
+                List<String> p = new ArrayList<>();
+                p.add(audioPermission());
+                if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.POST_NOTIFICATIONS);
+                requestPermissions(p.toArray(new String[0]), REQ_PERMISSION);
+            });
+        }
+
+        @JavascriptInterface public String scan() { return scanLibrary(); }
+
+        @JavascriptInterface public String state() { return lastState; }
+
+        @JavascriptInterface public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "1.0.0";
+            }
+        }
+
+        @JavascriptInterface public void setQueue(String json, int start, long positionMs, boolean play) {
+            List<MediaItem> items = parseItems(json);
+            onPlayer(p -> {
+                if (items.isEmpty()) {
+                    p.stop();
+                    p.clearMediaItems();
+                    return;
+                }
+                p.setMediaItems(items, Math.max(0, Math.min(start, items.size() - 1)), Math.max(0, positionMs));
+                p.prepare();
+                p.setPlayWhenReady(play);
+            });
+        }
+
+        @JavascriptInterface public void skipTo(int index) {
+            onPlayer(p -> {
+                if (index < 0 || index >= p.getMediaItemCount()) return;
+                p.seekToDefaultPosition(index);
+                if (p.getPlaybackState() == Player.STATE_IDLE) p.prepare();
+            });
+        }
+
+        @JavascriptInterface public void play() {
+            onPlayer(p -> {
+                if (p.getPlaybackState() == Player.STATE_IDLE) p.prepare();
+                else if (p.getPlaybackState() == Player.STATE_ENDED) p.seekToDefaultPosition(p.getCurrentMediaItemIndex());
+                p.play();
+            });
+        }
+
+        @JavascriptInterface public void pause() { onPlayer(p -> p.pause()); }
+
+        @JavascriptInterface public void next() {
+            onPlayer(p -> {
+                if (p.hasNextMediaItem()) p.seekToNextMediaItem();
+            });
+        }
+
+        @JavascriptInterface public void prev() {
+            onPlayer(p -> {
+                if (p.hasPreviousMediaItem()) p.seekToPreviousMediaItem();
+                else p.seekTo(0);
+            });
+        }
+
+        @JavascriptInterface public void seek(long ms) { onPlayer(p -> p.seekTo(Math.max(0, ms))); }
+
+        @JavascriptInterface public void insert(int index, String itemJson) {
+            List<MediaItem> items = parseItems("[" + itemJson + "]");
+            onPlayer(p -> {
+                if (!items.isEmpty()) p.addMediaItem(Math.max(0, Math.min(index, p.getMediaItemCount())), items.get(0));
+            });
+        }
+
+        @JavascriptInterface public void remove(int index) {
+            onPlayer(p -> {
+                if (index >= 0 && index < p.getMediaItemCount()) p.removeMediaItem(index);
+            });
+        }
+
+        @JavascriptInterface public void move(int from, int to) {
+            onPlayer(p -> {
+                int n = p.getMediaItemCount();
+                if (from >= 0 && from < n && to >= 0 && to < n) p.moveMediaItem(from, to);
+            });
+        }
+
+        @JavascriptInterface public void setRepeat(int mode) {
+            onPlayer(p -> p.setRepeatMode(mode == 1 ? Player.REPEAT_MODE_ALL : mode == 2 ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF));
+        }
+
+        @JavascriptInterface public void setShuffle(boolean on) { onPlayer(p -> p.setShuffleModeEnabled(on)); }
+
+        @JavascriptInterface public void setSpeed(float speed) {
+            onPlayer(p -> p.setPlaybackSpeed(Math.max(0.25f, Math.min(4f, speed))));
+        }
+
+        @JavascriptInterface public void setSkipSilence(boolean on) { onPlayer(p -> p.setSkipSilenceEnabled(on)); }
+
+        @JavascriptInterface public void sleep(long ms, boolean endOfSong) {
+            onPlayer(p -> {
+                PlaybackService s = PlaybackService.instance;
+                if (s != null) s.sleep(ms, endOfSong);
+            });
+        }
+
+        @JavascriptInterface public void share(String id, String title) {
+            main.post(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("audio/*");
+                    i.putExtra(Intent.EXTRA_STREAM, songUri(id));
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, title));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface public void del(String id) { main.post(() -> deleteSong(id)); }
+
+        @JavascriptInterface public void openUrl(String url) { main.post(() -> openExternal(Uri.parse(url))); }
+    }
+}

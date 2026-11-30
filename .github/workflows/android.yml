@@ -1,11 +1,15 @@
 name: Build Android app
 
-# Builds a signed Sonata APK and publishes it as a GitHub release.
-# Runs when the Android project changes, or by hand from the Actions tab.
+# Builds a signed Sonata APK with the app's screens bundled inside, and publishes it
+# as a GitHub release. Runs whenever the app or the Android project changes,
+# or by hand from the Actions tab.
 on:
   push:
     branches: [main]
     paths:
+      - 'index.html'
+      - 'vendor/**'
+      - 'icons/**'
       - 'android/**'
       - '.github/workflows/android.yml'
   workflow_dispatch:
@@ -37,12 +41,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Bundle the app screens into the APK
+        if: env.HAS_KEY == 'true'
+        run: |
+          mkdir -p android/app/src/main/assets/web
+          cp -r index.html manifest.json icons vendor android/app/src/main/assets/web/
+
       - name: Restore signing key
         if: env.HAS_KEY == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.SONATA_KEYSTORE_B64 }}
-        run: |
-          echo "$KEYSTORE_B64" | base64 -d > android/sonata.jks
+        run: echo "$KEYSTORE_B64" | base64 -d > android/sonata.jks
 
       - name: Build APK
         if: env.HAS_KEY == 'true'
@@ -50,7 +59,9 @@ jobs:
         env:
           SONATA_STORE_PASSWORD: ${{ secrets.SONATA_STORE_PASSWORD }}
           SONATA_VERSION_CODE: ${{ github.run_number }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Name the APK
         if: env.HAS_KEY == 'true'
@@ -67,4 +78,18 @@ jobs:
           body: |
             Download the APK below on your Android phone and open it to install.
             If Android asks, allow installs from your browser or file manager.
-            Updating: install the new APK over the old one. Your songs, playlists and lyrics stay.
+            Updating: install the new APK over the old one. Your playlists, favourites and lyrics stay.
+
+      # If the build fails, keep its log on the build-logs branch so it can be read and fixed.
+      - name: Save the build log
+        if: failure() && env.HAS_KEY == 'true'
+        run: |
+          cp android/build.log /tmp/latest-build.log 2>/dev/null || echo "The build stopped before Gradle ran." > /tmp/latest-build.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan build-logs
+          git rm -rfq --cached .
+          cp /tmp/latest-build.log latest-build.log
+          git add -f latest-build.log
+          git commit -qm "Build log for run ${{ github.run_number }}"
+          git push -f origin build-logs
