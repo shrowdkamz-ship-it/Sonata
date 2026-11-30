@@ -89,4 +89,4 @@ docs/screenshots/          images used in this README
 
 Made by **Kenzo**.
 
-<!-- CONTACT -->
+Ideas, questions or bug reports are welcome: email [shrowdkamz@gmail.com](mailto:shrowdkamz@gmail.com) or [open an issue](https://github.com/shrowdkamz-ship-it/Sonata/issues).
