@@ -11,6 +11,7 @@ on:
       - 'vendor/**'
       - 'icons/**'
       - 'android/**'
+      - 'CHANGELOG.md'
       - '.github/workflows/android.yml'
   workflow_dispatch:
 
@@ -67,6 +68,23 @@ jobs:
         if: env.HAS_KEY == 'true'
         run: cp android/app/build/outputs/apk/release/app-release.apk sonata-1.0.${{ github.run_number }}.apk
 
+      # The notes for this version come from its section in CHANGELOG.md.
+      - name: Write the release notes
+        if: env.HAS_KEY == 'true'
+        run: |
+          V="1.0.${{ github.run_number }}"
+          awk -v v="## $V" '$0==v{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "Improvements and fixes." > notes.md; fi
+          cat >> notes.md <<'EOF2'
+
+          ---
+          **Install:** download the APK below on your Android phone and open it. If Android asks, allow installs from your browser or file manager.
+
+          **Updating:** install it over your current Sonata. Your playlists, favourites and lyrics stay.
+
+          **Older versions** stay further down this page if you'd rather use one of them. Full history: [CHANGELOG.md](https://github.com/shrowdkamz-ship-it/Sonata/blob/main/CHANGELOG.md)
+          EOF2
+
       - name: Publish release
         if: env.HAS_KEY == 'true'
         uses: softprops/action-gh-release@v2
@@ -75,10 +93,7 @@ jobs:
           name: Sonata 1.0.${{ github.run_number }}
           make_latest: true
           files: sonata-1.0.${{ github.run_number }}.apk
-          body: |
-            Download the APK below on your Android phone and open it to install.
-            If Android asks, allow installs from your browser or file manager.
-            Updating: install the new APK over the old one. Your playlists, favourites and lyrics stay.
+          body_path: notes.md
 
       # If the build fails, keep its log on the build-logs branch so it can be read and fixed.
       - name: Save the build log

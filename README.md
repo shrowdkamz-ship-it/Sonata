@@ -49,7 +49,7 @@
 
 **Android app**
 
-1. Open the [latest release](https://github.com/shrowdkamz-ship-it/Sonata/releases/latest) on your phone and download the `.apk` file.
+1. Open the [latest release](https://github.com/shrowdkamz-ship-it/Sonata/releases/latest) on your phone and download the `.apk` file. Prefer an older version? [All versions](https://github.com/shrowdkamz-ship-it/Sonata/releases) stay available, and [CHANGELOG.md](CHANGELOG.md) says what changed in each one.
 2. Open it to install. If Android asks, allow installs from your browser or file manager.
 3. Open Sonata and tap **Allow access to your music**. Allowing notifications too gives you the playback controls.
 4. When an update is out, Sonata shows a banner. Tap it, download the new APK and install it over the old one. Your playlists, favourites and lyrics stay.

@@ -1,0 +1,53 @@
+# What's new in Sonata
+
+Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
+
+## 1.0.7
+
+**Added**
+- 3D / 8D button right on the player, next to the queue button. Tap it to go Off → 3D → 8D while you listen.
+
+**Changed**
+- Home shows the whole Daily Mix again as a list, instead of a folder.
+
+## 1.0.6
+
+**Added**
+- Word-by-word lyrics: each word lights up as it's sung, instead of the whole line at once. Lyrics that come with a time for every word use those exact times.
+- Audio space: Off, 3D (music sits around you) or 8D (music circles your head). Best with headphones, and it keeps working with the screen off.
+- Clean up library (Settings → Library): lists the songs you rarely play, least played first. Pick some or select all and delete them in one go. Favourites, playlist songs and new downloads are left out.
+
+## 1.0.5
+
+**Added**
+- Swipe the player down to minimise it.
+- Daily Mix on Home shown as a folder with a preview of the first songs.
+
+**Fixed**
+- Stray numbers after the artist name in the Daily Mix and folders.
+
+## 1.0.4
+
+**Added**
+- Headset button: 1 tap play/pause, 2 taps next song, 3 taps previous song.
+- Sonata's note icon in the status bar and media notification.
+
+**Fixed**
+- Full player and mini player freezing or disappearing after reopening the app.
+- Lag and freezing when skipping songs quickly.
+- Missing song covers on the lock screen and in the notification.
+- Deleting a song interrupting the song that was playing.
+- Skipped songs counting as plays (a song now counts after 30 seconds).
+
+## 1.0.3
+
+**Added**
+- Sonata becomes a real offline Android app: screens built into the app, background playback, media notification, lock-screen and headset controls.
+- Finds every song on your phone automatically, with covers.
+- Share, delete, sleep timer and the back button work natively.
+- A banner in the app when a newer version is out.
+
+## 1.0.2
+
+**Added**
+- First Android version of Sonata, with song menus, queue, playlists, settings, light mode and crossfade.
