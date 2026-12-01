@@ -2,6 +2,18 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.10
+
+**Added**
+- **Sonata on a computer.** Open Sonata in Chrome or Edge on a PC or laptop and it uses a full desktop layout: sidebar with your playlists, a player bar along the bottom (volume, queue, lyrics, 3D/8D), a song table in the Library with album, date added, plays and length, and a two-column Now Playing with the lyrics beside the cover.
+- Listening statistics on the computer's Home page: time listened, songs played, listening streak, busiest day, time per day or month, most played songs, top artists and when you listen most. Switch between this week, month, year and all time.
+- Floating mini player on a computer: a small window that stays on top of other apps.
+- "Install Sonata on this computer" in Settings, so it gets its own window and taskbar icon.
+- Keyboard on a computer: Space plays or pauses, Shift + arrow keys skip songs.
+
+**Changed**
+- Sonata now keeps a private listening history on each device (time per day and hour, and each play), which the statistics use.
+
 ## 1.0.9
 
 **Added**

@@ -22,6 +22,10 @@
   <img src="docs/screenshots/playlist.png" width="200" alt="A playlist page">
 </p>
 
+## On a computer
+
+Open https://shrowdkamz-ship-it.github.io/Sonata/ in Chrome or Edge, choose your music folder, then go to Settings → Install Sonata on this computer. It gets its own window and taskbar icon and works offline.
+
 ## Features
 
 - **Plays your own music.** On Android, Sonata finds every song on your phone by itself and picks up new downloads when you reopen it. Covers and artist names come straight from the files, and nothing is uploaded anywhere.
