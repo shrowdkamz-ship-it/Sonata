@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonata on TV</title>
+<!-- Sonata's TV screen (a Google Cast receiver). The phone sends the song, its cover, colours and lyrics;
+     the TV plays it and shows this page. Open tv/?demo in a browser to preview it without a TV. -->
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<style>
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;src:url(../vendor/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(../vendor/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:800;src:url(../vendor/plus-jakarta-sans-latin-800-normal.woff2) format("woff2")}
+:root{--c1:#5b4bd6;--c2:#1f2a5a;--c3:#7a3f8f;--ac:#c9c2ff}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;color:#f4f4f6;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+/* the page is drawn at 1920x1080 and scaled to the TV */
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+#bg{position:absolute;inset:-10%;background:radial-gradient(circle at 30% 35%,var(--c1) 0%,transparent 55%),radial-gradient(circle at 75% 70%,var(--c2) 0%,transparent 60%),radial-gradient(circle at 60% 20%,var(--c3) 0%,transparent 50%),#15121f;opacity:.9;transition:background 1.2s}
+#shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.35),rgba(10,10,14,.62))}
+.brand{position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:14px;opacity:.75;font-size:26px;font-weight:800}
+.cover{border-radius:40px;background:#2a2b33 center/cover;box-shadow:0 40px 120px rgba(0,0,0,.45)}
+.t{font-weight:800;letter-spacing:-.02em;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.a{font-weight:600;color:rgba(244,244,246,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{display:flex;align-items:center;gap:20px;font-size:22px;font-weight:600;color:rgba(244,244,246,.7)}
+.bar{position:relative;flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ac)}
+.bar b{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff}
+.pill{position:absolute;bottom:56px;display:flex;align-items:center;gap:12px;padding:12px 22px;border-radius:999px;background:rgba(255,255,255,.1);font-size:20px;font-weight:700;color:rgba(244,244,246,.85)}
+[hidden]{display:none!important}
+/* with lyrics */
+#withLy .side{position:absolute;left:120px;top:150px;width:560px}
+#withLy .cover{width:540px;height:540px}
+#withLy .t{margin-top:40px;font-size:56px}
+#withLy .a{margin-top:10px;font-size:32px}
+#withLy .prog{margin-top:36px}
+#lyWrap{position:absolute;left:860px;right:120px;top:0;bottom:0;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 22%,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 22%,#000 72%,transparent 100%)}
+#lyl{position:absolute;left:0;right:0;top:0;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+#lyl p{margin:0 0 34px;font-size:64px;font-weight:800;line-height:1.12;letter-spacing:-.015em;color:rgba(255,255,255,.4);transform-origin:left center;transition:color .4s,transform .4s}
+#lyl p.past{color:rgba(255,255,255,.28)}
+#lyl p.on{color:rgba(255,255,255,.5);transform:scale(1.07)}
+#lyl p.on span{color:transparent;background:linear-gradient(90deg,#fff var(--f,-15%),rgba(255,255,255,.5) calc(var(--f,-15%) + 15%));-webkit-background-clip:text;background-clip:text}
+#lyl.plain p{font-size:48px;color:rgba(255,255,255,.75)}
+/* without lyrics */
+#noLy .mid{position:absolute;left:0;right:0;top:120px;display:flex;flex-direction:column;align-items:center;text-align:center}
+#noLy .cover{width:560px;height:560px;border-radius:44px}
+#noLy .t{margin-top:44px;font-size:60px;max-width:1400px}
+#noLy .a{margin-top:10px;font-size:32px;max-width:1400px}
+#noLy .prog{margin-top:36px;width:760px}
+#next{right:120px;padding:14px 26px 14px 14px;border-radius:26px;gap:18px}
+#next .na{width:60px;height:60px;border-radius:14px;background:#2a2b33 center/cover}
+#next small{display:block;font-size:17px;letter-spacing:.08em;color:rgba(244,244,246,.6)}
+#next span{font-size:24px;font-weight:800;color:#f4f4f6}
+/* waiting */
+#ready{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle 700px at 50% 110%,rgba(124,108,255,.45),transparent 100%),#0f1014}
+#ready .logo{width:180px;height:180px;border-radius:42px;background:#0f1730;display:grid;place-items:center;box-shadow:0 0 120px 20px rgba(96,165,250,.25)}
+#ready h1{margin:56px 0 0;font-size:72px;font-weight:800;letter-spacing:-.025em}
+#ready p{margin:16px 0 0;font-size:32px;font-weight:600;color:rgba(244,244,246,.7)}
+cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<cast-media-player></cast-media-player>
+<div id="stage">
+ <div id="bg"></div><div id="shade"></div>
+ <div class="brand"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="#fff"/><path d="M50.5 70V22" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>Sonata</div>
+
+ <section id="withLy" hidden>
+  <div class="side"><div class="cover"></div><div class="t"></div><div class="a"></div>
+   <div class="prog"><span class="tc">0:00</span><div class="bar"><i></i><b></b></div><span class="td">0:00</span></div></div>
+  <div id="lyWrap"><div id="lyl"></div></div>
+ </section>
+
+ <section id="noLy" hidden>
+  <div class="mid"><div class="cover"></div><div class="t"></div><div class="a"></div>
+   <div class="prog"><span class="tc">0:00</span><div class="bar"><i></i><b></b></div><span class="td">0:00</span></div></div>
+  <div class="pill" id="next" hidden><div class="na"></div><div><small>UP NEXT</small><span></span></div></div>
+ </section>
+
+ <div class="pill" id="from" style="left:120px" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg><span></span></div>
+
+ <section id="ready">
+  <div class="logo"><svg width="132" height="132" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="url(#g)"/><path d="M50.5 70V22" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round"/></svg></div>
+  <h1>Sonata is ready</h1>
+  <p id="readyMsg">Play any song on your phone and it starts here.</p>
+ </section>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const NS='urn:x-cast:io.github.shrowdkamzshipit.sonata';
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),st=$('#stage');st.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
+addEventListener('resize',fit);fit();
+
+/* ---------- what is showing ---------- */
+let song=null,ly=null,clock=()=>({t:0,d:0,playing:false});
+function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||!song.phone;
+ const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
+function showSong(s){song=s;ly=s.lyrics||null;lyIdx=-1;lyCache={k:-1};
+ const art=s.art?`url("${String(s.art).replace(/"/g,'%22')}")`:'';
+ $$('.cover').forEach(e=>e.style.backgroundImage=art);$$('.t').forEach(e=>e.textContent=s.title||'Unknown song');$$('.a').forEach(e=>e.textContent=[s.artist,s.album].filter(Boolean).join(' · ')||'Unknown artist');
+ const c=s.colors||[];['--c1','--c2','--c3'].forEach((v,i)=>{if(c[i])document.documentElement.style.setProperty(v,c[i])});
+ $('#from span').textContent='Playing from '+(s.phone||'your phone');
+ const n=s.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}
+ renderLy();view()}
+function renderLy(){const L=$('#lyl');L.style.transform='';L.classList.toggle('plain',!!(ly&&ly.p&&!(ly.s&&ly.s.length)));
+ if(ly&&ly.s&&ly.s.length)L.innerHTML=ly.s.map(l=>`<p>${words.html(l[1])}</p>`).join('');
+ else if(ly&&ly.p)L.innerHTML=ly.p.split(/\n/).map(x=>`<p>${esc(x)||'&nbsp;'}</p>`).join('');else L.innerHTML='';view()}
+
+/* ---------- word-by-word lyrics (same timing as the phone) ---------- */
+const words={split(raw){raw=raw||'';if(/<\d+:\d+(?:\.\d+)?>/.test(raw)){const out=[],re=/<(\d+):(\d+(?:\.\d+)?)>\s*([^<]*)/g;let m;while((m=re.exec(raw))){const t=+m[1]*60+ +m[2];m[3].trim().split(/\s+/).filter(Boolean).forEach(w=>out.push({w,t}))}return out}return raw.trim().split(/\s+/).filter(Boolean).map(w=>({w}))},
+ html(raw){const ws=words.split(raw);return ws.length?ws.map(x=>`<span>${esc(x.w)}</span>`).join(' '):'♪'},
+ times(k){const L=ly.s,ws=words.split(L[k][1]),a=L[k][0],nx=L[k+1]?L[k+1][0]:a+5;if(!ws.length)return null;
+  if(ws[0].t!=null){const st=ws.map(x=>x.t);return{st,en:st.map((x,j)=>j+1<st.length&&st[j+1]>x?st[j+1]:Math.min(nx,x+.6))}}
+  const chars=ws.reduce((n,x)=>n+x.w.length,0),sing=Math.max(.2,Math.min(nx-a-.05,Math.max(1.2,.28*ws.length+.05*chars))),wt=ws.map(x=>x.w.length+2),tot=wt.reduce((n,x)=>n+x,0),st=[],en=[];let c=a;wt.forEach(x=>{st.push(c);c+=sing*x/tot;en.push(c)});return{st,en}}};
+let lyIdx=-1,lyCache={k:-1};
+function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0);const L=ly.s,ps=$('#lyl').children;let li=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)li=k;else break}
+ if(li!==lyIdx){lyIdx=li;for(let k=0;k<ps.length;k++){ps[k].classList.toggle('on',k===li);ps[k].classList.toggle('past',k<li)}
+  const p=ps[Math.max(0,li)];if(p)$('#lyl').style.transform=`translateY(${Math.round(1080*.42-p.offsetTop-p.offsetHeight/2)}px)`}
+ if(li<0)return;if(lyCache.k!==li)lyCache={k:li,T:words.times(li),f:[]};const T=lyCache.T;if(!T)return;const sp=ps[li].children;
+ for(let j=0;j<sp.length&&j<T.st.length;j++){const x=Math.min(1,Math.max(0,(t-T.st[j])/Math.max(.05,T.en[j]-T.st[j]))),v=Math.round(-15+x*115);if(lyCache.f[j]!==v){lyCache.f[j]=v;sp[j].style.setProperty('--f',v+'%')}}}
+
+function frame(){const c=clock();if(song){const p=c.d?Math.min(1,c.t/c.d):0;$$('.tc').forEach(e=>e.textContent=fmt(c.t));$$('.td').forEach(e=>e.textContent=fmt(c.d));
+ $$('.bar i').forEach(e=>e.style.width=p*100+'%');$$('.bar b').forEach(e=>e.style.left=p*100+'%');lyTick(c.t)}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- Google Cast ---------- */
+const DEMO=/[?&]demo/.test(location.search)||typeof cast==='undefined';
+if(!DEMO){
+ const ctx=cast.framework.CastReceiverContext.getInstance(),pm=ctx.getPlayerManager(),E=cast.framework.events.EventType;
+ clock=()=>({t:pm.getCurrentTimeSec()||0,d:pm.getDurationSec()||0,playing:pm.getPlayerState()==='PLAYING'});
+ const fromMedia=m=>{if(!m)return null;const md=m.metadata||{},cd=m.customData||{};return{title:md.title,artist:md.artist,album:md.albumName,art:md.images&&md.images[0]&&md.images[0].url,colors:cd.colors,lyrics:cd.lyrics,next:cd.next,phone:cd.phone}};
+ pm.setMessageInterceptor(cast.framework.messages.MessageType.LOAD,req=>{const s=fromMedia(req.media);if(s)showSong(s);return req});
+ pm.addEventListener(E.PLAYER_LOAD_COMPLETE,()=>{if(!song){const s=fromMedia(pm.getMediaInformation());if(s)showSong(s)}});
+ pm.addEventListener(E.MEDIA_FINISHED,()=>{});
+ // the phone sends lyrics found later, timing nudges and the next song here
+ ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(!song)return;
+  if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};renderLy()}
+  else if(d.t==='next'){song.next=d.next;showSong(song)}
+  else if(d.t==='offset'&&ly){ly.o=+d.o||0}});
+ ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
+ const opts=new cast.framework.CastReceiverOptions();opts.maxInactivity=3600;opts.disableIdleTimeout=false;opts.supportedCommands=cast.framework.messages.Command.ALL_BASIC_MEDIA;
+ ctx.start(opts);
+}else{
+ // preview in a normal browser: tv/?demo
+ const t0=performance.now();clock=()=>({t:72+(performance.now()-t0)/1000,d:221,playing:true});
+ if(!/[?&]ready/.test(location.search))showSong({title:'Midnight Avenue',artist:'Nova Lane',phone:"Kenzo's phone",colors:['#f0806a','#3a2a7a','#b9457e'],
+  next:{title:'Paper Planes',artist:'June Avenue'},
+  lyrics:/[?&]nolyrics/.test(location.search)?null:{s:[[64,'Windows down on the long way home'],[68,'Street lights counting every mile'],[72,'I keep your voice on repeat tonight'],[76.5,'Every word still feels like mine'],[81,'Midnight avenue, you and I'],[85,'Running out of road but not of time']]}});
+}
+</script>
+</body>
+</html>
