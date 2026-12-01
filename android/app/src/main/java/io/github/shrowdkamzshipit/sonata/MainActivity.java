@@ -242,7 +242,7 @@ public class MainActivity extends Activity {
                 MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST,
                 MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION,
                 MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.SIZE, MediaStore.Audio.Media.MIME_TYPE,
-                location
+                location, MediaStore.Audio.Media.DATE_ADDED
         };
         try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, columns,
                 MediaStore.Audio.Media.IS_MUSIC + " != 0", null, null)) {
@@ -271,6 +271,7 @@ public class MainActivity extends Activity {
                 o.put("p", path);
                 o.put("sz", c.getLong(7));
                 o.put("m", c.getString(8));
+                o.put("da", c.getLong(10)); // when the song arrived on the phone (seconds)
                 out.put(o);
             }
         } catch (Exception ignored) {
@@ -341,6 +342,28 @@ public class MainActivity extends Activity {
                 startIntentSenderForResult(request.getIntentSender(), REQ_DELETE, null, 0, 0, 0);
             } else {
                 emitDeleted(getContentResolver().delete(u, null, null) > 0);
+            }
+        } catch (Exception e) {
+            emitDeleted(false);
+        }
+    }
+
+    private void deleteSongs(String idsJson) {
+        try {
+            JSONArray a = new JSONArray(idsJson);
+            List<Uri> uris = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) uris.add(songUri(a.getString(i)));
+            if (uris.isEmpty()) {
+                emitDeleted(false);
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                PendingIntent request = MediaStore.createDeleteRequest(getContentResolver(), uris);
+                startIntentSenderForResult(request.getIntentSender(), REQ_DELETE, null, 0, 0, 0);
+            } else {
+                int n = 0;
+                for (Uri u : uris) n += getContentResolver().delete(u, null, null);
+                emitDeleted(n > 0);
             }
         } catch (Exception e) {
             emitDeleted(false);
@@ -519,6 +542,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setSpeed(float speed) {
             onPlayer(p -> p.setPlaybackSpeed(Math.max(0.25f, Math.min(4f, speed))));
         }
+
+        /** 0 = off, 1 = 3D, 2 = 8D. */
+        @JavascriptInterface public void setSpace(int mode) {
+            onPlayer(p -> {
+                PlaybackService s = PlaybackService.instance;
+                if (s != null) s.space.setMode(mode);
+            });
+        }
+
+        /** Asks Android once to delete several songs (one confirmation for all of them). */
+        @JavascriptInterface public void delMany(String idsJson) { main.post(() -> deleteSongs(idsJson)); }
 
         @JavascriptInterface public void setSkipSilence(boolean on) { onPlayer(p -> p.setSkipSilenceEnabled(on)); }
 

@@ -117,7 +117,8 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #lyl{padding:34vh 0}
 #lyl p{margin:0 0 22px;padding-right:6%;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.01em;color:rgba(255,255,255,.4);transform-origin:left center;transition:color .4s,transform .4s}
 #lyl p.past{color:rgba(255,255,255,.3)}
-#lyl p.on{transform:scale(1.07);color:transparent;background:linear-gradient(90deg,#fff var(--f),rgba(255,255,255,.55) var(--f));-webkit-background-clip:text;background-clip:text;transition:transform .4s}
+#lyl p.on{transform:scale(1.07);color:rgba(255,255,255,.55);transition:transform .4s}
+#lyl p.on span{--f:-15%;color:transparent;background:linear-gradient(90deg,#fff var(--f),rgba(255,255,255,.55) calc(var(--f) + 15%));-webkit-background-clip:text;background-clip:text}
 #lyl.pl p{color:rgba(255,255,255,.88);font-size:20px;font-weight:700;line-height:1.5;margin-bottom:6px}
 #lyo{flex:1;text-align:center;padding-top:60px;overflow:auto}.lyi{font-size:24px;font-weight:800}
 #lpt{width:100%;height:150px;margin-top:12px;border-radius:16px;border:0;background:var(--sf);color:var(--tx);padding:14px;font:500 15px "Plus Jakarta Sans",system-ui,sans-serif}
@@ -176,6 +177,8 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .card .sr+.sr{border-top:1px solid var(--ln)}
 .sr>span{flex:1;min-width:0}.sr b{display:block;font-weight:700}.sr i{display:block;font-style:normal;font-size:13px;color:var(--ac);margin-top:2px}
 .sr input[type=range]{width:100%;accent-color:var(--ac);margin:4px 0 0}
+.seg{display:flex;gap:4px;padding:4px;border-radius:18px;background:var(--gb2);flex:none}.seg button{min-width:48px;padding:8px 12px;border-radius:14px;font-weight:800;font-size:14px;color:var(--mu)}.seg button.on{background:var(--gb);color:var(--tx);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ac) 55%,transparent)}
+#plh .sp8{color:var(--ac)}
 .tg{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--gb);position:relative;cursor:pointer;transition:background .2s;margin:0}
 .tg:before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .tg:checked{background:var(--ac)}.tg:checked:before{transform:translateX(20px)}
@@ -218,6 +221,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <button class="sr" id="s-sleep"><span><b>Sleep timer</b><i id="v-sleep">Off</i></span></button>
 <div class="sr"><span><b>Play speed</b><i id="v-speed">1.0x</i></span><input type="range" id="i-speed" min="0.5" max="2" step="0.1" aria-label="Play speed"></div>
 <div class="sr"><span><b>Crossfade between tracks</b><i id="v-xf">Off</i></span><input type="range" id="i-xf" min="0" max="12" step="1" aria-label="Crossfade seconds"></div>
+<div class="sr" id="r-space" hidden><span><b>Audio space</b><i id="v-space">Off</i></span><div class="seg" id="seg-space" role="radiogroup" aria-label="Audio space"><button data-v="0" role="radio">Off</button><button data-v="1" role="radio">3D</button><button data-v="2" role="radio">8D</button></div></div>
 <label class="sr"><span><b>Skip silence between tracks</b></span><input type="checkbox" class="tg" id="i-sil"></label>
 <label class="sr"><span><b>Control music from lock screen</b></span><input type="checkbox" class="tg" id="i-lock"></label>
 </div>
@@ -230,7 +234,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <button class="sr" id="s-tabs"><span><b>Manage tabs</b><i id="v-tabs"></i></span></button>
 <label class="sr"><span><b>Dark mode</b></span><input type="checkbox" class="tg" id="i-dark"></label>
 </div>
-<div class="sl">Library</div><div class="card"><button class="sr" id="chg"><span><b>Choose music folder</b></span></button><button class="sr" id="rs"><span><b>Rescan for new songs</b></span></button></div>
+<div class="sl">Library</div><div class="card"><button class="sr" id="chg"><span><b>Choose music folder</b></span></button><button class="sr" id="rs"><span><b>Rescan for new songs</b></span></button><button class="sr" id="s-clean"><span><b>Clean up library</b><i id="v-clean">Find songs you rarely play and delete them</i></span></button></div>
 <p class="about"><span id="ver">Sonata 1.0</span><br><a href="https://github.com/shrowdkamz-ship-it/Sonata" target="_blank" rel="noopener">About this project on GitHub</a></p>
 </section>
 <section id="pp" class="scr" hidden>
@@ -245,7 +249,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <nav id="bar" hidden><button data-t="home" class="on"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></span>Home</button><button data-t="search"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Search</button><button data-t="folders"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>Folders</button><button data-t="settings"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>Settings</button></nav>
 <section id="pl" class="scr" hidden>
 <div id="bg"></div>
-<div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" style="font-size:14px;font-weight:700">Now playing</div><button class="g" id="pm" aria-label="Song options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
+<div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" id="plh" style="font-size:14px;font-weight:700">Now playing<span class="sp8"></span></div><button class="g" id="pm" aria-label="Song options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></div>
 <div class="art big"></div>
 <h3 id="t"></h3><div class="ar" id="a"></div>
 <div class="pr"><button class="g" id="qb" aria-label="Queue"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h11M4 17h6M20.5 17V8"/><circle cx="18" cy="17" r="2.5"/></svg></button><button class="g hb" id="hb" aria-label="Favorite"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button class="g" id="ab2" aria-label="Add to playlist"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -397,8 +401,21 @@ function paintC(K){const r=document.documentElement.style,w=h=>(Math.round(h)%36
 function setGlow(s,u){const h0=hue(s.title);if(!u){paint([h0,h0+40,h0-40],60);return}const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);paintC(km(x.getImageData(0,0,24,24).data))};im.onerror=()=>paint([h0,h0+40,h0-40],60);im.src=u}
 function parseLrc(t){const o=[];let last=null;for(const ln of t.split(/\r?\n/)){const m=[...ln.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],tx=ln.replace(/\[[^\]]*\]/g,'').trim();if(m.length){for(const x of m)o.push([+x[1]*60+ +x[2],tx]);last=+m[m.length-1][1]*60+ +m[m.length-1][2]}else if(tx&&last!==null)o.push([last,tx])}o.sort((a,b)=>a[0]-b[0]);for(let i=0;i<o.length;){let j=i;while(j<o.length&&o[j][0]===o[i][0])j++;const n=j-i;if(n>1){const nx=j<o.length?o[j][0]:o[i][0]+n*3,sp=(nx-o[i][0])/n;for(let k=0;k<n;k++)o[i+k][0]=o[i][0]+k*sp}i=j}return o}
 function lyr(){const s=cs();cl=s&&LY[s.path]||null;li=-1;if(!$('#ly').hidden)renderLy()}
-function renderLy(opts){const s=cs();if(!s)return;$('#lyt').textContent=s.title;$('#lya').textContent=s.artist;const has=!!cl&&!opts;$('#lyo').hidden=has;$('#lyv').hidden=!has;$('#lyr2').hidden=!has;$('#lyo2').hidden=!(has&&cl.s);if(has&&cl.s)$('#lov').textContent=(cl.o||0).toFixed(1)+'s';$('#lym').textContent='';$('#lpw').hidden=true;if(has){const sy=!!cl.s;$('#lyl').className=sy?'':'pl';$('#lyl').innerHTML=sy?cl.s.map(l=>`<p>${esc(l[1]||'♪')}</p>`).join(''):cl.p.split(/\n/).map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join('');li=-1;lyTick(true)}}
-function lyTick(jump){if(!cl||!cl.s||$('#ly').hidden)return;const t=au.currentTime+(cl.o||0),L=cl.s,ps=$('#lyl').children;let i=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)i=k;else break}if(i!==li||jump){if(ps[li])ps[li].classList.remove('on');for(let k=0;k<ps.length;k++)ps[k].classList.toggle('past',k<i);li=i;if(ps[i]){ps[i].classList.add('on');const c=$('#lyv');c.scrollTo({top:ps[i].offsetTop-c.clientHeight/2+ps[i].offsetHeight/2,behavior:jump?'auto':'smooth'})}}if(ps[li]){const a=L[li][0],b=L[li+1]?L[li+1][0]:a+4;ps[li].style.setProperty('--f',Math.min(100,Math.max(0,(t-a)/(b-a)*100))+'%')}}
+function renderLy(opts){const s=cs();if(!s)return;$('#lyt').textContent=s.title;$('#lya').textContent=s.artist;const has=!!cl&&!opts;$('#lyo').hidden=has;$('#lyv').hidden=!has;$('#lyr2').hidden=!has;$('#lyo2').hidden=!(has&&cl.s);if(has&&cl.s)$('#lov').textContent=(cl.o||0).toFixed(1)+'s';$('#lym').textContent='';$('#lpw').hidden=true;if(has){const sy=!!cl.s;$('#lyl').className=sy?'':'pl';$('#lyl').innerHTML=sy?cl.s.map(l=>`<p>${lyWords.html(l[1])}</p>`).join(''):cl.p.split(/\n/).map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join('');li=-1;lyTick(true)}}
+/* Word-by-word lyrics. Lines carry their start time; each word gets a share of the line's singing time by its length.
+   Lyrics with per-word times (<mm:ss.xx> tags, "enhanced LRC") use those exact times instead. */
+const WT=/<(\d+):(\d+(?:\.\d+)?)>/g;
+const lyWords={html(raw){const ws=lyWords.split(raw);return ws.length?ws.map(w=>`<span>${esc(w.w)}</span>`).join(' '):'♪'},
+ split(raw){raw=raw||'';if(WT.test(raw)){WT.lastIndex=0;const out=[];let m;const re=/<(\d+):(\d+(?:\.\d+)?)>\s*([^<]*)/g;while((m=re.exec(raw))){const t=+m[1]*60+ +m[2];m[3].trim().split(/\s+/).filter(Boolean).forEach((w,k,a)=>out.push({w,t:t,n:a.length,k}))}return out}
+  return raw.trim().split(/\s+/).filter(Boolean).map(w=>({w}))},
+ times(k){const L=cl.s,raw=L[k][1],ws=lyWords.split(raw),a=L[k][0],nx=L[k+1]?L[k+1][0]:a+5;if(!ws.length)return null;
+  if(ws[0].t!=null){const st=ws.map(x=>x.t),en=st.map((x,j)=>j+1<st.length&&st[j+1]>x?st[j+1]:Math.min(nx,x+.6));return{st,en}}
+  const chars=ws.reduce((n,x)=>n+x.w.length,0),sing=Math.max(.2,Math.min(nx-a-.05,Math.max(1.2,.28*ws.length+.05*chars))),wt=ws.map(x=>x.w.length+2),tot=wt.reduce((n,x)=>n+x,0);
+  const st=[],en=[];let c=a;wt.forEach(x=>{st.push(c);c+=sing*x/tot;en.push(c)});return{st,en}}};
+let lyCache={k:-1,T:null,f:[]};
+function lySweep(p,k,t){if(lyCache.k!==k||lyCache.c!==cl){lyCache={k,c:cl,T:lyWords.times(k),f:[]}}const T=lyCache.T;if(!T)return;const sp=p.children;
+ for(let j=0;j<sp.length&&j<T.st.length;j++){const x=Math.min(1,Math.max(0,(t-T.st[j])/Math.max(.05,T.en[j]-T.st[j]))),v=Math.round(-15+x*115);if(lyCache.f[j]!==v){lyCache.f[j]=v;sp[j].style.setProperty('--f',v+'%')}}}
+function lyTick(jump){if(!cl||!cl.s||$('#ly').hidden)return;const t=au.currentTime+(cl.o||0),L=cl.s,ps=$('#lyl').children;let i=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)i=k;else break}if(i!==li||jump){if(ps[li])ps[li].classList.remove('on');for(let k=0;k<ps.length;k++)ps[k].classList.toggle('past',k<i);li=i;if(ps[i]){ps[i].classList.add('on');const c=$('#lyv');c.scrollTo({top:ps[i].offsetTop-c.clientHeight/2+ps[i].offsetHeight/2,behavior:jump?'auto':'smooth'})}}if(ps[li])lySweep(ps[li],li,t)}
 async function saveLy(s,txt){const sy=parseLrc(txt),v=sy.length>2?{s:sy}:{p:txt.trim()};LY[s.path]=v;await kv('lyr',LY);if(s===cs()){cl=v;renderLy()}}
 async function webLy(){const s=cs();$('#lym').textContent='Searching…';try{const a=s.artist==='Unknown artist'?'':s.artist+' ',r=await(await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(a+s.title))).json(),d=au.duration||0,c=r.filter(x=>x.syncedLyrics||x.plainLyrics).sort((x,y)=>(!!y.syncedLyrics-!!x.syncedLyrics)||(Math.abs(x.duration-d)-Math.abs(y.duration-d)));if(!c.length){$('#lym').textContent='No lyrics found for this song. Try Import or Paste.';return}await saveLy(s,c[0].syncedLyrics||c[0].plainLyrics)}catch{$('#lym').textContent='Could not reach the lyrics service. Check your connection, or use Import.'}}
 function openLy(){if(cur<0)return;$('#ly').hidden=false;renderLy();lyTick(true);lyLoop()}
@@ -421,12 +438,16 @@ $('#lyl').onclick=e=>{const p=e.target.closest('p');if(!p||!cl||!cl.s)return;con
 $('#rf').onclick=()=>$('#rs').click();
 const DOTS='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 const GRIP='<svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
-const CF0={dark:true,speed:1,xf:0,sil:false,lock:true,qm:'all',nodup:true,tabs:[['all',1],['rec',1],['fav',1],['top',1],['alb',1],['pl',1]]};
+const CF0={space:0,dark:true,speed:1,xf:0,sil:false,lock:true,qm:'all',nodup:true,tabs:[['all',1],['rec',1],['fav',1],['top',1],['alb',1],['pl',1]]};
 const TABN={all:'All songs',rec:'Recent',fav:'Favorites',top:'Most replayed',alb:'Albums',pl:'Playlists'};
 const SORTN={custom:'Custom order',title:'Title',artist:'Artist',added:'Recently added'};
 let cfg=JSON.parse(JSON.stringify(CF0)),pls=[],curPl=null,ppEdit=false,PI=new Map(),coverFor=null;
 let xfading=false,xfT=0,fails=0,sleepT=0,sleepAt=0,sleepEnd=false,actx=null,ans=new Map(),silT=0,quiet=0,silLast=0,tt=0;
 const saveCfg=()=>kv('cfg',cfg).catch(()=>{});
+const SPN=['Off','3D · music sits around you. Best with headphones','8D · music circles your head. Best with headphones'];
+function setSpace(v){cfg.space=v;saveCfg();if(NATIVE)SN.setSpace(v);spaceUI();toast(v?(v===1?'3D audio on':'8D audio on'):'Audio space off')}
+function spaceUI(){const v=cfg.space||0;$('#v-space').textContent=SPN[v];$('#seg-space').querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});$('#plh .sp8').textContent=v?' · '+['','3D','8D'][v]:''}
+$('#seg-space').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&+b.dataset.v!==(cfg.space||0))setSpace(+b.dataset.v)};
 const savePls=()=>kv('pls',pls.map(({_u,...r})=>r)).catch(()=>{});
 const lt=s=>((norm(s)[0]||'#').toUpperCase()).replace(/[^A-Z]/,'#');
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -450,6 +471,7 @@ function sortable(box,done){box.addEventListener('pointerdown',e=>{const h=e.tar
 const artistsOf=a=>[...new Set(String(a).split(/\s*[\/,&;]\s*|\s+(?:feat\.?|ft\.?|featuring|x)\s+/i).map(x=>x.trim()).filter(Boolean))];
 function songMenu(i,ctx){const s=songs[i];if(!s)return;const it=[['Add to playlist',()=>pickPl([s.path])],['Play next',()=>enqueue(i,true)],['Add to queue',()=>enqueue(i,false)]];
  if(ctx==='pl'&&curPl)it.push(['Remove from this playlist',()=>{curPl.ids=curPl.ids.filter(x=>x!==s.path);savePls();renderPl();shelfR();toast('Removed from '+curPl.name)}]);
+ if(ctx==='player'&&NATIVE)it.unshift(['Audio space: '+['Off','3D','8D'][cfg.space||0],()=>sheet({title:'Audio space',sub:'Best with headphones',items:[0,1,2].map(v=>[(v===(cfg.space||0)?'✓  ':'')+['Off','3D: music sits around you','8D: music circles your head'][v],()=>setSpace(v)])})]);
  it.push(['Share',()=>shareSong(s)],['Track details',()=>details(i)]);
  if(s.album)it.push(['Album: '+s.album,()=>goAlbum(s.album)]);
  if(s.artist!=='Unknown artist')artistsOf(s.artist).slice(0,3).forEach(a=>it.push(['Artist: '+a,()=>goArtist(a)]));
@@ -484,7 +506,7 @@ $('#qcl').onclick=()=>$('#qp').hidden=true;
 $('#qlist').addEventListener('click',e=>{const x=e.target.closest('[data-qx]');if(x){const k=+x.dataset.qx;q.splice(k,1);if(NATIVE)SN.remove(k);if(k<qi)qi--;renderQ();return}const p=e.target.closest('[data-qp]');if(p){const k=+p.dataset.qp;play(q[k],null,{pos:k})}});
 sortable($('#qlist'),ord=>{const old=q,oi=qi;q=ord.map(k=>old[+k]);qi=Math.max(0,ord.findIndex(k=>+k===oi));if(NATIVE){const mv=oneMove(ord.map(Number));if(mv&&mv.length)SN.move(mv[0],mv[1]);else if(!mv)nResync()}renderQ()});
 $('#ab2').onclick=()=>{const s=cs();if(s)pickPl([s.path])};
-$('#pm').onclick=()=>{if(cur>=0)songMenu(cur)};
+$('#pm').onclick=()=>{if(cur>=0)songMenu(cur,'player')};
 /* ---------- playlists ---------- */
 function plSongs(p){let ids=p.ids.map(x=>PI.get(x)).filter(i=>i!==undefined);if(p.sort==='title')ids.sort((a,b)=>cmp(songs[a],songs[b]));else if(p.sort==='artist')ids.sort((a,b)=>norm(songs[a].artist).localeCompare(norm(songs[b].artist))||cmp(songs[a],songs[b]));else if(p.sort==='added')ids.sort((a,b)=>((p.add||{})[songs[b].path]||0)-((p.add||{})[songs[a].path]||0));return ids}
 function pcov(p){const u=p.cover?(p._u||=URL.createObjectURL(p.cover)):null;if(u)return{one:1,h:`<img alt="" src="${u}">`};const ids=plSongs(p).slice(0,4),bg=i=>{const s=songs[i],v=cu(s);return v?`center/cover url(${v}),${grad(s.title)}`:grad(s.title)};if(ids.length<4)return{one:1,h:`<span style="background:${ids.length?bg(ids[0]):grad(p.name)}"></span>`};return{one:0,h:ids.map(i=>`<span style="background:${bg(i)}"></span>`).join('')}}
@@ -528,7 +550,7 @@ function silOn(){if(NATIVE){SN.setSkipSilence(!!cfg.sil);return}if(!cfg.sil){cle
 function setSleep(m){clearTimeout(sleepT);sleepAt=0;sleepEnd=false;if(m==='end')sleepEnd=true;else if(m){sleepAt=Date.now()+m*60000;if(!NATIVE)sleepT=setTimeout(()=>{au.pause();sleepAt=0;sleepLbl();toast('Sleep timer: music paused')},m*60000)}if(NATIVE)SN.sleep(m&&m!=='end'?m*60000:0,m==='end');sleepLbl();if(m)toast(m==='end'?'Music will stop after this song':'Music will stop in '+(m<60?m+' minutes':'1 hour'))}
 function sleepLbl(){$('#v-sleep').textContent=sleepEnd?'At the end of this song':sleepAt?'Stops at '+new Date(sleepAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Off'}
 const tabsLbl=()=>$('#v-tabs').textContent=cfg.tabs.filter(t=>t[1]).map(t=>TABN[t[0]]).join(', ');
-function setUI(){$('#v-speed').textContent=(+cfg.speed).toFixed(1)+'x';$('#i-speed').value=cfg.speed;$('#v-xf').textContent=cfg.xf?cfg.xf+(cfg.xf===1?' second':' seconds'):'Off';$('#i-xf').value=cfg.xf;$('#i-sil').checked=cfg.sil;$('#i-lock').checked=cfg.lock;$('#i-dup').checked=cfg.nodup;$('#i-dark').checked=cfg.dark;$('#v-queue').textContent=cfg.qm==='all'?'Play all songs in the list':'Play only the song you tap';$('#v-mpl').textContent=pls.length+(pls.length===1?' playlist':' playlists');tabsLbl();sleepLbl()}
+function setUI(){spaceUI();$('#v-speed').textContent=(+cfg.speed).toFixed(1)+'x';$('#i-speed').value=cfg.speed;$('#v-xf').textContent=cfg.xf?cfg.xf+(cfg.xf===1?' second':' seconds'):'Off';$('#i-xf').value=cfg.xf;$('#i-sil').checked=cfg.sil;$('#i-lock').checked=cfg.lock;$('#i-dup').checked=cfg.nodup;$('#i-dark').checked=cfg.dark;$('#v-queue').textContent=cfg.qm==='all'?'Play all songs in the list':'Play only the song you tap';$('#v-mpl').textContent=pls.length+(pls.length===1?' playlist':' playlists');tabsLbl();sleepLbl()}
 function theme(){document.documentElement.dataset.th=cfg.dark?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=cfg.dark?'#0f1014':'#f4f4f7'}
 function mediaKeys(){if(NATIVE||!('mediaSession' in navigator))return;const m=navigator.mediaSession,H={play:()=>au.play(),pause:()=>au.pause(),previoustrack:prev,nexttrack:()=>nxt(1),seekto:e=>{au.currentTime=e.seekTime}};for(const k in H){try{m.setActionHandler(k,cfg.lock?H[k]:null)}catch{}}if(!cfg.lock)m.metadata=null;else if(cur>=0)setMeta(songs[cur])}
 function setMeta(s){if(NATIVE||!('mediaSession' in navigator)||!cfg.lock||!s)return;const u=cu(s);navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album,artwork:u?[{src:u,sizes:'256x256',type:'image/jpeg'}]:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]})}
@@ -554,10 +576,10 @@ function oneMove(o){let a=0,b=o.length-1;while(a<o.length&&o[a]===a)a++;if(a>=o.
 function nClean(o){const parts=o.p.split('/'),file=parts.pop(),folder=parts.pop()||'',base=file.replace(/\.[^.]+$/,'');let t=(o.t||base).trim(),a=(!o.a||o.a==='<unknown>')?'':o.a.trim();
  if(t===base){t=t.replace(/_/g,' ').replace(/\s+/g,' ').trim();const m=t.split(' - ');if(m.length>1&&!a){a=m[0].trim();t=m.slice(1).join(' - ').trim()}}
  let al=(o.al&&o.al!=='<unknown>')?o.al.trim():'';if(al===folder)al='';
- return{nid:String(o.id),title:t||base,artist:a||'Unknown artist',album:al,albumId:o.ai||0,dur:o.d||0,size:o.sz||0,mime:o.m||'',path:o.p,art:'https://appassets.androidplatform.net/art/'+o.id}}
+ return{nid:String(o.id),title:t||base,artist:a||'Unknown artist',album:al,albumId:o.ai||0,dur:o.d||0,size:o.sz||0,mime:o.m||'',added:o.da?o.da*1000:0,path:o.p,art:'https://appassets.androidplatform.net/art/'+o.id}}
 /* Rescans the phone's music. The queue is matched by file, so songs that changed position in the list keep playing,
    and songs that no longer exist are removed one by one (the current song is never restarted). */
-function nScan(gone){let L=[];try{L=JSON.parse(SN.scan())}catch{}if(gone)L=L.filter(o=>String(o.id)!==gone);
+function nScan(gone){let L=[];try{L=JSON.parse(SN.scan())}catch{}if(gone){const G=new Set([].concat(gone).map(String));L=L.filter(o=>!G.has(String(o.id)))}
  const sig=L.map(o=>o.id).sort().join(','),changed=sig!==nScan.sig;nScan.sig=sig;if(!changed&&songs.length)return songs.length;
  const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(i=>songs[i]?songs[i].path:null);
  songs=L.map(nClean);songs.sort(cmp);reindex();nRemap(qp,oc);list();return songs.length}
@@ -580,10 +602,36 @@ function nVerify(){clearTimeout(nVT);nVT=setTimeout(()=>{let st;try{st=JSON.pars
 function nst(e){if(e.qh!==undefined&&e.qh!==nQh){nQh=e.qh;nVerify()}NA.paused=!e.pwr;NA._run=!!e.playing;NA._t=Math.max(0,e.pos||0)/1000;NA._at=performance.now();NA.playbackRate=cfg.speed;const d=e.dur>0?e.dur/1000:NaN;if(d!==NA.duration&&!(isNaN(d)&&isNaN(NA.duration))){NA.duration=d;$('#td').textContent=fmt(d)}
  if(e.idx>=0&&e.idx<q.length&&e.idx!==qi){qi=e.idx;cur=q[qi];const s=songs[cur];if(s)ui(s)}
  if(NA._pp!==NA.paused){NA._pp=NA.paused;playUI()}tu()}
+/* Clean up library: songs you rarely touch (played at most once, not in the last 30 days,
+   not a favourite, not in a playlist, not just downloaded), least played first. */
+const DAY=864e5;
+function cleanList(){const now=Date.now(),inPl=new Set(pls.flatMap(p=>p.ids));return songs.map((s,i)=>({s,i,e:stats[s.path]||{}})).filter(x=>(x.e.p||0)<=1&&!(x.e.t&&now-x.e.t<30*DAY)&&!favs[x.s.path]&&!inPl.has(x.s.path)&&!(x.s.added&&now-x.s.added<14*DAY)).sort((a,b)=>(a.e.p||0)-(b.e.p||0)||(a.e.t||0)-(b.e.t||0)||cmp(a.s,b.s))}
+function ago(t){const d=Math.floor((Date.now()-t)/DAY);return d<60?d+' days ago':d<730?Math.round(d/30)+' months ago':Math.round(d/365)+' years ago'}
+function cleanUp(){const L=cleanList(),sel=new Set();
+ if(!L.length){sheet({title:'Clean up library',sub:'Nothing to clean up right now. Every song gets some love.',items:[['OK',()=>{}]]});return}
+ sheet({title:'Clean up library',sub:`${L.length} ${L.length===1?'song you rarely play':'songs you rarely play'}, least played first. Favourites, playlist songs and new downloads are left out.`,
+  html:`<label class="ck" style="border-top:0"><input type="checkbox" id="cla"><span class="tx"><b>Select all</b></span></label><div id="cll">${L.map(x=>`<label class="ck"><input type="checkbox" data-c="${x.i}"><span class="tx"><b>${esc(x.s.title)}</b><i>${esc(x.s.artist)} · ${x.e.p?'Played once, '+ago(x.e.t):'Never played'}</i></span></label>`).join('')}</div><div class="row2 stick"><button class="bt" id="clc">Cancel</button><button class="bt m dgb" id="clo" disabled>Delete</button></div>`,
+  init:el=>{const O=el.querySelector('#clo'),A=el.querySelector('#cla'),boxes=[...el.querySelectorAll('[data-c]')];
+   const upd=()=>{O.disabled=!sel.size;O.textContent=sel.size?`Delete ${sel.size}`:'Delete';A.checked=sel.size===L.length;A.indeterminate=sel.size>0&&sel.size<L.length};
+   el.querySelector('#cll').onchange=e=>{const i=+e.target.dataset.c;if(e.target.checked)sel.add(i);else sel.delete(i);upd()};
+   A.onchange=()=>{boxes.forEach(b=>{b.checked=A.checked;const i=+b.dataset.c;if(A.checked)sel.add(i);else sel.delete(i)});upd()};
+   el.querySelector('#clc').onclick=closeSheet;
+   O.onclick=()=>{const list=[...sel].map(i=>songs[i]).filter(Boolean);closeSheet();delMany(list)}}})}
+function delMany(list){if(!list.length)return;const n=list.length;
+ confirmS(`Delete ${n} ${n===1?'song':'songs'} from your phone?`,`${n===1?'This song':'These songs'} will be permanently deleted from your phone. This can't be undone.`,'Delete',async()=>{
+  if(NATIVE){pendMany=list;SN.delMany(JSON.stringify(list.map(s=>s.nid)));return}
+  if(!dir||!dir.getDirectoryHandle){toast("Songs picked one by one can't be deleted from here");return}
+  try{if(await dir.requestPermission({mode:'readwrite'})!=='granted'){toast("Chrome didn't allow deleting files");return}}catch{return}
+  let ok=0;for(const s of list){try{const parts=s.path.split('/');let d=dir;for(const p of parts.slice(0,-1))d=await d.getDirectoryHandle(p);await d.removeEntry(parts[parts.length-1]);removeSong(s);ok++}catch{}}
+  toast(ok===n?`Deleted ${n} ${n===1?'song':'songs'}`:`Deleted ${ok} of ${n} songs`)})}
+function forget(s){delete favs[s.path];delete stats[s.path];pls.forEach(p=>{p.ids=p.ids.filter(x=>x!==s.path)})}
+let pendMany=null;
+$('#s-clean').onclick=cleanUp;
 window.__nat=e=>{try{
  if(e.t==='perm'){if(e.ok){say('Finding your songs…');setTimeout(()=>{const n=nScan();say(n?'':'No songs found on this phone yet. Download some music, then reopen Sonata.');if(n)show('home')},30)}else say('Sonata needs permission to see the music on your phone. Tap the button to try again.')}
  else if(e.t==='st')nst(e);
  else if(e.t==='err'){const s=songs[q[e.idx]];toast(`Couldn't play "${s?s.title:'a song'}", so it was skipped`)}
+ else if(e.t==='del'&&pendMany){const L=pendMany;pendMany=null;if(e.ok){nScan.sig='';nScan(L.map(s=>s.nid));L.forEach(forget);kv('favs',favs);kv('stats',stats);savePls();if(curPl&&!$('#pp').hidden)renderPl();toast(`Deleted ${L.length} ${L.length===1?'song':'songs'}`)}else toast('Nothing was deleted')}
  else if(e.t==='del'){const s=pendDel;pendDel=null;if(e.ok&&s){nScan.sig='';removeSong(s);toast('Deleted "'+s.title+'"')}else if(s)toast("The song wasn't deleted")}
  else if(e.t==='slept'){sleepEnd=false;sleepAt=0;sleepLbl();toast('Sleep timer: music paused')}
 }catch(err){console.error(err)}};
@@ -595,8 +643,8 @@ window.__back=()=>{if(!$('#sheet').hidden){closeSheet();return true}if(!$('#ly')
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function nUpdate(){try{const r=await(await fetch('https://api.github.com/repos/shrowdkamz-ship-it/Sonata/releases/latest')).json(),v=(r.tag_name||'').replace(/^v/,''),mine=SN.version();if(v&&newer(v,mine)){const b=$('#upd');b.textContent='Sonata '+v+' is ready. Tap to update.';b.hidden=false;b.onclick=()=>SN.openUrl(r.html_url)}}catch{}}
 function nInit(){$('#pick').hidden=$('#files').hidden=true;$('#allow').hidden=false;$('#chg').hidden=true;$('#welp').textContent='Sonata finds the music on your phone by itself. Your songs never leave your phone.';
- cfg.xf=0;$('#i-xf').closest('.sr').hidden=true;$('#i-lock').closest('.sr').hidden=true;$('#ver').textContent='Sonata '+SN.version();
- SN.setSpeed(cfg.speed);SN.setSkipSilence(!!cfg.sil);
+ cfg.xf=0;$('#i-xf').closest('.sr').hidden=true;$('#r-space').hidden=false;$('#i-lock').closest('.sr').hidden=true;$('#ver').textContent='Sonata '+SN.version();
+ SN.setSpeed(cfg.speed);SN.setSkipSilence(!!cfg.sil);SN.setSpace(cfg.space||0);
  setInterval(()=>{if(NA._run&&!document.hidden)tu()},250);
  if(SN.hasAccess()&&nScan()){const st=nRestore();show('home');if(st&&st.t==='st')nst(st)}else show('welcome');setTimeout(nUpdate,1500)}
 $('#allow').onclick=()=>{say('');SN.requestAccess()};
