@@ -2,6 +2,16 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.9
+
+**Added**
+- Sync button next to the lyrics timing: tap the line being sung right now and the whole song's lyrics shift to match. Fixes music-video versions with a longer intro.
+- A note under the lyrics when the file is a different length from the version the lyrics were timed for.
+- Lyrics without timing get two options: "Find synced lyrics", or "Time them myself" (play the song and tap as each line starts).
+
+**Fixed**
+- Lyrics search cleans up titles from downloaded videos ("ARTIST - SONG (Official Video)", accents, "feat.") so it finds synced lyrics far more often.
+
 ## 1.0.8
 
 **Added**

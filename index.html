@@ -142,6 +142,10 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .lyo2{display:flex;justify-content:center;align-items:center;gap:12px;font-size:13px;color:var(--mu);padding-top:8px}
 .lyo2 button{padding:7px 14px;border-radius:16px;background:rgba(255,255,255,.12);color:var(--tx);font-weight:700}
 .lyo2 b{min-width:44px;text-align:center;color:var(--tx)}
+#lyo3 button{white-space:nowrap}.lyo2 button.sy{background:color-mix(in srgb,var(--ac) 30%,transparent)}.lyo2 button.sy.on{background:var(--ac);color:#111}
+.lyh2{text-align:center;font-size:12.5px;line-height:1.4;color:var(--mu);padding:6px 24px 0}
+.lytap{padding:10px 18px 4px}.lytn{text-align:center;font-size:13px;color:var(--mu);margin-bottom:8px}.lytb{display:flex;gap:8px}.lytb .bt{flex:0 0 auto;width:auto;min-width:0;padding:14px 16px;white-space:nowrap}.lytb .bt.m{flex:1 1 auto}
+#lyl.tap p{cursor:auto}#lyl.tap p.nx{color:#fff}#lyl.tap p.dn{color:rgba(255,255,255,.3)}
 :root[data-th=light]{--bg:#f4f4f7;--sf:#ffffff;--tx:#15161a;--mu:#6b6d76;--gb:rgba(0,0,0,.06);--gb2:rgba(0,0,0,.04);--ln:#e6e6ec;--mn:#e8e4ff;--ac:#5b4fd6;color-scheme:light}
 :root[data-th=light] #bar,:root[data-th=light] #mini{box-shadow:0 8px 28px rgba(20,20,40,.12)}
 #pl,#ly,#qp{--bg:#0f1014;--sf:#1b1c22;--tx:#f4f4f6;--mu:#a3a5ad;--gb:rgba(255,255,255,.12);--gb2:rgba(255,255,255,.08);--ln:rgba(255,255,255,.1);--ac:#c9c2ff;color:var(--tx);color-scheme:dark}
@@ -299,7 +303,10 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <div class="st" id="lym"></div>
 </div>
 <div id="lyv" hidden><div id="lyl"></div></div>
-<div class="lyo2" id="lyo2" hidden><span>Timing</span><button id="lom">Later</button><b id="lov">0.0s</b><button id="lop">Earlier</button></div>
+<div class="lyo2" id="lyo2" hidden><span>Timing</span><button id="lom">Later</button><b id="lov">0.0s</b><button id="lop">Earlier</button><button id="losy" class="sy">Sync</button></div>
+<div class="lyh2" id="lyh2" hidden></div>
+<div class="lyo2" id="lyo3" hidden><button id="lyfs">Find synced lyrics</button><button id="lyta" class="sy">Time them myself</button></div>
+<div class="lytap" id="lytap" hidden><div class="lytn" id="lytn"></div><div class="lytb"><button class="bt" id="lytu">Undo</button><button class="bt m" id="lytt">Tap when it starts</button><button class="bt" id="lytd">Done</button></div></div>
 <div class="lyf"><button class="mu" id="lyr2" hidden>Replace</button><button class="g" id="pv2" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M19 6v12l-9-6z"/></svg></button><button class="g pb2" id="pb2" aria-label="Play or pause"></button><button class="g" id="nx2" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M5 6v12l9-6z"/></svg></button></div>
 <input type="file" id="lf" accept=".lrc,.txt,text/plain" hidden>
 </section>
@@ -448,7 +455,7 @@ function paintC(K){const r=document.documentElement.style,w=h=>(Math.round(h)%36
 function setGlow(s,u){const h0=hue(s.title);if(!u){paint([h0,h0+40,h0-40],60);return}const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d');x.drawImage(im,0,0,24,24);paintC(km(x.getImageData(0,0,24,24).data))};im.onerror=()=>paint([h0,h0+40,h0-40],60);im.src=u}
 function parseLrc(t){const o=[];let last=null;for(const ln of t.split(/\r?\n/)){const m=[...ln.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)],tx=ln.replace(/\[[^\]]*\]/g,'').trim();if(m.length){for(const x of m)o.push([+x[1]*60+ +x[2],tx]);last=+m[m.length-1][1]*60+ +m[m.length-1][2]}else if(tx&&last!==null)o.push([last,tx])}o.sort((a,b)=>a[0]-b[0]);for(let i=0;i<o.length;){let j=i;while(j<o.length&&o[j][0]===o[i][0])j++;const n=j-i;if(n>1){const nx=j<o.length?o[j][0]:o[i][0]+n*3,sp=(nx-o[i][0])/n;for(let k=0;k<n;k++)o[i+k][0]=o[i][0]+k*sp}i=j}return o}
 function lyr(){const s=cs();cl=s&&LY[s.path]||null;li=-1;if(!$('#ly').hidden)renderLy()}
-function renderLy(opts){const s=cs();if(!s)return;$('#lyt').textContent=s.title;$('#lya').textContent=s.artist;const has=!!cl&&!opts;$('#lyo').hidden=has;$('#lyv').hidden=!has;$('#lyr2').hidden=!has;$('#lyo2').hidden=!(has&&cl.s);if(has&&cl.s)$('#lov').textContent=(cl.o||0).toFixed(1)+'s';$('#lym').textContent='';$('#lpw').hidden=true;if(has){const sy=!!cl.s;$('#lyl').className=sy?'':'pl';$('#lyl').innerHTML=sy?cl.s.map(l=>`<p>${lyWords.html(l[1])}</p>`).join(''):cl.p.split(/\n/).map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join('');li=-1;lyTick(true)}}
+function renderLy(opts){const s=cs();if(!s)return;if(tapS){tapS=null;$('#lytap').hidden=true}$('#lyt').textContent=s.title;$('#lya').textContent=s.artist;const has=!!cl&&!opts;$('#lyo').hidden=has;$('#lyv').hidden=!has;$('#lyr2').hidden=!has;$('#lyo2').hidden=!(has&&cl.s);$('#lyo3').hidden=!(has&&!cl.s);lySyncMode(false);lyHint();if(has&&cl.s)$('#lov').textContent=(cl.o||0).toFixed(1)+'s';$('#lym').textContent='';$('#lpw').hidden=true;if(has){const sy=!!cl.s;$('#lyl').className=sy?'':'pl';$('#lyl').innerHTML=sy?cl.s.map(l=>`<p>${lyWords.html(l[1])}</p>`).join(''):cl.p.split(/\n/).map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join('');li=-1;lyTick(true)}}
 /* Word-by-word lyrics. Lines carry their start time; each word gets a share of the line's singing time by its length.
    Lyrics with per-word times (<mm:ss.xx> tags, "enhanced LRC") use those exact times instead. */
 const WT=/<(\d+):(\d+(?:\.\d+)?)>/g;
@@ -463,11 +470,26 @@ let lyCache={k:-1,T:null,f:[]};
 function lySweep(p,k,t){if(lyCache.k!==k||lyCache.c!==cl){lyCache={k,c:cl,T:lyWords.times(k),f:[]}}const T=lyCache.T;if(!T)return;const sp=p.children;
  for(let j=0;j<sp.length&&j<T.st.length;j++){const x=Math.min(1,Math.max(0,(t-T.st[j])/Math.max(.05,T.en[j]-T.st[j]))),v=Math.round(-15+x*115);if(lyCache.f[j]!==v){lyCache.f[j]=v;sp[j].style.setProperty('--f',v+'%')}}}
 function lyTick(jump){if(!cl||!cl.s||$('#ly').hidden)return;const t=au.currentTime+(cl.o||0),L=cl.s,ps=$('#lyl').children;let i=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)i=k;else break}if(i!==li||jump){if(ps[li])ps[li].classList.remove('on');for(let k=0;k<ps.length;k++)ps[k].classList.toggle('past',k<i);li=i;if(ps[i]){ps[i].classList.add('on');const c=$('#lyv');c.scrollTo({top:ps[i].offsetTop-c.clientHeight/2+ps[i].offsetHeight/2,behavior:jump?'auto':'smooth'})}}if(ps[li])lySweep(ps[li],li,t)}
-async function saveLy(s,txt){const sy=parseLrc(txt),v=sy.length>2?{s:sy}:{p:txt.trim()};LY[s.path]=v;await kv('lyr',LY);if(s===cs()){cl=v;renderLy()}}
-async function webLy(){const s=cs();$('#lym').textContent='Searching…';try{const a=s.artist==='Unknown artist'?'':s.artist+' ',r=await(await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(a+s.title))).json(),d=au.duration||0,c=r.filter(x=>x.syncedLyrics||x.plainLyrics).sort((x,y)=>(!!y.syncedLyrics-!!x.syncedLyrics)||(Math.abs(x.duration-d)-Math.abs(y.duration-d)));if(!c.length){$('#lym').textContent='No lyrics found for this song. Try Import or Paste.';return}await saveLy(s,c[0].syncedLyrics||c[0].plainLyrics)}catch{$('#lym').textContent='Could not reach the lyrics service. Check your connection, or use Import.'}}
+async function saveLy(s,txt,dur){const sy=parseLrc(txt),v=sy.length>2?{s:sy}:{p:txt.trim()};if(dur)v.d=dur;LY[s.path]=v;await kv('lyr',LY);if(s===cs()){cl=v;renderLy()}}
+/* Lyrics search. Titles from downloaded videos ("ARTIST - SONG (Official Video)") are cleaned first,
+   synced lyrics are preferred, and of those the one whose length best matches this file. */
+const deacc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function lyQuery(s){let t=deacc(s.title||''),a=s.artist==='Unknown artist'?'':deacc(s.artist||'');
+ t=t.replace(/[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|\bhd\b|4k|explicit|remaster|music|clip|live)[^\)\]]*[\)\]]/gi,'').replace(/\.(mp3|m4a|flac|wav|ogg|opus)$/i,'');
+ const dash=t.split(/\s+[-–—]\s+/);if(dash.length>1){const first=dash[0].trim().toLowerCase();if(!a||a.toLowerCase().includes(first)||first.includes(a.toLowerCase()))t=dash.slice(1).join(' - ');if(!a)a=dash[0]}
+ t=t.replace(/\s*[\(\[]?\b(ft|feat|featuring)\.?\s[^\)\]]*[\)\]]?/gi,'').replace(/[\(\[]\s*[\)\]]/g,'').replace(/\s+/g,' ').trim();
+ a=a.split(/\s*(,|&|\bx\b|\bfeat\.?|\bft\.?)\s*/i)[0].trim();return{t,a}}
+async function lySearch(s,syncedOnly){const{t,a}=lyQuery(s),d=au.duration||(s.dur||0),seen=new Map();
+ for(const q of [a?a+' '+t:t,t]){try{const r=await(await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(q))).json();r.forEach(x=>seen.set(x.id,x))}catch(e){if(!seen.size)throw e}
+  if([...seen.values()].some(x=>x.syncedLyrics))break}
+ const all=[...seen.values()].filter(x=>syncedOnly?x.syncedLyrics:(x.syncedLyrics||x.plainLyrics)),near=x=>Math.abs((x.duration||0)-d);
+ all.sort((x,y)=>(!!y.syncedLyrics-!!x.syncedLyrics)||(near(x)-near(y)));return all[0]||null}
+async function webLy(syncedOnly){const s=cs();$('#lym').textContent='Searching…';try{const c=await lySearch(s,syncedOnly);
+ if(!c){$('#lym').textContent=syncedOnly?'No synced lyrics found for this song. You can time them yourself.':'No lyrics found for this song. Try Import or Paste.';if(syncedOnly)toast('No synced lyrics found. Try "Time them myself"');return}
+ await saveLy(s,c.syncedLyrics||c.plainLyrics,c.duration);if(syncedOnly)toast('Found synced lyrics')}catch{$('#lym').textContent='Could not reach the lyrics service. Check your connection, or use Import.';if(syncedOnly)toast('Could not reach the lyrics service')}}
 function openLy(){if(cur<0)return;$('#ly').hidden=false;renderLy();lyTick(true);lyLoop()}
 $('#lyb').onclick=openLy;$('#lycl').onclick=()=>$('#ly').hidden=true;
-$('#lyw').onclick=webLy;$('#lyf').onclick=()=>$('#lf').click();$('#lyp').onclick=()=>$('#lpw').hidden=false;$('#lyr2').onclick=()=>renderLy(1);
+$('#lyw').onclick=()=>webLy(false);$('#lyf').onclick=()=>$('#lf').click();$('#lyp').onclick=()=>$('#lpw').hidden=false;$('#lyr2').onclick=()=>renderLy(1);
 $('#lf').onchange=async e=>{const f=e.target.files[0];if(f)await saveLy(cs(),await f.text());e.target.value=''};
 $('#lps').onclick=async()=>{const t=$('#lpt').value;if(t.trim()){await saveLy(cs(),t);$('#lpt').value=''}};
 $('#pv2').onclick=prev;$('#nx2').onclick=()=>nxt(1);$('#pb2').onclick=tog;
@@ -477,11 +499,29 @@ PL.addEventListener('touchmove',e=>{if(e.target.closest('#sk')||PL.scrollTop>0)r
 const plBack=()=>{PL.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';PL.style.transform='';pdy=0};
 PL.addEventListener('touchcancel',plBack,{passive:true});
 PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=pdy/Math.max(1,performance.now()-tt0);if(pdy>130||(pdy>45&&v>.55)){PL.style.transition='transform .2s ease-in';PL.style.transform='translateY(100%)';pdy=0;setTimeout(()=>{show(tab);PL.style.transition='none';PL.style.transform=''},200)}else plBack();return}if(ty-t.clientY>80&&Math.abs(t.clientX-tx0)<70&&!e.target.closest('#sk'))openLy()},{passive:true});
-let raf=0;
+let raf=0,tapS=null;
 function lyLoop(){if(raf||$('#ly').hidden)return;const f=()=>{lyTick();raf=$('#ly').hidden||au.paused?0:requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 const nudge=async d=>{if(!cl||!cl.s)return;cl.o=Math.round(((cl.o||0)+d)*10)/10;LY[cs().path]=cl;$('#lov').textContent=cl.o.toFixed(1)+'s';await kv('lyr',LY);lyTick(true)};
+/* Sync: tap the line being sung right now and the whole song's timing shifts to match (handy for music-video versions). */
+let syncOn=false;function lySyncMode(on){syncOn=on;$('#losy').classList.toggle('on',on);$('#losy').textContent=on?'Tap the line being sung':'Sync';if(on&&!au.paused)return;if(on){au.play()}}
+$('#losy').onclick=()=>{lySyncMode(!syncOn);if(syncOn)toast('Tap the line being sung right now')};
+function lyHint(){const d=au.duration||0,h=$('#lyh2');if(cl&&cl.s&&cl.d&&d&&Math.abs(d-cl.d)>6&&!cl.o){h.textContent=`This file is ${Math.round(Math.abs(d-cl.d))}s ${d>cl.d?'longer':'shorter'} than the version these lyrics were timed for (a music video?). If the words drift, tap Sync.`;h.hidden=false}else h.hidden=true}
+$('#lyfs').onclick=()=>webLy(true);
+/* Time them myself: play from the start and tap as each line begins; the taps become synced lyrics. */
+function tapStart(){if(!cl||!cl.p)return;const lines=cl.p.split(/\n/).map(x=>x.trim()).filter(Boolean);if(!lines.length)return;tapS={lines,st:[],k:0};
+ $('#lyl').className='tap';$('#lyl').innerHTML=lines.map(l=>`<p>${esc(l)}</p>`).join('');$('#lyo3').hidden=true;$('#lytap').hidden=false;$('#lyr2').hidden=true;
+ au.currentTime=0;au.play();tapShow()}
+function tapShow(){const T=tapS,ps=$('#lyl').children;for(let j=0;j<ps.length;j++){ps[j].classList.toggle('nx',j===T.k);ps[j].classList.toggle('dn',j<T.k)}
+ $('#lytn').textContent=T.k<T.lines.length?`Line ${T.k+1} of ${T.lines.length}. Tap the moment it starts.`:'All lines timed. Tap Done to save.';$('#lytt').disabled=T.k>=T.lines.length;$('#lytu').disabled=!T.k;
+ const p=ps[Math.min(T.k,ps.length-1)];if(p)p.scrollIntoView({block:'center',behavior:'smooth'})}
+$('#lyta').onclick=tapStart;
+$('#lytt').onclick=()=>{const T=tapS;if(!T||T.k>=T.lines.length)return;T.st[T.k]=Math.max(0,au.currentTime-.15);T.k++;tapShow()};
+$('#lytu').onclick=()=>{const T=tapS;if(!T||!T.k)return;T.k--;au.currentTime=Math.max(0,(T.st[T.k]||0)-3);T.st.length=T.k;tapShow()};
+$('#lytd').onclick=async()=>{const T=tapS;tapS=null;$('#lytap').hidden=true;if(!T||T.k<3){toast(T&&T.k?'Time at least 3 lines to save':'Nothing was timed');renderLy();return}
+ const f=t=>{const m=Math.floor(t/60),x=(t-m*60).toFixed(2).padStart(5,'0');return`[${String(m).padStart(2,'0')}:${x}]`};
+ await saveLy(cs(),T.lines.slice(0,T.k).map((l,j)=>f(T.st[j])+l).join('\n'));toast('Saved. These lyrics now follow the song')};
 $('#lom').onclick=()=>nudge(-.3);$('#lop').onclick=()=>nudge(.3);
-$('#lyl').onclick=e=>{const p=e.target.closest('p');if(!p||!cl||!cl.s)return;const k=[...$('#lyl').children].indexOf(p);if(cl.s[k]){au.currentTime=Math.max(0,cl.s[k][0]-(cl.o||0));au.play();lyTick(true)}};
+$('#lyl').onclick=e=>{const p=e.target.closest('p');if(!p||!cl||!cl.s||tapS)return;const k=[...$('#lyl').children].indexOf(p);if(syncOn&&cl.s[k]){cl.o=Math.round((cl.s[k][0]-(au.currentTime-.35))*10)/10;LY[cs().path]=cl;kv('lyr',LY);$('#lov').textContent=cl.o.toFixed(1)+'s';lySyncMode(false);lyTick(true);toast('Lyrics synced to the song');return}if(cl.s[k]){au.currentTime=Math.max(0,cl.s[k][0]-(cl.o||0));au.play();lyTick(true)}};
 $('#rf').onclick=()=>$('#rs').click();
 const DOTS='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
 const GRIP='<svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg>';
