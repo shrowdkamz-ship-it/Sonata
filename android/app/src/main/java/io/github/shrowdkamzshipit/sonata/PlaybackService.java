@@ -2,8 +2,10 @@ package io.github.shrowdkamzshipit.sonata;
 
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.KeyEvent;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,6 +14,8 @@ import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.session.CacheBitmapLoader;
+import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
@@ -31,6 +35,29 @@ public class PlaybackService extends MediaSessionService {
     private MediaSession session;
     private final Handler main = new Handler(Looper.getMainLooper());
     private int errorsInARow = 0;
+
+    /** Wired headset button: 1 tap = play/pause, 2 taps = next song, 3 taps = previous song. */
+    private static final long TAP_WINDOW_MS = 450;
+    private int taps = 0;
+    private final Runnable tapsDone = () -> {
+        int n = taps;
+        taps = 0;
+        if (player == null || n == 0) return;
+        if (n == 1) {
+            if (player.getPlayWhenReady()) {
+                player.pause();
+            } else {
+                if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();
+                else if (player.getPlaybackState() == Player.STATE_ENDED) player.seekToDefaultPosition(player.getCurrentMediaItemIndex());
+                player.play();
+            }
+        } else if (n == 2) {
+            if (player.hasNextMediaItem()) player.seekToNextMediaItem();
+        } else {
+            if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem();
+            else player.seekTo(0);
+        }
+    };
     private final Runnable sleeper = () -> {
         if (player != null) player.pause();
         send("{\"t\":\"slept\"}");
@@ -80,8 +107,41 @@ public class PlaybackService extends MediaSessionService {
         PendingIntent openApp = PendingIntent.getActivity(this, 0,
                 open == null ? new Intent(this, MainActivity.class) : open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        session = new MediaSession.Builder(this, player).setSessionActivity(openApp).build();
+        // Sonata's own note icon in the status bar and media notification.
+        DefaultMediaNotificationProvider notifications = new DefaultMediaNotificationProvider.Builder(this).build();
+        notifications.setSmallIcon(R.drawable.ic_stat_sonata);
+        setMediaNotificationProvider(notifications);
+
+        session = new MediaSession.Builder(this, player)
+                .setSessionActivity(openApp)
+                .setBitmapLoader(new CacheBitmapLoader(new Art.Loader(this)))
+                .setCallback(new MediaSession.Callback() {
+                    @Override
+                    public boolean onMediaButtonEvent(@NonNull MediaSession s, @NonNull MediaSession.ControllerInfo from, @NonNull Intent intent) {
+                        return headsetTap(from, intent);
+                    }
+                })
+                .build();
         instance = this;
+    }
+
+    /** Counts quick presses of a headset's single button; other buttons are left to Android. */
+    @SuppressWarnings("deprecation")
+    private boolean headsetTap(MediaSession.ControllerInfo from, Intent intent) {
+        // Buttons in the notification and lock screen come from Android itself and act straight away.
+        if (from.getControllerVersion() != MediaSession.ControllerInfo.LEGACY_CONTROLLER_VERSION) return false;
+        KeyEvent key = Build.VERSION.SDK_INT >= 33
+                ? intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent.class)
+                : intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+        if (key == null) return false;
+        int code = key.getKeyCode();
+        if (code != KeyEvent.KEYCODE_HEADSETHOOK && code != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false;
+        if (key.getAction() != KeyEvent.ACTION_DOWN) return true;
+        if (key.getRepeatCount() > 0) return true; // holding the button down is not a tap
+        taps++;
+        main.removeCallbacks(tapsDone);
+        main.postDelayed(tapsDone, TAP_WINDOW_MS);
+        return true;
     }
 
     static void send(String json) {
@@ -114,6 +174,7 @@ public class PlaybackService extends MediaSessionService {
     public void onDestroy() {
         instance = null;
         main.removeCallbacks(sleeper);
+        main.removeCallbacks(tapsDone);
         if (session != null) session.release();
         if (player != null) player.release();
         session = null;

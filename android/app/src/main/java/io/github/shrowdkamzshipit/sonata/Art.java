@@ -1,0 +1,106 @@
+package io.github.shrowdkamzshipit.sonata;
+
+import android.content.ContentUris;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.util.Size;
+
+import androidx.annotation.Nullable;
+import androidx.media3.common.util.BitmapLoader;
+
+import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.ListeningExecutorService;
+import com.google.common.util.concurrent.MoreExecutors;
+
+import java.io.ByteArrayOutputStream;
+import java.util.concurrent.Executors;
+
+/** Reads a song's cover picture, for the app screens and for the lock screen and notification. */
+final class Art {
+
+    /** Covers are handed to Android as sonata-art://song/<song id>. */
+    static final String SCHEME = "sonata-art";
+
+    private Art() {
+    }
+
+    static Uri uriFor(String songId) {
+        return Uri.parse(SCHEME + "://song/" + songId);
+    }
+
+    /** The cover as JPEG bytes, or null if the song has none. */
+    @Nullable
+    static byte[] jpeg(Context ctx, long id) {
+        Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                Bitmap b = ctx.getContentResolver().loadThumbnail(u, new Size(512, 512), null);
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.JPEG, 88, bytes);
+                return bytes.toByteArray();
+            } catch (Exception ignored) {
+            }
+        }
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(ctx, u);
+            return r.getEmbeddedPicture();
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try {
+                r.release();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** Loads covers for the media notification and lock screen, off the main thread. */
+    static final class Loader implements BitmapLoader {
+        private final Context ctx;
+        private final ListeningExecutorService work =
+                MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor());
+
+        Loader(Context ctx) {
+            this.ctx = ctx.getApplicationContext();
+        }
+
+        @Override
+        public boolean supportsMimeType(String mimeType) {
+            return mimeType != null && mimeType.startsWith("image/");
+        }
+
+        @Override
+        public ListenableFuture<Bitmap> decodeBitmap(byte[] data) {
+            return work.submit(() -> decode(data));
+        }
+
+        @Override
+        public ListenableFuture<Bitmap> loadBitmap(Uri uri) {
+            return work.submit(() -> {
+                if (!SCHEME.equals(uri.getScheme())) throw new IllegalArgumentException("Unknown cover " + uri);
+                byte[] data = jpeg(ctx, Long.parseLong(uri.getLastPathSegment()));
+                if (data == null) throw new IllegalStateException("This song has no cover");
+                return decode(data);
+            });
+        }
+
+        private static Bitmap decode(byte[] data) {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            int scale = 1;
+            while (o.outWidth / (scale * 2) >= 512 && o.outHeight / (scale * 2) >= 512) scale *= 2;
+            o = new BitmapFactory.Options();
+            o.inSampleSize = scale;
+            Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
+            if (b == null) throw new IllegalArgumentException("Could not read the cover");
+            return b;
+        }
+    }
+}

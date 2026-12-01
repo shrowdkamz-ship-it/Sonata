@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sonata's note logo in one colour, for the status bar and the media notification. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group
+        android:translateX="2"
+        android:translateY="-6"
+        android:scaleX="1.05"
+        android:scaleY="1.05">
+        <group
+            android:pivotX="38"
+            android:pivotY="72"
+            android:rotation="-22">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M24,72a14,10.5 0,1 0,28 0a14,10.5 0,1 0,-28 0z" />
+        </group>
+        <path
+            android:pathData="M50.5,70V22"
+            android:strokeWidth="7"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M50.5,22c12,2 20,9 16,19c-3,7 4,12 9,9"
+            android:strokeWidth="7"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

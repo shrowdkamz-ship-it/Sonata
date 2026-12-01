@@ -314,6 +314,9 @@ function shelves(){qs.dm=mix();$('#mlist').innerHTML=qs.dm.map(rowH).join('');$(
 const SH=[[6,0,100,100,'50%',0],[34,6,176,92,'46px',-26],[62,34,112,112,'34px',14],[16,34,128,124,'58% 42% 55% 45% / 48% 58% 42% 52%',0]];
 function home(){$('#shp').innerHTML=qs.dm.slice(0,4).map((i,k)=>{const s=songs[i],u=cu(s),[l,t,w,h,r,a]=SH[k];return `<button data-i="${i}" aria-label="Play ${esc(s.title)}" style="left:${l}%;top:${t}%;width:${w}px;height:${h}px;border-radius:${r};transform:rotate(${a}deg);background:${u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title)}"></button>`}).join('')}
 $('#shf').onclick=$('#mshuf').onclick=()=>{if(!qs.dm||!qs.dm.length)return;const l=shuffled(qs.dm);play(l[0],l)};
+/* A song counts as played after 30 seconds (or half of a short song), so skipping past it doesn't count. */
+let pc={k:null,done:false,t:0};
+function countPlay(){const s=cs();if(!s)return;const t=au.currentTime||0;if(pc.k!==s.path||(t<2&&pc.t>t+5))pc={k:s.path,done:false,t};pc.t=t;if(!pc.done&&t>=Math.min(30,(au.duration||60)/2)){pc.done=true;bump(s)}}
 function bump(s){const e=stats[s.path]||(stats[s.path]={p:0,t:0});e.p++;e.t=Date.now();kv('stats',stats).catch(()=>{});rec()}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function lev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i];for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
@@ -328,12 +331,15 @@ $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t
 $('#chg').onclick=pickDir;
 $('#rs').onclick=async()=>{if(NATIVE){nScan.sig='';const n=nScan();say(n+' songs on this phone');return}if(!dir){say('Choose a folder first.');return}try{if(await dir.requestPermission({mode:'read'})!=='granted'){say('Folder access was not allowed.');return}say('Looking for songs…');const hs=[];await walk(dir,hs);await readAll(hs,true)}catch(e){say('Rescan failed: '+e.message)}};
 function paint(hs,sa){const L=[38,32,28],r=document.documentElement.style,w=h=>(Math.round(h)%360+360)%360;hs.forEach((h,i)=>r.setProperty('--c'+(i+1),`hsl(${w(h)} ${sa}% ${L[i]}%)`));r.setProperty('--cb',`hsl(${w(hs[0])} 40% 9%)`);r.setProperty('--gl',`hsl(${w(hs[0])} 70% 55% / .5)`)}
-function ui(s){const u=cu(s);$('#t').textContent=$('#mt').textContent=s.title;$('#a').textContent=$('#ma').textContent=s.artist;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));setGlow(s,u);$('#mini').hidden=$('#bar').hidden;$('#hb').classList.toggle('on',!!favs[s.path]);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
+let uiT=0,uiAt=0;
+/* Title and artist change instantly; the cover, colours and lyrics follow once skipping settles, so fast skips stay smooth. */
+function ui(s){$('#t').textContent=$('#mt').textContent=s.title;$('#a').textContent=$('#ma').textContent=s.artist;$('#mini').hidden=$('#bar').hidden;$('#hb').classList.toggle('on',!!favs[s.path]);clearTimeout(uiT);const now=performance.now(),fast=now-uiAt<450;uiAt=now;uiT=setTimeout(()=>{if(cs()===s)uiArt(s)},fast?160:0)}
+function uiArt(s){const u=cu(s);document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));setGlow(s,u);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
 setMeta(s)}
-async function play(i,ql,o={}){const s=songs[i];if(!s)return;if(ql)q=ql;let pos=o.pos!=null&&q[o.pos]===i?o.pos:q.indexOf(i);if(pos<0){q=[i];pos=0}qi=pos;if(NATIVE){cur=i;NA.src='n';if(!ql&&o.pos!=null&&nSync)SN.skipTo(qi);else nQueue();SN.play();NA.paused=false;ui(s);bump(s);NA._pp=false;playUI();return}if(cfg.sil)silOn();else if(actx&&actx.state!=='running')actx.resume();const fade=!!o.fade&&cfg.xf>0,el=fade?A.find(x=>x!==au):au;if(!fade){if(xfading)stopFade();A.forEach(x=>{if(x!==el)x.pause()})}
+async function play(i,ql,o={}){const s=songs[i];if(!s)return;if(ql)q=ql;let pos=o.pos!=null&&q[o.pos]===i?o.pos:q.indexOf(i);if(pos<0){q=[i];pos=0}qi=pos;if(NATIVE){cur=i;NA.src='n';NA._t=0;NA._at=performance.now();NA._run=false;if(!ql&&o.pos!=null&&nSync)SN.skipTo(qi);else nQueue();SN.play();NA.paused=false;ui(s);NA._pp=false;playUI();return}if(cfg.sil)silOn();else if(actx&&actx.state!=='running')actx.resume();const fade=!!o.fade&&cfg.xf>0,el=fade?A.find(x=>x!==au):au;if(!fade){if(xfading)stopFade();A.forEach(x=>{if(x!==el)x.pause()})}
  let f;try{f=await s.h.getFile()}catch(e){if(!o.retry&&s.h.requestPermission){try{if(await s.h.requestPermission({mode:'read'})==='granted')return play(i,null,{...o,pos:qi,retry:1})}catch{}}if(fade)stopFade();cur=i;ui(s);return broken(null,s)}
  if(el._u)URL.revokeObjectURL(el._u);el._bad=false;el.src=el._u=URL.createObjectURL(f);el.defaultPlaybackRate=el.playbackRate=cfg.speed;const old=au;au=el;cur=i;ui(s);$('#td').textContent='0:00';if(fade){el.volume=0;startFade(old,el)}else el.volume=1;
- try{await el.play();bump(s)}catch(e){if(e.name==='NotSupportedError')broken(el,s)}playUI()}
+ try{await el.play()}catch(e){if(e.name==='NotSupportedError')broken(el,s)}playUI()}
 function nextPos(d,auto){if(!q.length)return -1;if(shuf&&q.length>1){let n;do n=Math.floor(Math.random()*q.length);while(n===qi);return n}let n=qi+d;if(n>=q.length){if(!rep&&auto)return -1;n=0}if(n<0)n=q.length-1;return n}
 function nxt(d,auto){if(!q.length)return;if(NATIVE){if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
 const tog=()=>au.src&&(au.paused?au.play():au.pause());
@@ -342,7 +348,7 @@ $('#sh').onclick=e=>{shuf=!shuf;if(NATIVE)SN.setShuffle(shuf);e.currentTarget.cl
 $('#rp').onclick=e=>{rep=(rep+1)%3;const b=e.currentTarget;b.classList.toggle('on',rep>0);b.setAttribute('aria-label','Repeat: '+['off','all','one'][rep]);if(NATIVE)SN.setRepeat(rep)};
 $('#mtx').onclick=()=>show('pl');$('#cl').onclick=()=>show(tab);
 function playUI(){const p=au.paused;$('#pb').innerHTML=p?PLAY:PAUSE;$('#mb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'20');$('#pb2').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');lyLoop()}
-function tu(){if(!drag)wave(au.duration?au.currentTime/au.duration:0);$('#tc').textContent=fmt(au.currentTime);lyTick();xfCheck()}
+function tu(){if(!drag)wave(au.duration?au.currentTime/au.duration:0);$('#tc').textContent=fmt(au.currentTime);lyTick();xfCheck();countPlay()}
 A.forEach(el=>{el.onplay=el.onpause=()=>{if(el===au)playUI()};el.ontimeupdate=()=>{if(el===au)tu()};el.onloadedmetadata=()=>{if(el===au)$('#td').textContent=fmt(el.duration)};el.onplaying=()=>{if(el===au)fails=0};el.onended=()=>{if(el!==au||xfading)return;if(sleepEnd){sleepEnd=false;sleepLbl();toast('Sleep timer: music stopped');return}nxt(1,true)};el.onerror=()=>{if(el===au&&el.getAttribute('src'))broken(el,songs[cur])}});
 function wave(p){const x=3+p*328,n=Math.max(0,Math.floor((x-13)/10));$('#w1').setAttribute('d',x<13?'':'M3 10q5 -4 10 0'+'t10 0'.repeat(n));$('#w2').setAttribute('d','M'+(x<13?x:13+n*10)+' 10H331');$('#th').setAttribute('cx',x)}
 
@@ -443,7 +449,8 @@ function delSong(s){confirmS('Delete this song from your phone?','"'+s.title+'" 
  if(NATIVE){pendDel=s;SN.del(s.nid);return}
  if(!dir||!dir.getDirectoryHandle){toast("Songs picked one by one can't be deleted from here");return}
  try{if(await dir.requestPermission({mode:'readwrite'})!=='granted'){toast("Chrome didn't allow deleting files");return}const parts=s.path.split('/');let d=dir;for(const p of parts.slice(0,-1))d=await d.getDirectoryHandle(p);await d.removeEntry(parts[parts.length-1]);removeSong(s);toast('Deleted "'+s.title+'"')}catch(e){toast("Couldn't delete that file: "+(e.message||e.name))}})}
-function removeSong(s){const P=q.map(i=>songs[i]&&songs[i].path),cp=cur>=0&&songs[cur]?songs[cur].path:null,was=cp===s.path;let nqi=qi;for(let k=0;k<qi;k++)if(P[k]===s.path)nqi--;
+function removeSong(s){if(NATIVE){nScan.sig='';nScan(s.nid);delete favs[s.path];delete stats[s.path];pls.forEach(p=>{p.ids=p.ids.filter(x=>x!==s.path)});kv('favs',favs);kv('stats',stats);savePls();if(curPl&&!$('#pp').hidden)renderPl();return}
+ const P=q.map(i=>songs[i]&&songs[i].path),cp=cur>=0&&songs[cur]?songs[cur].path:null,was=cp===s.path;let nqi=qi;for(let k=0;k<qi;k++)if(P[k]===s.path)nqi--;
  songs=songs.filter(x=>x!==s);reindex();q=P.filter(p=>p&&p!==s.path).map(p=>PI.get(p)).filter(i=>i!==undefined);
  delete favs[s.path];delete stats[s.path];pls.forEach(p=>{p.ids=p.ids.filter(x=>x!==s.path)});kv('songs',songs);kv('favs',favs);kv('stats',stats);savePls();
  if(was){stopFade();au.pause();au.removeAttribute('src');cur=-1;if(q.length){qi=Math.max(0,Math.min(nqi,q.length-1));list();play(q[qi],null,{pos:qi})}else{qi=0;list();$('#mini').hidden=true;$('#pl').hidden=true}}else{cur=cp?PI.get(cp):-1;qi=Math.max(0,nqi);list()}
@@ -531,12 +538,30 @@ function nClean(o){const parts=o.p.split('/'),file=parts.pop(),folder=parts.pop(
  if(t===base){t=t.replace(/_/g,' ').replace(/\s+/g,' ').trim();const m=t.split(' - ');if(m.length>1&&!a){a=m[0].trim();t=m.slice(1).join(' - ').trim()}}
  let al=(o.al&&o.al!=='<unknown>')?o.al.trim():'';if(al===folder)al='';
  return{nid:String(o.id),title:t||base,artist:a||'Unknown artist',album:al,albumId:o.ai||0,dur:o.d||0,size:o.sz||0,mime:o.m||'',path:o.p,art:'https://appassets.androidplatform.net/art/'+o.id}}
-function nScan(){let L=[];try{L=JSON.parse(SN.scan())}catch{}const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(i=>songs[i]&&songs[i].path);
+/* Rescans the phone's music. The queue is matched by file, so songs that changed position in the list keep playing,
+   and songs that no longer exist are removed one by one (the current song is never restarted). */
+function nScan(gone){let L=[];try{L=JSON.parse(SN.scan())}catch{}if(gone)L=L.filter(o=>String(o.id)!==gone);
  const sig=L.map(o=>o.id).sort().join(','),changed=sig!==nScan.sig;nScan.sig=sig;if(!changed&&songs.length)return songs.length;
- songs=L.map(nClean);songs.sort(cmp);reindex();if(qp.length){const nq=qp.map(p=>PI.get(p));if(nq.every(i=>i!==undefined))q=nq}cur=oc!=null&&PI.has(oc)?PI.get(oc):-1;list();return songs.length}
-function nRestore(){let st;try{st=JSON.parse(SN.state())}catch{return}if(!st||!st.ids||!st.ids.length)return;const by=new Map(songs.map((s,i)=>[s.nid,i])),nq=st.ids.map(id=>by.get(String(id)));if(nq.some(i=>i===undefined))return;q=nq;qi=Math.max(0,Math.min(st.idx,q.length-1));cur=q[qi];NA.src='n';nSync=true;ui(songs[cur]);nst(st)}
-function nst(e){NA.paused=!e.pwr;NA._run=!!e.playing;NA._t=Math.max(0,e.pos||0)/1000;NA._at=performance.now();NA.playbackRate=cfg.speed;const d=e.dur>0?e.dur/1000:NaN;if(d!==NA.duration&&!(isNaN(d)&&isNaN(NA.duration))){NA.duration=d;$('#td').textContent=fmt(d)}
- if(e.idx>=0&&e.idx<q.length&&e.idx!==qi){qi=e.idx;cur=q[qi];const s=songs[cur];if(s){ui(s);bump(s)}}
+ const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(i=>songs[i]?songs[i].path:null);
+ songs=L.map(nClean);songs.sort(cmp);reindex();nRemap(qp,oc);list();return songs.length}
+function nRemap(qp,oc){const nq=qp.map(p=>p==null?undefined:PI.get(p));let nqi=qi,curGone=false;
+ for(let k=nq.length-1;k>=0;k--)if(nq[k]===undefined){nq.splice(k,1);if(nSync)SN.remove(k);if(k<nqi)nqi--;else if(k===nqi)curGone=true}
+ q=nq;if(!q.length){qi=0;nNone();return}qi=Math.max(0,Math.min(nqi,q.length-1));
+ if(curGone||oc==null||!PI.has(oc)){cur=q[qi];ui(songs[cur])}else cur=PI.get(oc)}
+function nNone(){cur=-1;NA.src='';$('#mini').hidden=true;if(!$('#pl').hidden||!$('#ly').hidden||!$('#qp').hidden){$('#ly').hidden=$('#qp').hidden=true;show(tab)}}
+/* Java's String.hashCode, to compare our queue with the player's. */
+const jh=t=>{let h=0;for(let k=0;k<t.length;k++)h=Math.imul(31,h)+t.charCodeAt(k)|0;return h};
+const qHash=()=>jh(JSON.stringify(q.map(i=>songs[i]?songs[i].nid:'?')));
+/* Rebuilds the queue from the player (after the app was reopened, or if the two fell out of step). */
+function nRestore(st){if(!st){try{st=JSON.parse(SN.state())}catch{return null}}if(!st||!st.ids)return null;
+ const by=new Map(songs.map((s,i)=>[s.nid,i])),nq=st.ids.map(id=>by.get(String(id)));let idx=st.idx;
+ for(let k=nq.length-1;k>=0;k--)if(nq[k]===undefined){nq.splice(k,1);SN.remove(k);if(k<idx)idx--}
+ q=nq;nSync=true;if(!q.length){qi=0;nNone();return st}
+ qi=Math.max(0,Math.min(idx,q.length-1));const was=cur;cur=q[qi];NA.src='n';if(cur!==was||$('#t').textContent!==songs[cur].title)ui(songs[cur]);return st}
+let nQh,nVT=0;
+function nVerify(){clearTimeout(nVT);nVT=setTimeout(()=>{let st;try{st=JSON.parse(SN.state())}catch{return}if(st&&st.qh!==undefined&&st.qh!==qHash())nRestore(st)},300)}
+function nst(e){if(e.qh!==undefined&&e.qh!==nQh){nQh=e.qh;nVerify()}NA.paused=!e.pwr;NA._run=!!e.playing;NA._t=Math.max(0,e.pos||0)/1000;NA._at=performance.now();NA.playbackRate=cfg.speed;const d=e.dur>0?e.dur/1000:NaN;if(d!==NA.duration&&!(isNaN(d)&&isNaN(NA.duration))){NA.duration=d;$('#td').textContent=fmt(d)}
+ if(e.idx>=0&&e.idx<q.length&&e.idx!==qi){qi=e.idx;cur=q[qi];const s=songs[cur];if(s)ui(s)}
  if(NA._pp!==NA.paused){NA._pp=NA.paused;playUI()}tu()}
 window.__nat=e=>{try{
  if(e.t==='perm'){if(e.ok){say('Finding your songs…');setTimeout(()=>{const n=nScan();say(n?'':'No songs found on this phone yet. Download some music, then reopen Sonata.');if(n)show('home')},30)}else say('Sonata needs permission to see the music on your phone. Tap the button to try again.')}
@@ -556,7 +581,7 @@ function nInit(){$('#pick').hidden=$('#files').hidden=true;$('#allow').hidden=fa
  cfg.xf=0;$('#i-xf').closest('.sr').hidden=true;$('#i-lock').closest('.sr').hidden=true;$('#ver').textContent='Sonata '+SN.version();
  SN.setSpeed(cfg.speed);SN.setSkipSilence(!!cfg.sil);
  setInterval(()=>{if(NA._run&&!document.hidden)tu()},250);
- if(SN.hasAccess()&&nScan()){nRestore();show('home')}else show('welcome');setTimeout(nUpdate,1500)}
+ if(SN.hasAccess()&&nScan()){const st=nRestore();show('home');if(st&&st.t==='st')nst(st)}else show('welcome');setTimeout(nUpdate,1500)}
 $('#allow').onclick=()=>{say('');SN.requestAccess()};
 (async()=>{try{songs=await kv('songs')||[];dir=await kv('dir')||null;stats=await kv('stats')||{};favs=await kv('favs')||{};LY=await kv('lyr')||{};const c=await kv('cfg');if(c){cfg={...cfg,...c};for(const t of CF0.tabs)if(!cfg.tabs.find(x=>x[0]===t[0]))cfg.tabs.push([...t])}pls=await kv('pls')||[];pls.forEach(p=>{delete p._u;p.add=p.add||{};p.sort=p.sort||'custom'});needRf=songs.some(s=>!s.path);songs.forEach(s=>{delete s._u;delete s._k;if(!s.path)s.path=(s.h&&s.h.name)||s.title});for(const o of [stats,favs,LY])delete o.undefined;songs.sort(cmp);$('#rf').hidden=!needRf}catch{}
 theme();chips();setUI();mediaKeys();A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=cfg.speed});

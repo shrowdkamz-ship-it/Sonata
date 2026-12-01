@@ -8,8 +8,6 @@ import android.content.ContentUris;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
-import android.graphics.Bitmap;
-import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +16,6 @@ import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.LruCache;
-import android.util.Size;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -44,7 +41,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -80,6 +76,7 @@ public class MainActivity extends Activity {
     private final Player.Listener listener = new Player.Listener() {
         @Override
         public void onEvents(@NonNull Player p, @NonNull Player.Events events) {
+            if (events.contains(Player.EVENT_TIMELINE_CHANGED)) rebuildIds();
             pushState();
         }
     };
@@ -165,6 +162,7 @@ public class MainActivity extends Activity {
             if (service == null || service.player == null) return;
             player = service.player;
             player.addListener(listener);
+            rebuildIds();
             for (Runnable r : pending) r.run();
             pending.clear();
             pushState();
@@ -177,6 +175,20 @@ public class MainActivity extends Activity {
             if (player != null) action.accept(player);
             else pending.add(() -> action.accept(player));
         });
+    }
+
+    /** The queue's song ids, rebuilt only when the queue changes so skipping stays quick. */
+    private String idsJson = "[]";
+    private int queueHash = "[]".hashCode();
+
+    private void rebuildIds() {
+        if (player == null) return;
+        JSONArray ids = new JSONArray();
+        int n = player.getMediaItemCount();
+        for (int i = 0; i < n; i++) ids.put(player.getMediaItemAt(i).mediaId);
+        idsJson = ids.toString();
+        // The screens compare this with their own copy of the queue to spot when they fall out of step.
+        queueHash = idsJson.hashCode();
     }
 
     private void pushState() {
@@ -192,11 +204,10 @@ public class MainActivity extends Activity {
             o.put("pos", player.getCurrentPosition());
             o.put("dur", d == C.TIME_UNSET ? -1 : d);
             o.put("n", n);
-            emit(o.toString());
-            JSONArray ids = new JSONArray();
-            for (int i = 0; i < n; i++) ids.put(player.getMediaItemAt(i).mediaId);
-            o.put("ids", ids);
-            lastState = o.toString();
+            o.put("qh", queueHash);
+            String json = o.toString();
+            lastState = json.substring(0, json.length() - 1) + ",\"ids\":" + idsJson + "}";
+            emit(json);
         } catch (Exception ignored) {
         }
     }
@@ -273,29 +284,7 @@ public class MainActivity extends Activity {
             long id = Long.parseLong(path.replaceAll("[^0-9]", ""));
             byte[] data = artCache.get(id);
             if (data == null) {
-                Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
-                if (Build.VERSION.SDK_INT >= 29) {
-                    try {
-                        Bitmap b = getContentResolver().loadThumbnail(u, new Size(512, 512), null);
-                        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                        b.compress(Bitmap.CompressFormat.JPEG, 88, bytes);
-                        data = bytes.toByteArray();
-                    } catch (Exception ignored) {
-                    }
-                }
-                if (data == null) {
-                    MediaMetadataRetriever r = new MediaMetadataRetriever();
-                    try {
-                        r.setDataSource(this, u);
-                        data = r.getEmbeddedPicture();
-                    } catch (Exception ignored) {
-                    } finally {
-                        try {
-                            r.release();
-                        } catch (Exception ignored) {
-                        }
-                    }
-                }
+                data = Art.jpeg(this, id);
                 if (data == null) data = new byte[0];
                 artCache.put(id, data);
             }
@@ -322,8 +311,8 @@ public class MainActivity extends Activity {
                         .setTitle(o.optString("t"))
                         .setArtist(o.optString("a"))
                         .setAlbumTitle(o.optString("al"));
-                long albumId = o.optLong("ai", 0);
-                if (albumId > 0) meta.setArtworkUri(Uri.parse("content://media/external/audio/albumart/" + albumId));
+                // Covers for the lock screen and notification are read straight from the song file.
+                meta.setArtworkUri(Art.uriFor(id));
                 out.add(new MediaItem.Builder()
                         .setMediaId(id)
                         .setUri(songUri(id))
