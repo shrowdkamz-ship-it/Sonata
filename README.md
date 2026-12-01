@@ -5,15 +5,14 @@
 <h1 align="center">Sonata</h1>
 
 <p align="center">
-  A music player for the songs already on your phone.<br>
+  A music player for the songs already on your phone or computer.<br>
   Cover-colour backgrounds, synced lyrics, playlists. Works offline, with no account or uploads.
 </p>
 
-<p align="center">
-  <a href="https://shrowdkamz-ship-it.github.io/Sonata/"><b>Open the web app</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/shrowdkamz-ship-it/Sonata/releases/latest"><b>Download the Android app</b></a>
-</p>
+<table align="center"><tr>
+<td align="center" width="260"><b>📱 On Android</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases/latest"><b>Download the app (APK)</b></a></td>
+<td align="center" width="260"><b>💻 On a computer</b><br><br><a href="https://shrowdkamz-ship-it.github.io/Sonata/"><b>Open Sonata in Chrome or Edge</b></a><br><sub>then Settings → Install Sonata on this computer</sub></td>
+</tr></table>
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="200" alt="Home screen with today's mix">
