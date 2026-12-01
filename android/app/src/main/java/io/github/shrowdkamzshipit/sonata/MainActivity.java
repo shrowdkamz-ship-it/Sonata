@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.media.MediaScannerConnection;
+import android.os.Environment;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -41,6 +43,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -233,6 +236,35 @@ public class MainActivity extends Activity {
     }
 
     @SuppressWarnings("deprecation")
+    private void rescanFolders() {
+        String[] names = {Environment.DIRECTORY_MUSIC, Environment.DIRECTORY_DOWNLOADS, Environment.DIRECTORY_DOCUMENTS,
+                Environment.DIRECTORY_PODCASTS, Build.VERSION.SDK_INT >= 31 ? Environment.DIRECTORY_RECORDINGS : null};
+        List<String> paths = new ArrayList<>();
+        for (String n : names) {
+            if (n == null) continue;
+            File f = Environment.getExternalStoragePublicDirectory(n);
+            if (f != null && f.exists()) paths.add(f.getAbsolutePath());
+        }
+        final boolean[] done = {false};
+        Runnable finish = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            emit("{\"t\":\"rescanned\"}");
+        };
+        if (paths.isEmpty()) {
+            finish.run();
+            return;
+        }
+        final int[] left = {paths.size()};
+        main.postDelayed(finish, 15000); // never leave the button waiting
+        MediaScannerConnection.scanFile(this, paths.toArray(new String[0]), null, (path, uri) -> main.post(() -> {
+            if (--left[0] <= 0) {
+                main.removeCallbacks(finish);
+                finish.run();
+            }
+        }));
+    }
+
     private String scanLibrary() {
         JSONArray out = new JSONArray();
         if (!hasAudioAccess()) return "[]";
@@ -455,6 +487,9 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public String scan() { return scanLibrary(); }
+
+        /** Asks Android to re-read the usual music folders (new downloads it hasn't noticed yet), then tells the screens. */
+        @JavascriptInterface public void rescan() { main.post(() -> rescanFolders()); }
 
         @JavascriptInterface public String state() { return lastState; }
 

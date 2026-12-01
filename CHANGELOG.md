@@ -2,6 +2,18 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.8
+
+**Added**
+- Recently added on Home: swipe sideways through your newest songs like flipping through a crate of records. The one in the middle stands up and its vinyl slides out; tap it to play.
+- "See all" opens every song on your phone sorted by when it was added, grouped into Today, Yesterday, This week, This month and then by month.
+
+**Changed**
+- The Daily Mix on Home is a folder again: the first songs, then "See the whole mix".
+
+**Fixed**
+- "Rescan for new songs" now makes Android look through your Music, Download and Documents folders for new files, then tells you how many new songs it found.
+
 ## 1.0.7
 
 **Added**
