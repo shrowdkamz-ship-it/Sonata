@@ -2,6 +2,13 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.11
+**On a computer**
+- The Now Playing screen now matches the design: cover, title, seek bar and controls sit together on the left, lyrics on the right, and everything fits the window. The bottom bar hides while it's open.
+- New **Lyrics** switch at the top. Turn it off for a clean, centred player with a bigger cover. Sonata remembers your choice.
+- **Up next** at the top opens the queue beside the player.
+- Timing controls now hide behind a **Sync lyrics** button. **Change lyrics** is next to it.
+
 ## 1.0.10
 
 **Added**
