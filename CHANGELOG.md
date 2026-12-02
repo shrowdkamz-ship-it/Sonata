@@ -2,6 +2,21 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.12
+**Fixed**
+- Swiping sideways on the player no longer slides or tilts the whole screen.
+- Songs no longer seem to speed up now and then. "Skip silence between tracks" was cutting every short quiet moment inside songs, which also pulled the lyrics out of time. It now only skips real gaps (over 1.5 seconds of silence).
+
+**Added**
+- **Select several songs.** Press and hold a song in any list, then tap more. You can play them, play them next, add them to a playlist or the queue, shuffle them, remove them from a playlist or delete them.
+- **Play only when I pick it.** Choose this in a song's ⋮ menu (or for selected songs). Those songs are skipped when a list plays, but still play when you tap them or when they're in a playlist. See them all in Settings → Playlists.
+- **Swipe a song sideways in Up next** to take it out of the queue.
+- **Import and Export** buttons on the Playlists shelf. Playlists are saved as .m3u8 files in Download/Sonata, which other music players can open too.
+- **Open with Sonata.** Songs and playlist files in your Files app can now open in Sonata. A song plays along with the rest of its folder; a playlist is added and opened.
+- **Play** and **Shuffle** buttons at the top of All songs.
+- A **back to top** button appears when you scroll far down a list.
+- The A–Z scroller fades away when you're not scrolling.
+
 ## 1.0.11
 **On a computer**
 - The Now Playing screen now matches the design: cover, title, seek bar and controls sit together on the left, lyrics on the right, and everything fits the window. The bottom bar hides while it's open.

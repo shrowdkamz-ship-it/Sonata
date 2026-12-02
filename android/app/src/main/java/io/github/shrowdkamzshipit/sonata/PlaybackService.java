@@ -14,11 +14,13 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.common.audio.SonicAudioProcessor;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
+import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor;
 import androidx.media3.session.CacheBitmapLoader;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
@@ -79,7 +81,13 @@ public class PlaybackService extends MediaSessionService {
                 return new DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                        .setAudioProcessors(new AudioProcessor[]{space})
+                        // "Skip silence" only trims real gaps (1.5 s of near silence, like the gap between
+                        // songs). Media3's default trims every quiet 0.1 s inside a song too, which made
+                        // songs sound like they kept speeding up and pulled the lyrics out of time.
+                        .setAudioProcessorChain(new DefaultAudioSink.DefaultAudioProcessorChain(
+                                new AudioProcessor[]{space},
+                                new SilenceSkippingAudioProcessor(1_500_000, 0.1f, 400_000, 0, (short) 200),
+                                new SonicAudioProcessor()))
                         .build();
             }
         };

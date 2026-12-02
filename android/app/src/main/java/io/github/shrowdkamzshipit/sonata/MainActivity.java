@@ -5,6 +5,9 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.ContentUris;
+import android.content.ContentValues;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -44,6 +47,12 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -57,7 +66,7 @@ import java.util.function.Consumer;
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3;
+    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3, REQ_WRITE = 4;
     private static final int BG = 0xFF0F1014;
 
     private WebView web;
@@ -68,6 +77,9 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private volatile String lastState = "{}";
     private boolean askedOnce = false;
+    /** A song or playlist file opened from another app (Files, a download...), waiting for the screens. */
+    private volatile Uri openUri;
+    private volatile String openType;
 
     private final LruCache<Long, byte[]> artCache = new LruCache<Long, byte[]>(12 * 1024 * 1024) {
         @Override
@@ -140,6 +152,7 @@ public class MainActivity extends Activity {
                     String[] types = params.getAcceptTypes();
                     boolean image = types != null && types.length > 0 && types[0] != null && types[0].startsWith("image");
                     i.setType(image ? "image/*" : "*/*");
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                     startActivityForResult(i, REQ_FILE);
                     return true;
                 } catch (Exception e) {
@@ -153,6 +166,185 @@ public class MainActivity extends Activity {
         PlaybackService.sink = this::emit;
         web.loadUrl("https://" + HOST + "/assets/web/index.html");
         connectPlayer();
+        handleOpen(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleOpen(intent);
+    }
+
+    // ---------- opening songs and playlists from other apps ----------
+
+    private void handleOpen(Intent i) {
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction()) || i.getData() == null) return;
+        openUri = i.getData();
+        openType = i.getType();
+        setIntent(new Intent(this, MainActivity.class));
+        emit("{\"t\":\"open\"}");
+    }
+
+    private static boolean isPlaylist(String type, String name) {
+        String n = name == null ? "" : name.toLowerCase();
+        return (type != null && type.toLowerCase().contains("mpegurl")) || n.endsWith(".m3u") || n.endsWith(".m3u8");
+    }
+
+    private String displayName(Uri u) {
+        if ("file".equals(u.getScheme())) return u.getLastPathSegment();
+        try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception ignored) {
+        }
+        String last = u.getLastPathSegment();
+        return last == null ? "" : last.substring(last.lastIndexOf('/') + 1);
+    }
+
+    /** Works out what was opened. Runs on the bridge thread, so it may take a moment (reading, scanning). */
+    private String takeOpenNow() {
+        Uri u = openUri;
+        String type = openType;
+        openUri = null;
+        if (u == null) return "";
+        try {
+            if (type == null) type = getContentResolver().getType(u);
+            String name = displayName(u);
+            JSONObject o = new JSONObject();
+            if (isPlaylist(type, name)) {
+                o.put("kind", "pl");
+                o.put("name", name);
+                o.put("text", readText(u));
+                return o.toString();
+            }
+            o.put("kind", "song");
+            o.put("name", name);
+            long id = findSong(u, name);
+            if (id >= 0) o.put("id", String.valueOf(id));
+            return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String readText(Uri u) throws Exception {
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null) return "";
+            java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0 && b.size() < 4_000_000) b.write(buf, 0, n);
+            return b.toString("UTF-8");
+        }
+    }
+
+    /** Finds the opened file in the phone's music library (asking Android to add it if it's new). */
+    private long findSong(Uri u, String name) {
+        if (MediaStore.AUTHORITY.equals(u.getAuthority())) {
+            try {
+                return ContentUris.parseId(u);
+            } catch (Exception ignored) {
+            }
+        }
+        long size = -1;
+        try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0);
+        } catch (Exception ignored) {
+        }
+        long id = byName(name, size);
+        if (id >= 0) return id;
+        String path = filePath(u);
+        if (path != null) {
+            final long[] found = {-1};
+            CountDownLatch done = new CountDownLatch(1);
+            MediaScannerConnection.scanFile(this, new String[]{path}, null, (p, scanned) -> {
+                try {
+                    if (scanned != null) found[0] = ContentUris.parseId(scanned);
+                } catch (Exception ignored) {
+                }
+                done.countDown();
+            });
+            try {
+                done.await(6, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            if (found[0] >= 0) return found[0];
+            return byName(name, size);
+        }
+        return -1;
+    }
+
+    private long byName(String name, long size) {
+        if (name == null || name.isEmpty() || !hasAudioAccess()) return -1;
+        String where = MediaStore.Audio.Media.DISPLAY_NAME + "=?" + (size > 0 ? " AND " + MediaStore.Audio.Media.SIZE + "=?" : "");
+        String[] args = size > 0 ? new String[]{name, String.valueOf(size)} : new String[]{name};
+        try (Cursor c = getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                new String[]{MediaStore.Audio.Media._ID}, where, args, null)) {
+            if (c != null && c.moveToFirst()) return c.getLong(0);
+        } catch (Exception ignored) {
+        }
+        return -1;
+    }
+
+    /** The real file path for files opened from the phone's own storage (Files app), when it can be known. */
+    @SuppressWarnings("deprecation")
+    private String filePath(Uri u) {
+        if ("file".equals(u.getScheme())) return u.getPath();
+        try {
+            if ("com.android.externalstorage.documents".equals(u.getAuthority()) && DocumentsContract.isDocumentUri(this, u)) {
+                String[] parts = DocumentsContract.getDocumentId(u).split(":", 2);
+                if (parts.length == 2 && "primary".equalsIgnoreCase(parts[0]))
+                    return Environment.getExternalStorageDirectory().getAbsolutePath() + "/" + parts[1];
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    // ---------- saving exported playlists to Download/Sonata ----------
+
+    @SuppressWarnings("deprecation")
+    private String saveText(String name, String mime, String text) {
+        byte[] data = text.getBytes(StandardCharsets.UTF_8);
+        String folder = Environment.DIRECTORY_DOWNLOADS + "/Sonata";
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                Uri target = null;
+                // Exporting again replaces Sonata's earlier copy instead of making "name (1)".
+                try (Cursor c = getContentResolver().query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, new String[]{MediaStore.Downloads._ID},
+                        MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + "=?",
+                        new String[]{name, folder + "/"}, null)) {
+                    if (c != null && c.moveToFirst()) target = ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0));
+                } catch (Exception ignored) {
+                }
+                if (target == null) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    v.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, folder);
+                    target = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                }
+                if (target == null) return "err";
+                try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                    if (out == null) return "err";
+                    out.write(data);
+                }
+                return "ok";
+            }
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                main.post(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE));
+                return "perm";
+            }
+            File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Sonata");
+            if (!dir.exists() && !dir.mkdirs()) return "err";
+            File f = new File(dir, name);
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                out.write(data);
+            }
+            MediaScannerConnection.scanFile(this, new String[]{f.getAbsolutePath()}, null, null);
+            return "ok";
+        } catch (Exception e) {
+            return "err";
+        }
     }
 
     // ---------- player connection ----------
@@ -413,7 +605,13 @@ public class MainActivity extends Activity {
             emitDeleted(resultCode == RESULT_OK);
         } else if (requestCode == REQ_FILE && fileCallback != null) {
             Uri[] result = null;
-            if (resultCode == RESULT_OK && data != null && data.getData() != null) result = new Uri[]{data.getData()};
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                    int n = data.getClipData().getItemCount();
+                    result = new Uri[n];
+                    for (int k = 0; k < n; k++) result[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) result = new Uri[]{data.getData()};
+            }
             fileCallback.onReceiveValue(result);
             fileCallback = null;
         }
@@ -422,6 +620,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_WRITE) {
+            boolean w = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            emit("{\"t\":\"wperm\",\"ok\":" + w + "}");
+            return;
+        }
         if (requestCode != REQ_PERMISSION) return;
         boolean ok = hasAudioAccess();
         if (!ok && askedOnce && !shouldShowRequestPermissionRationale(audioPermission())) {
@@ -487,6 +690,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public String scan() { return scanLibrary(); }
+
+        /** The song or playlist file opened from another app, once (empty when there is none). */
+        @JavascriptInterface public String takeOpen() { return takeOpenNow(); }
+
+        /** Saves a text file (an exported playlist) in Download/Sonata. Returns "ok", "perm" or "err". */
+        @JavascriptInterface public String saveFile(String name, String mime, String text) { return saveText(name, mime, text); }
 
         /** Asks Android to re-read the usual music folders (new downloads it hasn't noticed yet), then tells the screens. */
         @JavascriptInterface public void rescan() { main.post(() -> rescanFolders()); }
