@@ -2,6 +2,20 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.13
+**Fixed**
+- **Shuffle no longer stops early.** It used to start somewhere in the middle of its own random order, so some songs never played. Now the song you start comes first and every song in the list plays once.
+- **Shuffle stays on** after you leave the player, and when you tap another song or list. Tap a **Play** button (or the shuffle button) to go back to playing in order.
+- Up next shows the real play order while shuffle is on.
+- Songs whose files don't say how long they are now still get a working progress bar.
+
+**Added**
+- **Play** and **Shuffle** buttons on Recent, Favorites and Most replayed.
+- **Shuffle, repeat and a heart** on the media notification and lock screen. The heart adds the song to Favorites, even when the app is closed.
+- **Full screen:** tap the new button at the top of the player. The phone turns sideways and shows the song like Sonata on TV: the cover and controls on the left and lyrics on the right. Without lyrics, the cover sits next to the song details and what plays next. The screen stays on while it's open.
+- **Manage library** in Settings now has two parts: **Least listened to**, and **Duplicated songs**, which finds songs saved more than once so you can delete the extra copies.
+- "Don't allow duplicate songs" now also skips extra copies of the same song when a list plays, and stops a second copy being added to a playlist.
+
 ## 1.0.12
 **Fixed**
 - Swiping sideways on the player no longer slides or tilts the whole screen.

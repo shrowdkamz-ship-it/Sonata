@@ -6,6 +6,11 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.ContentValues;
+import android.content.pm.ActivityInfo;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.content.Intent;
@@ -347,6 +352,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- full-screen player ----------
+
+    @SuppressWarnings("deprecation")
+    private void fullscreen(boolean on) {
+        setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            if (on) {
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.systemBars());
+            } else c.show(WindowInsets.Type.systemBars());
+        } else {
+            View d = getWindow().getDecorView();
+            d.setSystemUiVisibility(on ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE : 0);
+        }
+    }
+
     // ---------- player connection ----------
 
     private void connectPlayer() {
@@ -400,6 +426,10 @@ public class MainActivity extends Activity {
             o.put("dur", d == C.TIME_UNSET ? -1 : d);
             o.put("n", n);
             o.put("qh", queueHash);
+            o.put("sh", player.getShuffleModeEnabled());
+            o.put("rp", player.getRepeatMode() == Player.REPEAT_MODE_ONE ? 2 : player.getRepeatMode() == Player.REPEAT_MODE_ALL ? 1 : 0);
+            PlaybackService svc = PlaybackService.instance;
+            o.put("oh", svc == null || !player.getShuffleModeEnabled() ? 0 : svc.order.hashCode());
             String json = o.toString();
             lastState = json.substring(0, json.length() - 1) + ",\"ids\":" + idsJson + "}";
             emit(json);
@@ -718,7 +748,10 @@ public class MainActivity extends Activity {
                     p.clearMediaItems();
                     return;
                 }
-                p.setMediaItems(items, Math.max(0, Math.min(start, items.size() - 1)), Math.max(0, positionMs));
+                int first = Math.max(0, Math.min(start, items.size() - 1));
+                p.setMediaItems(items, first, Math.max(0, positionMs));
+                PlaybackService svc = PlaybackService.instance;
+                if (svc != null) svc.queueSet(first);
                 p.prepare();
                 p.setPlayWhenReady(play);
             });
@@ -764,16 +797,36 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Like insert(), and says whether it should play next (so shuffle plays it next too). */
+        @JavascriptInterface public void insertAt(int index, String itemJson, boolean next) {
+            List<MediaItem> items = parseItems("[" + itemJson + "]");
+            onPlayer(p -> {
+                if (items.isEmpty()) return;
+                int at = Math.max(0, Math.min(index, p.getMediaItemCount()));
+                p.addMediaItem(at, items.get(0));
+                PlaybackService svc = PlaybackService.instance;
+                if (svc != null) svc.inserted(at, next);
+            });
+        }
+
         @JavascriptInterface public void remove(int index) {
             onPlayer(p -> {
-                if (index >= 0 && index < p.getMediaItemCount()) p.removeMediaItem(index);
+                if (index >= 0 && index < p.getMediaItemCount()) {
+                    p.removeMediaItem(index);
+                    PlaybackService svc = PlaybackService.instance;
+                    if (svc != null) svc.removed(index);
+                }
             });
         }
 
         @JavascriptInterface public void move(int from, int to) {
             onPlayer(p -> {
                 int n = p.getMediaItemCount();
-                if (from >= 0 && from < n && to >= 0 && to < n) p.moveMediaItem(from, to);
+                if (from >= 0 && from < n && to >= 0 && to < n) {
+                    p.moveMediaItem(from, to);
+                    PlaybackService svc = PlaybackService.instance;
+                    if (svc != null) svc.moved(from, to);
+                }
             });
         }
 
@@ -781,7 +834,51 @@ public class MainActivity extends Activity {
             onPlayer(p -> p.setRepeatMode(mode == 1 ? Player.REPEAT_MODE_ALL : mode == 2 ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF));
         }
 
-        @JavascriptInterface public void setShuffle(boolean on) { onPlayer(p -> p.setShuffleModeEnabled(on)); }
+        @JavascriptInterface public void setShuffle(boolean on) {
+            onPlayer(p -> {
+                PlaybackService svc = PlaybackService.instance;
+                if (svc != null) svc.setShuffle(on);
+                else p.setShuffleModeEnabled(on);
+            });
+        }
+
+        /** The order songs play in while shuffled (positions in the queue), or [] when shuffle is off. */
+        @JavascriptInterface public String order() {
+            PlaybackService svc = PlaybackService.instance;
+            if (svc == null || player == null) return "[]";
+            final String[] out = {"[]"};
+            java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            main.post(() -> {
+                if (player != null && player.getShuffleModeEnabled()) out[0] = new JSONArray(svc.order).toString();
+                done.countDown();
+            });
+            try {
+                done.await(1, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+            return out[0];
+        }
+
+        /** The ids of the songs in Favorites, so the lock-screen heart shows the right state. */
+        @JavascriptInterface public void setLiked(String idsJson) {
+            main.post(() -> {
+                PlaybackService svc = PlaybackService.instance;
+                if (svc == null) return;
+                try {
+                    svc.setLiked(new JSONArray(idsJson));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /** Hearts tapped on the lock screen since the app last asked: {"id": true/false}. */
+        @JavascriptInterface public String takeLikes() {
+            PlaybackService svc = PlaybackService.instance;
+            return svc == null ? getSharedPreferences("sonata", MODE_PRIVATE).getString("likesToSync", "{}") : svc.takeLikes();
+        }
+
+        /** Full screen: the phone may turn sideways, the status and navigation bars hide, and the screen stays on. */
+        @JavascriptInterface public void setFullscreen(boolean on) { main.post(() -> fullscreen(on)); }
 
         @JavascriptInterface public void setSpeed(float speed) {
             onPlayer(p -> p.setPlaybackSpeed(Math.max(0.25f, Math.min(4f, speed))));

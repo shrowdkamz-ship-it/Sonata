@@ -3,6 +3,8 @@ package io.github.shrowdkamzshipit.sonata;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.audio.AudioProcessor;
 import androidx.media3.common.audio.SonicAudioProcessor;
@@ -21,11 +24,28 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor;
+import androidx.media3.exoplayer.source.ShuffleOrder;
 import androidx.media3.session.CacheBitmapLoader;
+import androidx.media3.session.CommandButton;
+import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionCommands;
+import androidx.media3.session.SessionResult;
 import androidx.media3.session.DefaultMediaNotificationProvider;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
+import com.google.common.util.concurrent.Futures;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
 import java.util.function.Consumer;
 
 /**
@@ -44,6 +64,18 @@ public class PlaybackService extends MediaSessionService {
     private MediaSession session;
     private final Handler main = new Handler(Looper.getMainLooper());
     private int errorsInARow = 0;
+
+    // ---------- buttons on the media notification and lock screen ----------
+    private static final SessionCommand CMD_SHUFFLE = new SessionCommand("sonata.SHUFFLE", Bundle.EMPTY);
+    private static final SessionCommand CMD_REPEAT = new SessionCommand("sonata.REPEAT", Bundle.EMPTY);
+    private static final SessionCommand CMD_LIKE = new SessionCommand("sonata.LIKE", Bundle.EMPTY);
+    /** The song ids in Favorites, as the app last told us, so the heart is right even with the app closed. */
+    private final HashSet<String> liked = new HashSet<>();
+
+    // ---------- shuffle ----------
+    /** The order songs play in while shuffle is on (positions in the queue). The song you start always comes first. */
+    final ArrayList<Integer> order = new ArrayList<>();
+    private final Random random = new Random();
 
     /** Wired headset button: 1 tap = play/pause, 2 taps = next song, 3 taps = previous song. */
     private static final long TAP_WINDOW_MS = 450;
@@ -119,6 +151,21 @@ public class PlaybackService extends MediaSessionService {
             }
 
             @Override
+            public void onMediaItemTransition(@Nullable MediaItem item, int reason) {
+                updateButtons();
+            }
+
+            @Override
+            public void onShuffleModeEnabledChanged(boolean on) {
+                updateButtons();
+            }
+
+            @Override
+            public void onRepeatModeChanged(int mode) {
+                updateButtons();
+            }
+
+            @Override
             public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
                 if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                     // The "stop at the end of this song" sleep timer just fired.
@@ -141,6 +188,29 @@ public class PlaybackService extends MediaSessionService {
                 .setSessionActivity(openApp)
                 .setBitmapLoader(new CacheBitmapLoader(new Art.Loader(this)))
                 .setCallback(new MediaSession.Callback() {
+                    @NonNull
+                    @Override
+                    public MediaSession.ConnectionResult onConnect(@NonNull MediaSession s, @NonNull MediaSession.ControllerInfo c) {
+                        SessionCommands cmds = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                                .add(CMD_SHUFFLE).add(CMD_REPEAT).add(CMD_LIKE).build();
+                        return new MediaSession.ConnectionResult.AcceptedResultBuilder(s)
+                                .setAvailableSessionCommands(cmds).setCustomLayout(buttons()).build();
+                    }
+
+                    @NonNull
+                    @Override
+                    public ListenableFuture<SessionResult> onCustomCommand(@NonNull MediaSession s, @NonNull MediaSession.ControllerInfo c,
+                                                                           @NonNull SessionCommand cmd, @NonNull Bundle args) {
+                        String a = cmd.customAction;
+                        if (a.equals(CMD_SHUFFLE.customAction)) setShuffle(!player.getShuffleModeEnabled());
+                        else if (a.equals(CMD_REPEAT.customAction)) {
+                            int m = player.getRepeatMode();
+                            player.setRepeatMode(m == Player.REPEAT_MODE_OFF ? Player.REPEAT_MODE_ALL
+                                    : m == Player.REPEAT_MODE_ALL ? Player.REPEAT_MODE_ONE : Player.REPEAT_MODE_OFF);
+                        } else if (a.equals(CMD_LIKE.customAction)) toggleLike();
+                        return Futures.immediateFuture(new SessionResult(SessionResult.RESULT_SUCCESS));
+                    }
+
                     @Override
                     public boolean onMediaButtonEvent(@NonNull MediaSession s, @NonNull MediaSession.ControllerInfo from, @NonNull Intent intent) {
                         return headsetTap(from, intent);
@@ -148,6 +218,144 @@ public class PlaybackService extends MediaSessionService {
                 })
                 .build();
         instance = this;
+        loadLiked();
+        updateButtons();
+    }
+
+    // ---------- lock-screen buttons ----------
+
+    private CommandButton button(SessionCommand cmd, int icon, String name) {
+        return new CommandButton.Builder().setSessionCommand(cmd).setIconResId(icon).setDisplayName(name).build();
+    }
+
+    private List<CommandButton> buttons() {
+        boolean sh = player != null && player.getShuffleModeEnabled();
+        int rp = player == null ? Player.REPEAT_MODE_OFF : player.getRepeatMode();
+        boolean like = liked.contains(currentId());
+        return Arrays.asList(
+                button(CMD_SHUFFLE, sh ? R.drawable.ic_btn_shuffle_on : R.drawable.ic_btn_shuffle_off, sh ? "Shuffle on" : "Shuffle off"),
+                button(CMD_REPEAT, rp == Player.REPEAT_MODE_ONE ? R.drawable.ic_btn_repeat_one
+                        : rp == Player.REPEAT_MODE_ALL ? R.drawable.ic_btn_repeat_all : R.drawable.ic_btn_repeat_off,
+                        rp == Player.REPEAT_MODE_ONE ? "Repeat one" : rp == Player.REPEAT_MODE_ALL ? "Repeat all" : "Repeat off"),
+                button(CMD_LIKE, like ? R.drawable.ic_btn_heart_on : R.drawable.ic_btn_heart_off, like ? "Remove from Favorites" : "Add to Favorites"));
+    }
+
+    void updateButtons() {
+        if (session != null) session.setCustomLayout(buttons());
+    }
+
+    private String currentId() {
+        if (player == null) return "";
+        MediaItem m = player.getCurrentMediaItem();
+        return m == null ? "" : m.mediaId;
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("sonata", MODE_PRIVATE);
+    }
+
+    private void loadLiked() {
+        try {
+            JSONArray a = new JSONArray(prefs().getString("liked", "[]"));
+            liked.clear();
+            for (int i = 0; i < a.length(); i++) liked.add(a.getString(i));
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** The app tells us which songs are in Favorites. */
+    void setLiked(JSONArray ids) {
+        liked.clear();
+        for (int i = 0; i < ids.length(); i++) liked.add(ids.optString(i));
+        prefs().edit().putString("liked", ids.toString()).apply();
+        updateButtons();
+    }
+
+    /** The heart on the lock screen: changes it straight away and tells the app (or saves it for later). */
+    private void toggleLike() {
+        String id = currentId();
+        if (id.isEmpty()) return;
+        boolean on = !liked.contains(id);
+        if (on) liked.add(id);
+        else liked.remove(id);
+        prefs().edit().putString("liked", new JSONArray(liked).toString()).apply();
+        try {
+            JSONObject pend = new JSONObject(prefs().getString("likesToSync", "{}"));
+            pend.put(id, on);
+            prefs().edit().putString("likesToSync", pend.toString()).apply();
+        } catch (Exception ignored) {
+        }
+        updateButtons();
+        send("{\"t\":\"likes\"}");
+    }
+
+    /** Hearts tapped on the lock screen that the app hasn't picked up yet: {"id": true/false}. */
+    String takeLikes() {
+        String s = prefs().getString("likesToSync", "{}");
+        prefs().edit().remove("likesToSync").apply();
+        return s;
+    }
+
+    // ---------- shuffle order ----------
+
+    /** Turns shuffle on or off. Turning it on starts a fresh order from the song that is playing. */
+    void setShuffle(boolean on) {
+        if (player == null) return;
+        if (on) reshuffle(player.getCurrentMediaItemIndex());
+        player.setShuffleModeEnabled(on);
+        if (on) applyOrder();
+    }
+
+    /** A new random order that starts with {@code first}, so every song in the list gets played. */
+    void reshuffle(int first) {
+        int n = player == null ? 0 : player.getMediaItemCount();
+        order.clear();
+        ArrayList<Integer> rest = new ArrayList<>();
+        for (int i = 0; i < n; i++) if (i != first) rest.add(i);
+        Collections.shuffle(rest, random);
+        if (first >= 0 && first < n) order.add(first);
+        order.addAll(rest);
+    }
+
+    void applyOrder() {
+        if (player == null || !player.getShuffleModeEnabled()) return;
+        int n = player.getMediaItemCount();
+        if (order.size() != n) reshuffle(player.getCurrentMediaItemIndex());
+        int[] a = new int[order.size()];
+        for (int i = 0; i < a.length; i++) a[i] = order.get(i);
+        player.setShuffleOrder(new ShuffleOrder.DefaultShuffleOrder(a, random.nextLong()));
+    }
+
+    /** A new queue was set, starting at {@code start}. */
+    void queueSet(int start) {
+        reshuffle(start);
+        applyOrder();
+    }
+
+    /** A song was added at {@code at}. "Play next" songs go straight after the one before them; others go last. */
+    void inserted(int at, boolean next) {
+        for (int i = 0; i < order.size(); i++) if (order.get(i) >= at) order.set(i, order.get(i) + 1);
+        int after = next ? order.indexOf(at - 1) : -1;
+        if (after >= 0) order.add(after + 1, at);
+        else order.add(at);
+        applyOrder();
+    }
+
+    void removed(int k) {
+        order.remove(Integer.valueOf(k));
+        for (int i = 0; i < order.size(); i++) if (order.get(i) > k) order.set(i, order.get(i) - 1);
+        applyOrder();
+    }
+
+    void moved(int from, int to) {
+        for (int i = 0; i < order.size(); i++) {
+            int v = order.get(i);
+            if (v == from) v = to;
+            else if (from < to && v > from && v <= to) v--;
+            else if (from > to && v >= to && v < from) v++;
+            order.set(i, v);
+        }
+        applyOrder();
     }
 
     /** Counts quick presses of a headset's single button; other buttons are left to Android. */
