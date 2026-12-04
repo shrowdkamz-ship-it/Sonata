@@ -2,6 +2,20 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.17
+**Added**
+- **Jam: listen together.** Open Connect → Start a Jam. Friends on the same Wi-Fi see "Kenzo's Jam · Join" on their Home screen, or you can invite them from the Jam screen or by tapping phones. Everyone hears the same song at the same moment, each on their own phone.
+  - **Shared Up next:** anyone can add songs from a song's ⋮ menu → Add to the Jam. A coloured dot shows who added each song. The host can reorder; you can take out songs you added.
+  - **Vote to skip:** friends tap Next to vote. When more than half agree, the song skips.
+  - **Reactions:** send a heart, fire, star or note from the lyrics screen. They float up on everyone's phone.
+- **Duet karaoke.** Turn it on in the Jam screen: lyric lines take turns between everyone in the Jam, and your lines are marked "YOU".
+- **Surround.** Put 2 to 5 phones around the room and pick where each one stands (front left, back right, centre…). Each phone plays its part of the sound, and it beeps when you pick a spot so you know which phone is which.
+
+**Fixed**
+- Song covers disappeared in 1.0.16. They are back. (The covers were never deleted; the app couldn't read them.)
+- Adding friends and sending songs over Wi-Fi didn't connect on real phones. Android was blocking the connection; it's allowed now for phones on your own Wi-Fi.
+- Up next looked broken (huge white boxes) after the QR code was added. Fixed.
+
 ## 1.0.16
 **Fixed**
 - **Covers showing photos from your gallery.** When a song had no cover inside its file, Android filled in the biggest photo from the same folder. Sonata now only uses the cover saved in the song itself.

@@ -43,6 +43,15 @@ final class SpaceAudio extends BaseAudioProcessor {
     private float bL1, bL2, bR1, bR2, bassA;
     private float lim = 1f, limRelease;
 
+    /** Surround: which part of the room this phone plays (0 = the whole song as normal). */
+    static final int SPOT_NONE = 0, FRONT_LEFT = 1, FRONT_RIGHT = 2, BACK_LEFT = 3, BACK_RIGHT = 4, CENTRE = 5;
+    private volatile int spot = SPOT_NONE;
+    private final float[] spL = new float[RING], spR = new float[RING];
+
+    void setSpot(int s) {
+        spot = (s >= 1 && s <= 5) ? s : SPOT_NONE;
+    }
+
     void setMode(int m) {
         target = (m == THREE_D || m == EIGHT_D) ? m : OFF;
     }
@@ -141,8 +150,26 @@ final class SpaceAudio extends BaseAudioProcessor {
                 ol = l + (el - l) * mix;
                 or = r + (er - r) * mix;
             }
+            // Surround: this phone is one speaker in the room, so it plays just its part (the same in both ears)
+            int sp = spot;
+            spL[w] = l;
+            spR[w] = r;
+            if (sp != SPOT_NONE) {
+                float x;
+                if (sp == FRONT_LEFT) x = l;
+                else if (sp == FRONT_RIGHT) x = r;
+                else if (sp == CENTRE) x = 0.5f * (l + r);
+                else {
+                    // behind you: mostly the "space" in the recording (left minus right), a little later and softer
+                    int d = (int) (0.012f * sampleRate);
+                    float dl = spL[(w - d) & MASK], dr = spR[(w - d) & MASK];
+                    float amb = sp == BACK_LEFT ? dl - dr : dr - dl;
+                    x = 0.75f * amb + 0.35f * (sp == BACK_LEFT ? dl : dr);
+                }
+                ol = or = x;
+            }
             // smooth limiter: only while the effect is on (or still letting go)
-            if (mode != OFF || lim < 1f) {
+            if (mode != OFF || spot != SPOT_NONE || lim < 1f) {
                 float peak = Math.max(Math.abs(ol), Math.abs(or));
                 if (peak * lim > 0.97f) lim = 0.97f / peak;
                 else lim += limRelease * (1f - lim);

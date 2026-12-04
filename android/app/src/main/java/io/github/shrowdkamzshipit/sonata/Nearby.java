@@ -46,6 +46,16 @@ class Nearby {
     volatile JSONObject me = new JSONObject();
 
     private NsdManager.RegistrationListener reg;
+    private boolean visible = false;
+    /** While hosting a Jam, the Jam's code and name are announced too, so friends nearby can join. */
+    private volatile String jamTok, jamName;
+
+    void jamTxt(String tok, String name) {
+        jamTok = tok;
+        jamName = name;
+        // hosting a Jam makes you visible so friends can find it; afterwards your own choice applies again
+        setVisible(visible || tok != null, true);
+    }
     private NsdManager.DiscoveryListener disc;
     private final Map<String, JSONObject> found = new LinkedHashMap<>();
     private final ArrayDeque<NsdServiceInfo> toResolve = new ArrayDeque<>();
@@ -95,9 +105,10 @@ class Nearby {
             String first = r.readLine();
             if (first == null) return;
             int len = 0;
-            String line;
+            String line, range = null;
             while ((line = r.readLine()) != null && !line.isEmpty()) {
                 if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
+                if (line.toLowerCase().startsWith("range:")) range = line.substring(6).trim();
             }
             char[] body = new char[Math.min(len, 8192)];
             int got = 0;
@@ -111,8 +122,21 @@ class Nearby {
                 sendSongFile(sock, path.substring(6));
                 return;
             }
+            if (path.startsWith("/jam/file/") || path.startsWith("/jam/art/")) {
+                Jam.serveFile(ctx, sock, path.split("\\?")[0], range);
+                return;
+            }
             String out = "{}";
-            if (path.startsWith("/hello")) out = me.toString();
+            String bodyStr = new String(body, 0, got), q = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
+            if (path.startsWith("/jam/invite") && first.startsWith("POST")) {
+                JSONObject p = new JSONObject(bodyStr);
+                p.put("h", sock.getInetAddress().getHostAddress());
+                emit.accept(new JSONObject().put("t", "jaminvite").put("p", p).toString());
+                out = "{\"ok\":true}";
+            } else if (path.startsWith("/jam/")) {
+                Jam j = Jam.cur;
+                out = j == null ? "{\"ok\":false,\"ended\":true}" : j.http(first.split(" ")[0], path, q, bodyStr, sock.getInetAddress().getHostAddress());
+            } else if (path.startsWith("/hello")) out = me.toString();
             else if (path.startsWith("/friend") && first.startsWith("POST")) {
                 // someone added this phone as a friend: tell the app (it asks whether to add them back)
                 JSONObject p = new JSONObject(new String(body, 0, got));
@@ -293,6 +317,11 @@ class Nearby {
     // ---------- being visible ----------
 
     void setVisible(boolean on) {
+        visible = on;
+        setVisible(on || jamTok != null, true);
+    }
+
+    private void setVisible(boolean on, boolean internal) {
         if (reg != null) {
             try {
                 nsd.unregisterService(reg);
@@ -310,6 +339,10 @@ class Nearby {
         info.setAttribute("i", id);
         info.setAttribute("n", me.optString("n", "Someone"));
         info.setAttribute("c", me.optString("c", "#c9c2ff"));
+        if (jamTok != null) {
+            info.setAttribute("j", jamTok);
+            info.setAttribute("jn", jamName == null ? "" : jamName);
+        }
         reg = new NsdManager.RegistrationListener() {
             @Override public void onRegistrationFailed(NsdServiceInfo s, int e) { }
             @Override public void onUnregistrationFailed(NsdServiceInfo s, int e) { }
@@ -403,6 +436,8 @@ class Nearby {
                         p.put("i", str(a.get("i")));
                         p.put("n", str(a.get("n")));
                         p.put("c", str(a.get("c")));
+                        p.put("j", str(a.get("j")));
+                        p.put("jn", str(a.get("jn")));
                         InetAddress h = Build.VERSION.SDK_INT >= 34 && !s.getHostAddresses().isEmpty() ? s.getHostAddresses().get(0) : s.getHost();
                         p.put("h", h == null ? "" : h.getHostAddress());
                         p.put("port", s.getPort());

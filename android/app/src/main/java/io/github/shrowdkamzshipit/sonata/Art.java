@@ -113,6 +113,12 @@ final class Art {
         @Override
         public ListenableFuture<Bitmap> loadBitmap(Uri uri) {
             return work.submit(() -> {
+                if ("http".equals(uri.getScheme())) {
+                    // a Jam song's cover, from the friend's phone that has it
+                    byte[] data = Jam.httpBytes(uri.toString());
+                    if (data == null || data.length == 0) throw new IllegalStateException("No cover");
+                    return decode(data);
+                }
                 if (!SCHEME.equals(uri.getScheme())) throw new IllegalArgumentException("Unknown cover " + uri);
                 byte[] data = jpeg(ctx, Long.parseLong(uri.getLastPathSegment()));
                 if (data == null) throw new IllegalStateException("This song has no cover");

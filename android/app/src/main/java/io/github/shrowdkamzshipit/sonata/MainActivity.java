@@ -162,6 +162,7 @@ public class MainActivity extends Activity {
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .addPathHandler("/art/", this::art)
+                .addPathHandler("/rart/", this::remoteArt)
                 .build();
 
         web.setWebViewClient(new WebViewClient() {
@@ -475,6 +476,38 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    private String cardId() {
+        try {
+            return new JSONObject(SonataHce.card(this)).optString("i");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Covers of Jam songs that live on a friend's phone, fetched for the app's screens. */
+    private final LruCache<String, byte[]> remoteArt = new LruCache<String, byte[]>(4 * 1024 * 1024) {
+        @Override
+        protected int sizeOf(String k, byte[] v) {
+            return v.length + 1;
+        }
+    };
+
+    /** https://appassets.androidplatform.net/rart/<address>/<port>/<code>/<song id> */
+    private WebResourceResponse remoteArt(@NonNull String path) {
+        String[] p = path.replaceAll("^/+", "").split("/");
+        if (p.length < 4 || !p[0].matches("[0-9a-fA-F.:]+") || !p[1].matches("\\d+") || !p[2].matches("[0-9a-f]+") || !p[3].matches("\\d+"))
+            return notFound();
+        String k = String.join("/", p);
+        byte[] b = remoteArt.get(k);
+        if (b == null) {
+            b = Jam.httpBytes("http://" + p[0] + ":" + p[1] + "/jam/art/" + p[2] + "/" + p[3]);
+            if (b == null) b = new byte[0];
+            remoteArt.put(k, b);
+        }
+        if (b.length == 0) return notFound();
+        return new WebResourceResponse("image/jpeg", null, new ByteArrayInputStream(b));
+    }
+
     // ---------- full-screen player ----------
 
     @SuppressWarnings("deprecation")
@@ -659,7 +692,7 @@ public class MainActivity extends Activity {
     /** Serves a song's cover picture at https://appassets.androidplatform.net/art/<song id>. */
     private WebResourceResponse art(@NonNull String path) {
         try {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("art/(\\d+)").matcher(path);
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:^|/)(\\d+)").matcher(path);
             if (!m.find()) return notFound();
             long id = Long.parseLong(m.group(1));
             byte[] data = artCache.get(id);
@@ -877,6 +910,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void setQueue(String json, int start, long positionMs, boolean play) {
+            if (Jam.cur != null) return; // during a Jam the Jam decides what plays
             List<MediaItem> items = parseItems(json);
             onPlayer(p -> {
                 if (items.isEmpty()) {
@@ -894,6 +928,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void skipTo(int index) {
+            if (Jam.guest()) return; // during a Jam the Jam decides what plays
             onPlayer(p -> {
                 if (index < 0 || index >= p.getMediaItemCount()) return;
                 p.seekToDefaultPosition(index);
@@ -902,6 +937,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void play() {
+            Jam jg = Jam.cur;
+            if (jg != null && !jg.host) {
+                jg.localPause = false; // back in step with the Jam on the next check
+                return;
+            }
             onPlayer(p -> {
                 if (p.getPlaybackState() == Player.STATE_IDLE) p.prepare();
                 else if (p.getPlaybackState() == Player.STATE_ENDED) p.seekToDefaultPosition(p.getCurrentMediaItemIndex());
@@ -909,24 +949,34 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public void pause() { onPlayer(p -> p.pause()); }
+        @JavascriptInterface public void pause() {
+            Jam j = Jam.cur;
+            if (j != null && !j.host) j.localPause = true; // a guest pausing only quiets their own phone
+            onPlayer(p -> p.pause());
+        }
 
         @JavascriptInterface public void next() {
+            if (Jam.guest()) return; // during a Jam the Jam decides what plays
             onPlayer(p -> {
                 if (p.hasNextMediaItem()) p.seekToNextMediaItem();
             });
         }
 
         @JavascriptInterface public void prev() {
+            if (Jam.guest()) return; // during a Jam the Jam decides what plays
             onPlayer(p -> {
                 if (p.hasPreviousMediaItem()) p.seekToPreviousMediaItem();
                 else p.seekTo(0);
             });
         }
 
-        @JavascriptInterface public void seek(long ms) { onPlayer(p -> p.seekTo(Math.max(0, ms))); }
+        @JavascriptInterface public void seek(long ms) {
+            if (Jam.guest()) return;
+            onPlayer(p -> p.seekTo(Math.max(0, ms)));
+        }
 
         @JavascriptInterface public void insert(int index, String itemJson) {
+            if (Jam.cur != null) return; // during a Jam the Jam decides what plays
             List<MediaItem> items = parseItems("[" + itemJson + "]");
             onPlayer(p -> {
                 if (!items.isEmpty()) p.addMediaItem(Math.max(0, Math.min(index, p.getMediaItemCount())), items.get(0));
@@ -935,6 +985,7 @@ public class MainActivity extends Activity {
 
         /** Like insert(), and says whether it should play next (so shuffle plays it next too). */
         @JavascriptInterface public void insertAt(int index, String itemJson, boolean next) {
+            if (Jam.cur != null) return; // during a Jam the Jam decides what plays
             List<MediaItem> items = parseItems("[" + itemJson + "]");
             onPlayer(p -> {
                 if (items.isEmpty()) return;
@@ -946,6 +997,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void remove(int index) {
+            if (Jam.cur != null) return; // during a Jam the Jam decides what plays
             onPlayer(p -> {
                 if (index >= 0 && index < p.getMediaItemCount()) {
                     p.removeMediaItem(index);
@@ -956,6 +1008,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void move(int from, int to) {
+            if (Jam.cur != null) return; // during a Jam the Jam decides what plays
             onPlayer(p -> {
                 int n = p.getMediaItemCount();
                 if (from >= 0 && from < n && to >= 0 && to < n) {
@@ -971,6 +1024,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void setShuffle(boolean on) {
+            if (Jam.cur != null) return; // during a Jam the Jam decides what plays
             onPlayer(p -> {
                 PlaybackService svc = PlaybackService.instance;
                 if (svc != null) svc.setShuffle(on);
@@ -1132,6 +1186,60 @@ public class MainActivity extends Activity {
                 lp.screenBrightness = on ? 0.04f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
                 getWindow().setAttributes(lp);
             });
+        }
+
+        // ---------- Jam ----------
+
+        /** Starts hosting a Jam: {"songs":[{id,t,a,al,d,ly}], "idx", "pos", "play"}. */
+        @JavascriptInterface public void jamStart(String json) {
+            main.post(() -> {
+                try {
+                    JSONObject o = new JSONObject(json);
+                    saveCard();
+                    Jam.startHost(MainActivity.this, near, MainActivity.this::emit, new JSONObject(SonataHce.card(MainActivity.this)),
+                            o.getJSONArray("songs"), o.optInt("idx"), o.optLong("pos"), o.optBoolean("play", true));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /** Joins a friend's Jam: {"h", "port", "tok"}. */
+        @JavascriptInterface public void jamJoin(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                saveCard();
+                Jam.join(MainActivity.this, near, MainActivity.this::emit, new JSONObject(SonataHce.card(MainActivity.this)),
+                        o.getString("h"), o.getInt("port"), o.getString("tok"));
+            } catch (Exception e) {
+                emit("{\"t\":\"jamfail\"}");
+            }
+        }
+
+        /** Leaves the Jam (guest) or ends it for everyone (host). */
+        @JavascriptInterface public void jamLeave() { main.post(Jam::stopAny); }
+
+        @JavascriptInterface public void jamAdd(String songJson, boolean next) {
+            Jam j = Jam.cur;
+            if (j == null) return;
+            try {
+                j.add(cardId(), near.host(), near.port(), new JSONObject(songJson), next);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface public void jamRemove(String key) { Jam j = Jam.cur; if (j != null) j.remove(cardId(), key); }
+        @JavascriptInterface public void jamMove(int from, int to) { Jam j = Jam.cur; if (j != null) j.move(from, to); }
+        @JavascriptInterface public void jamVote() { Jam j = Jam.cur; if (j != null) j.vote(cardId()); }
+        @JavascriptInterface public void jamReact(String e, int line) { Jam j = Jam.cur; if (j != null) j.react(cardId(), e, line); }
+        @JavascriptInterface public void jamDuet(boolean on) { Jam j = Jam.cur; if (j != null) j.setDuet(on); }
+        @JavascriptInterface public void jamInvite(String host, int port) { Jam j = Jam.cur; if (j != null && j.host) j.invite(host, port); }
+
+        /** Surround: which part of the room this phone plays (0 = whole song). */
+        @JavascriptInterface public void jamSpot(int spot) {
+            PlaybackService svc = PlaybackService.instance;
+            if (svc != null) svc.space.setSpot(spot);
+            Jam j = Jam.cur;
+            if (j != null) j.spot(cardId(), spot);
         }
 
         /** Cards from phones that touched ours while Sonata was closed. */
