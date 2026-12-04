@@ -49,6 +49,9 @@ class Nearby {
     private NsdManager.DiscoveryListener disc;
     private final Map<String, JSONObject> found = new LinkedHashMap<>();
     private final ArrayDeque<NsdServiceInfo> toResolve = new ArrayDeque<>();
+    /** Songs this phone has offered to friends: secret token -> the song. */
+    private final Map<String, android.net.Uri> offered = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, String> offeredName = new java.util.concurrent.ConcurrentHashMap<>();
     private boolean resolving = false;
 
     Nearby(Context ctx, Consumer<String> emit) {
@@ -104,6 +107,10 @@ class Nearby {
                 got += n;
             }
             String path = first.split(" ").length > 1 ? first.split(" ")[1] : "/";
+            if (path.startsWith("/song/")) {
+                sendSongFile(sock, path.substring(6));
+                return;
+            }
             String out = "{}";
             if (path.startsWith("/hello")) out = me.toString();
             else if (path.startsWith("/friend") && first.startsWith("POST")) {
@@ -112,6 +119,11 @@ class Nearby {
                 p.put("h", sock.getInetAddress().getHostAddress());
                 emit.accept(new JSONObject().put("t", "friendreq").put("p", p).toString());
                 out = me.toString();
+            } else if (path.startsWith("/offer") && first.startsWith("POST")) {
+                // a friend wants to send us a song: the app asks whether to accept
+                JSONObject p = new JSONObject(new String(body, 0, got));
+                p.put("h", sock.getInetAddress().getHostAddress());
+                emit.accept(new JSONObject().put("t", "offer").put("p", p).toString());
             }
             byte[] b = out.getBytes(StandardCharsets.UTF_8);
             OutputStream o = sock.getOutputStream();
@@ -140,6 +152,127 @@ class Nearby {
                 c.getResponseCode();
                 c.disconnect();
             } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** Streams an offered song to the friend who accepted it. */
+    private void sendSongFile(Socket sock, String token) throws Exception {
+        android.net.Uri u = offered.get(token.replaceAll("[^A-Za-z0-9]", ""));
+        OutputStream o = sock.getOutputStream();
+        if (u == null) {
+            o.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        long size = -1;
+        try (android.database.Cursor c = ctx.getContentResolver().query(u, new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0);
+        } catch (Exception ignored) {
+        }
+        String name = offeredName.get(token);
+        emit.accept(new JSONObject().put("t", "sending").put("name", name == null ? "" : name).toString());
+        try (InputStream in = ctx.getContentResolver().openInputStream(u)) {
+            if (in == null) throw new java.io.IOException("missing");
+            o.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n" + (size >= 0 ? "Content-Length: " + size + "\r\n" : "")
+                    + "Connection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            o.flush();
+        }
+    }
+
+    /** Offers a song to a friend on the Wi-Fi. They accept it in their app, then download it from us. */
+    void offerSong(android.net.Uri song, JSONObject meta, String host, int toPort) {
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                String token = java.util.UUID.randomUUID().toString().replace("-", "");
+                offered.put(token, song);
+                offeredName.put(token, meta.optString("t"));
+                JSONObject p = new JSONObject(me.toString());
+                p.put("port", port());
+                p.put("tok", token);
+                p.put("song", meta);
+                HttpURLConnection c = (HttpURLConnection) new URL("http://" + host + ":" + toPort + "/offer").openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(5000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write(p.toString().getBytes(StandardCharsets.UTF_8));
+                ok = c.getResponseCode() == 200;
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+            try {
+                emit.accept(new JSONObject().put("t", "offered").put("ok", ok).toString());
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** Downloads a song a friend sent into Music/Sonata, reporting progress as "recv" events. */
+    void receiveSong(String url, String fileName, String mime) {
+        new Thread(() -> {
+            String name = fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
+            android.net.Uri target = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                c.setConnectTimeout(6000);
+                c.setReadTimeout(15000);
+                long total = c.getContentLengthLong();
+                OutputStream out;
+                java.io.File file = null;
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Audio.Media.DISPLAY_NAME, name);
+                    v.put(android.provider.MediaStore.Audio.Media.MIME_TYPE, mime == null || mime.isEmpty() ? "audio/mpeg" : mime);
+                    v.put(android.provider.MediaStore.Audio.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_MUSIC + "/Sonata");
+                    v.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 1);
+                    target = ctx.getContentResolver().insert(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v);
+                    if (target == null) throw new java.io.IOException("no space");
+                    out = ctx.getContentResolver().openOutputStream(target);
+                } else {
+                    @SuppressWarnings("deprecation")
+                    java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "Sonata");
+                    if (!dir.exists()) dir.mkdirs();
+                    file = new java.io.File(dir, name);
+                    out = new java.io.FileOutputStream(file);
+                }
+                long got = 0, lastReport = 0;
+                try (InputStream in = c.getInputStream(); OutputStream o = out) {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        o.write(buf, 0, n);
+                        got += n;
+                        if (got - lastReport > 256 * 1024 && total > 0) {
+                            lastReport = got;
+                            emit.accept(new JSONObject().put("t", "recv").put("pct", (int) (got * 100 / total)).toString());
+                        }
+                    }
+                }
+                if (total > 0 && got < total) throw new java.io.IOException("cut off");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0);
+                    ctx.getContentResolver().update(target, v, null, null);
+                } else {
+                    android.media.MediaScannerConnection.scanFile(ctx, new String[]{file.getAbsolutePath()}, null, null);
+                }
+                emit.accept(new JSONObject().put("t", "recv").put("done", true).put("ok", true).put("name", name).toString());
+            } catch (Exception e) {
+                if (target != null) {
+                    try {
+                        ctx.getContentResolver().delete(target, null, null);
+                    } catch (Exception ignored) {
+                    }
+                }
+                try {
+                    emit.accept(new JSONObject().put("t", "recv").put("done", true).put("ok", false).toString());
+                } catch (Exception ignored) {
+                }
             }
         }).start();
     }

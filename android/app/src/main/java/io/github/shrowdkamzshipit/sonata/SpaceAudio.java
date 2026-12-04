@@ -13,6 +13,10 @@ import java.nio.ByteOrder;
  *   <li>8D: the music slowly circles your head (moving left/right timing, level and muffling, plus a room).</li>
  * </ul>
  * Switching fades smoothly between modes, so it can be changed while a song plays.
+ *
+ * The bass (below about 150 Hz) is kept out of the effect: it stays centred and untouched, like real bass,
+ * which you can't really place in a room. Only the rest of the sound moves and gets the room. A smooth
+ * limiter (turning the volume down for a moment instead of squashing the wave) keeps loud songs clean.
  */
 final class SpaceAudio extends BaseAudioProcessor {
 
@@ -35,6 +39,9 @@ final class SpaceAudio extends BaseAudioProcessor {
     private float xfL, xfR;
     // room
     private final Room room = new Room();
+    // bass split (two gentle low-pass steps) and the limiter's volume
+    private float bL1, bL2, bR1, bR2, bassA;
+    private float lim = 1f, limRelease;
 
     void setMode(int m) {
         target = (m == THREE_D || m == EIGHT_D) ? m : OFF;
@@ -49,6 +56,8 @@ final class SpaceAudio extends BaseAudioProcessor {
         inChannels = in.channelCount;
         fadeStep = 1f / (0.35f * sampleRate);
         room.setup(sampleRate);
+        bassA = (float) (1 - Math.exp(-2 * Math.PI * 150.0 / sampleRate));
+        limRelease = (float) (1 - Math.exp(-1.0 / (0.25 * sampleRate)));
         return new AudioFormat(in.sampleRate, 2, C.ENCODING_PCM_16BIT);
     }
 
@@ -80,9 +89,15 @@ final class SpaceAudio extends BaseAudioProcessor {
                 mix = Math.min(1f, mix + fadeStep);
             }
 
-            ringL[w] = l;
-            ringR[w] = r;
-            float m = 0.5f * (l + r), s = 0.5f * (l - r);
+            // split off the bass: lowL/lowR stay as they are, hl/hr go through the effect
+            bL1 += bassA * (l - bL1);
+            bL2 += bassA * (bL1 - bL2);
+            bR1 += bassA * (r - bR1);
+            bR2 += bassA * (bR1 - bR2);
+            float lowL = bL2, lowR = bR2, hl = l - lowL, hr = r - lowR;
+            ringL[w] = hl;
+            ringR[w] = hr;
+            float m = 0.5f * (hl + hr), s = 0.5f * (hl - hr);
             ringM[w] = m;
 
             float ol = l, or = r;
@@ -100,8 +115,8 @@ final class SpaceAudio extends BaseAudioProcessor {
                     float pan = (float) Math.sin(phase);   // -1 left ... +1 right
                     float front = (float) Math.cos(phase); // behind you is a little duller and quieter
                     float delayed = read(ringM, maxItd * Math.abs(pan));
-                    float gl = (float) Math.cos((pan + 1) * Math.PI / 4) * 1.3f;
-                    float gr = (float) Math.sin((pan + 1) * Math.PI / 4) * 1.3f;
+                    float gl = (float) Math.cos((pan + 1) * Math.PI / 4) * 1.18f;
+                    float gr = (float) Math.sin((pan + 1) * Math.PI / 4) * 1.18f;
                     float back = 1f - 0.18f * Math.max(0f, -front);
                     float leftIn = pan > 0 ? delayed : m, rightIn = pan > 0 ? m : delayed;
                     panLpL += (pan > 0 ? aFar : aNear) * (leftIn - panLpL);
@@ -109,22 +124,30 @@ final class SpaceAudio extends BaseAudioProcessor {
                     el = (panLpL * gl + 0.3f * s) * back;
                     er = (panLpR * gr - 0.3f * s) * back;
                     room.process(m);
-                    el += 0.24f * room.l;
-                    er += 0.24f * room.r;
+                    el += 0.22f * room.l + lowL;
+                    er += 0.22f * room.r + lowR;
                 } else {
                     // virtual speakers: each ear also hears the other side, slightly later and softer
                     float dl = read(ringL, 0.00028f * sampleRate), dr = read(ringR, 0.00028f * sampleRate);
                     float a = coef(3800f);
                     xfL += a * (dr - xfL);
                     xfR += a * (dl - xfR);
-                    float cl = l + 0.32f * xfL, cr = r + 0.32f * xfR;
+                    float cl = hl + 0.32f * xfL, cr = hr + 0.32f * xfR;
                     float cm = 0.5f * (cl + cr), cs = 0.5f * (cl - cr) * 1.45f;
                     room.process(m);
-                    el = (cm + cs) * 0.82f + 0.17f * room.l;
-                    er = (cm - cs) * 0.82f + 0.17f * room.r;
+                    el = (cm + cs) * 0.84f + 0.16f * room.l + lowL;
+                    er = (cm - cs) * 0.84f + 0.16f * room.r + lowR;
                 }
                 ol = l + (el - l) * mix;
                 or = r + (er - r) * mix;
+            }
+            // smooth limiter: only while the effect is on (or still letting go)
+            if (mode != OFF || lim < 1f) {
+                float peak = Math.max(Math.abs(ol), Math.abs(or));
+                if (peak * lim > 0.97f) lim = 0.97f / peak;
+                else lim += limRelease * (1f - lim);
+                ol *= lim;
+                or *= lim;
             }
             w = (w + 1) & MASK;
             out.putShort(toPcm(ol));
@@ -146,10 +169,7 @@ final class SpaceAudio extends BaseAudioProcessor {
         return a + (b - a) * frac;
     }
 
-    /** Gentle limiter so the effect never clips. */
     private static short toPcm(float x) {
-        float ax = Math.abs(x);
-        if (ax > 0.85f) x = Math.copySign(0.85f + (1 - 0.85f) * (float) Math.tanh((ax - 0.85f) / (1 - 0.85f)), x);
         return (short) Math.max(-32768, Math.min(32767, Math.round(x * 32767f)));
     }
 
@@ -159,6 +179,8 @@ final class SpaceAudio extends BaseAudioProcessor {
         java.util.Arrays.fill(ringL, 0);
         java.util.Arrays.fill(ringR, 0);
         panLpL = panLpR = xfL = xfR = 0;
+        bL1 = bL2 = bR1 = bR2 = 0;
+        lim = 1f;
         room.clear();
     }
 

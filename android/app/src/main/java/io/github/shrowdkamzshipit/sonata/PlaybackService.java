@@ -263,6 +263,24 @@ public class PlaybackService extends MediaSessionService {
         }
     }
 
+    /** The app moved songs around in Up next while shuffled: this is the new play order. */
+    void setOrder(JSONArray a) {
+        if (player == null) return;
+        int n = player.getMediaItemCount();
+        if (a.length() != n) return;
+        ArrayList<Integer> o = new ArrayList<>();
+        boolean[] seen = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            int v = a.optInt(i, -1);
+            if (v < 0 || v >= n || seen[v]) return;
+            seen[v] = true;
+            o.add(v);
+        }
+        order.clear();
+        order.addAll(o);
+        applyOrder();
+    }
+
     /** The app tells us which songs are in Favorites. */
     void setLiked(JSONArray ids) {
         liked.clear();

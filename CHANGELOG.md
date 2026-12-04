@@ -2,6 +2,21 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.16
+**Fixed**
+- **Covers showing photos from your gallery.** When a song had no cover inside its file, Android filled in the biggest photo from the same folder. Sonata now only uses the cover saved in the song itself.
+- **3D and 8D sound smoother.** The bass now stays centred and untouched instead of swinging between ears and echoing in the "room". Loud songs are kept clean by turning the volume down for a moment instead of squashing the sound.
+
+**Added**
+- **Change a song's cover:** tap the big cover in the player to pick your own picture, remove the cover, or go back to the original.
+- **Swipe the cover** (or the mini player) left or right to go to the next or previous song.
+- **Swipe Search** left or right to move from shelf to shelf.
+- **Drag songs in Up next while shuffled** to change what plays next.
+- **Full screen:** a lyrics button (top right) to show or hide lyrics.
+- **Settings → Screen in full screen:** stays bright, dims after 30 seconds, or turns off like normal.
+- **Battery:** the moving colour background stops while Battery saver is on or the battery is low.
+- **Send to a friend** in a song's ⋮ menu: pick a friend on the same Wi-Fi or tap phones together. They choose Accept, and the song is saved in their Music/Sonata folder.
+
 ## 1.0.15
 **Added**
 - **Connect** is now also on **Home** (top right) and in **Settings → Connect**, so you don't need to play a song first. A small number on the Home button shows how many friends are on the same Wi-Fi.

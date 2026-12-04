@@ -92,6 +92,13 @@ public class MainActivity extends Activity {
     private volatile String openType;
     /** Finding friends on the Wi-Fi (and the little server they talk to). */
     private Nearby near;
+    /** Battery saver on, or battery low: the app stops its moving backgrounds. */
+    private final android.content.BroadcastReceiver powerWatch = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context c, Intent i) {
+            emit("{\"t\":\"power\",\"calm\":" + calmNow() + "}");
+        }
+    };
     /** Tapping phones: on while the tap screen is open. Reading switches on and off so the other phone can answer too. */
     private boolean tapping = false;
     private final java.util.Random rnd = new java.util.Random();
@@ -199,6 +206,14 @@ public class MainActivity extends Activity {
         connectPlayer();
         handleOpen(getIntent());
         near = new Nearby(this, this::emit);
+        android.content.IntentFilter pf = new android.content.IntentFilter();
+        pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+        pf.addAction(Intent.ACTION_BATTERY_LOW);
+        pf.addAction(Intent.ACTION_BATTERY_OKAY);
+        try {
+            registerReceiver(powerWatch, pf);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -444,6 +459,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** True when Battery saver is on or the battery is low (15% or less and not charging). */
+    private boolean calmNow() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            if (pm != null && pm.isPowerSaveMode()) return true;
+            android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(BATTERY_SERVICE);
+            if (bm != null) {
+                int level = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                boolean charging = Build.VERSION.SDK_INT >= 23 && bm.isCharging();
+                return level > 0 && level <= 15 && !charging;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
     // ---------- full-screen player ----------
 
     @SuppressWarnings("deprecation")
@@ -628,7 +659,9 @@ public class MainActivity extends Activity {
     /** Serves a song's cover picture at https://appassets.androidplatform.net/art/<song id>. */
     private WebResourceResponse art(@NonNull String path) {
         try {
-            long id = Long.parseLong(path.replaceAll("[^0-9]", ""));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("art/(\\d+)").matcher(path);
+            if (!m.find()) return notFound();
+            long id = Long.parseLong(m.group(1));
             byte[] data = artCache.get(id);
             if (data == null) {
                 data = Art.jpeg(this, id);
@@ -794,6 +827,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         main.removeCallbacks(tick);
         if (near != null) near.close();
+        try {
+            unregisterReceiver(powerWatch);
+        } catch (Exception ignored) {
+        }
         if (player != null) player.removeListener(listener);
         PlaybackService.sink = null;
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
@@ -1028,6 +1065,73 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String card() {
             saveCard();
             return SonataHce.card(MainActivity.this);
+        }
+
+        /** Offers a song to a friend on the same Wi-Fi ("offered" event says whether they got the offer). */
+        @JavascriptInterface public void sendSong(String songId, String host, int port, String metaJson) {
+            try {
+                Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(songId));
+                near.offerSong(u, new JSONObject(metaJson), host, port);
+            } catch (Exception e) {
+                emit("{\"t\":\"offered\",\"ok\":false}");
+            }
+        }
+
+        /** Accepts a song a friend sent: downloads it into Music/Sonata ("recv" events report progress). */
+        @JavascriptInterface public void receiveSong(String url, String name, String mime) {
+            if (url == null || !url.startsWith("http://")) return;
+            near.receiveSong(url, name, mime);
+        }
+
+        /** The new play order while shuffled (positions in the queue), after dragging in Up next. */
+        @JavascriptInterface public void setOrder(String json) {
+            main.post(() -> {
+                PlaybackService svc = PlaybackService.instance;
+                if (svc == null) return;
+                try {
+                    svc.setOrder(new JSONArray(json));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /** Your own cover for a song: JPEG as base64, "none" for no cover, or "" to go back to the original. */
+        @JavascriptInterface public void setCover(String songId, String data) {
+            try {
+                long id = Long.parseLong(songId);
+                java.io.File jpg = Art.custom(MainActivity.this, id, false), none = Art.custom(MainActivity.this, id, true);
+                jpg.delete();
+                none.delete();
+                if ("none".equals(data)) none.createNewFile();
+                else if (data != null && !data.isEmpty()) {
+                    byte[] b = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+                    try (FileOutputStream out = new FileOutputStream(jpg)) {
+                        out.write(b);
+                    }
+                }
+                artCache.remove(id);
+            } catch (Exception ignored) {
+            }
+        }
+
+        /** True when Battery saver is on or the battery is low. */
+        @JavascriptInterface public boolean calm() { return calmNow(); }
+
+        /** Full screen: keep the screen on (true) or let it turn off normally (false). */
+        @JavascriptInterface public void keepOn(boolean on) {
+            main.post(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
+        /** Full screen: turn the brightness right down (true) or back to normal (false). */
+        @JavascriptInterface public void setDim(boolean on) {
+            main.post(() -> {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.screenBrightness = on ? 0.04f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                getWindow().setAttributes(lp);
+            });
         }
 
         /** Cards from phones that touched ours while Sonata was closed. */
