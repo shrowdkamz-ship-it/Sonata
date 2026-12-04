@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.15
+**Added**
+- **Connect** is now also on **Home** (top right) and in **Settings → Connect**, so you don't need to play a song first. A small number on the Home button shows how many friends are on the same Wi-Fi.
+
 ## 1.0.14
 **Added: Connect (stage 1 of the listening-together features)**
 - A new **Connect** button at the top of the player. The first time, you pick your name and colour.

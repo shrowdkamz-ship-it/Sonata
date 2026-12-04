@@ -328,7 +328,8 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .btt.off{opacity:0;transform:translateY(12px);pointer-events:none}
 #az{transition:opacity .35s}#az.fade{opacity:0;pointer-events:none}
 /* ---------- full screen (the phone turns sideways), styled like Sonata on TV but at phone size ---------- */
-.tpr{display:flex;gap:6px}:root.dk #fsb{display:none}
+.tpr{display:flex;gap:6px}
+.hcw{display:flex;justify-content:flex-end;height:0;position:relative;z-index:3}.hcn{position:relative;top:10px;width:48px;height:48px;background:var(--gb)}.hcd{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--ac);color:#15121f;font-size:11px;font-weight:800;line-height:18px;box-shadow:0 0 0 2px var(--bg)}:root.dk #fsb{display:none}
 #rp.one{position:relative}#rp.one:after{content:"1";position:absolute;right:6px;top:4px;font-size:10px;font-weight:800}
 #fs{position:fixed;inset:0;z-index:60;background:#0f1014;color:#f4f4f6;display:grid;grid-template-columns:minmax(230px,32%) minmax(0,1fr);column-gap:clamp(28px,5vw,64px);padding:max(env(safe-area-inset-top),16px) max(env(safe-area-inset-right),32px) max(env(safe-area-inset-bottom),16px) max(env(safe-area-inset-left),32px);overflow:hidden}
 #bg3{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
@@ -419,6 +420,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <button class="bn" id="upd" hidden></button>
 <button class="bn" id="rc" hidden>Tap to reconnect your music folder</button>
 <button class="bn" id="rf" hidden>Tap once to refresh your library so folders, favorites and replays work properly</button>
+<div class="hcw"><button class="g hcn" id="hcn" aria-label="Connect: friends nearby"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="2.2"/><path d="M8.2 16.8a5.4 5.4 0 0 1 0-7.6M15.8 9.2a5.4 5.4 0 0 1 0 7.6M5.4 19.6a9.4 9.4 0 0 1 0-13.2M18.6 6.4a9.4 9.4 0 0 1 0 13.2"/></svg><span class="hcd" id="hcd" hidden></span></button></div>
 <h1 class="yh">Your <br>Mix</h1>
 <button class="g sb" id="shf" aria-label="Shuffle today's mix"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.5 0 2.6-.8 3.5-2M13.5 9c.9-1.2 2-2 3.5-2h3M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
 <div class="mu sub">Today's mix for you</div>
@@ -446,6 +448,8 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <label class="sr"><span><b>Skip silence between tracks</b></span><input type="checkbox" class="tg" id="i-sil"></label>
 <label class="sr"><span><b>Control music from lock screen</b></span><input type="checkbox" class="tg" id="i-lock"></label>
 </div>
+<div class="sl">Connect</div><div class="card">
+<button class="sr" id="s-cn"><span><b>Connect and friends</b><i id="v-cn">Tap phones, find people nearby, QR codes</i></span></button></div>
 <div class="sl">Playlists</div><div class="card">
 <button class="sr" id="s-queue"><span><b>Queue settings</b><i id="v-queue"></i></span></button>
 <button class="sr" id="s-solo"><span><b>Songs that play only when picked</b><i id="v-solo">None</i></span></button>
@@ -1008,7 +1012,7 @@ window.__nat=e=>{try{
  else if(e.t==='del'){const s=pendDel;pendDel=null;if(e.ok&&s){nScan.sig='';removeSong(s);toast('Deleted "'+s.title+'"')}else if(s)toast("The song wasn't deleted")}
  else if(e.t==='open'){nOpen()}
  else if(e.t==='likes'){likesTake()}
- else if(e.t==='near'){nearL=(e.list||[]).filter(p=>p&&p.i&&(!me||p.i!==me.i));friends.forEach(f=>{const n=nearBy(f.i);if(n&&(n.h!==f.h||n.port!==f.port)){f.h=n.h;f.port=n.port;saveFriends()}});if(cnOn&&!$('#sheet').hidden){if($('#sheet').dataset.k==='near')nearSheet();else cnRender()}}
+ else if(e.t==='near'){nearL=(e.list||[]).filter(p=>p&&p.i&&(!me||p.i!==me.i));{const n=nearL.filter(p=>isFriend(p.i)).length;$('#hcd').hidden=!n;$('#hcd').textContent=n}friends.forEach(f=>{const n=nearBy(f.i);if(n&&(n.h!==f.h||n.port!==f.port)){f.h=n.h;f.port=n.port;saveFriends()}});if(cnOn&&!$('#sheet').hidden){if($('#sheet').dataset.k==='near')nearSheet();else cnRender()}}
  else if(e.t==='tap'){tapHit(e.p)}
  else if(e.t==='qr'){if(e.err)toast("The QR scanner couldn't open");else qrGot(e.text)}
  else if(e.t==='friendreq'){friendReq(e.p)}
@@ -1097,7 +1101,7 @@ function tapHit(p){if(!p||!p.i||(me&&p.i===me.i))return;if($('#tap').hidden)tapO
  $('#tav').textContent=ini(p.n);$('#tav').style.background=c;$('#tcn').textContent=p.n||'Friend';const fr=isFriend(p.i);
  $('#tcs').textContent=fr?'You\u2019re already friends':'Phones connected just now';$('#tcb').innerHTML=fr?'<button class="m" id="tco">Done</button>':'<button id="tcl">Not now</button><button class="m" id="tca">Add friend</button>'}
 $('#tcb').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='tca'&&tapP)addFriend(tapP);if(id)tapClose()};
-$('#tapx').onclick=tapClose;$('#cnb').onclick=cnOpen;
+$('#tapx').onclick=tapClose;$('#cnb').onclick=$('#hcn').onclick=$('#s-cn').onclick=cnOpen;
 function tapsTake(){if(!NATIVE||!SN.takeTaps||!me)return;let a=[];try{a=JSON.parse(SN.takeTaps())||[]}catch{}const p=a.filter(x=>x&&x.i).pop();if(p)tapHit(p)}
 /* someone on the Wi-Fi added you */
 function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(f=>f.i===p.i);if(o){Object.assign(o,{h:p.h||o.h,port:+p.port||o.port,n:p.n||o.n,c:p.c||o.c});saveFriends();toast(`${o.n} added you back`);return}
