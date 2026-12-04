@@ -2,6 +2,15 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.14
+**Added: Connect (stage 1 of the listening-together features)**
+- A new **Connect** button at the top of the player. The first time, you pick your name and colour.
+- **Tap phones together:** hold the tops of two phones with Sonata together (both need NFC switched on). Your colours blend at the edge, a sound wave rolls down the screen and your friend's card drops in. Tap **Add friend**.
+- **Find people nearby:** see other Sonata phones on the same Wi-Fi and add them as friends. They get asked whether to add you back.
+- **QR codes:** phones without NFC can show and scan a Sonata QR code instead.
+- Saved friends show in Connect, lit up when they are on the same Wi-Fi. Use the **Visible nearby / Hidden** switch to choose whether people nearby can see you.
+- Play on TV and Jam come in the next updates.
+
 ## 1.0.13
 **Fixed**
 - **Shuffle no longer stops early.** It used to start somewhere in the middle of its own random order, so some songs never played. Now the song you start comes first and every song in the list plays once.

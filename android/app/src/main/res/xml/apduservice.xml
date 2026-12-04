@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets two Sonata phones swap friend codes when their tops touch (NFC). -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/app_name"
+    android:requireDeviceUnlock="false">
+    <aid-group android:category="other" android:description="@string/app_name">
+        <aid-filter android:name="F0534F4E41544101" />
+    </aid-group>
+</host-apdu-service>

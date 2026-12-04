@@ -48,4 +48,6 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.4.1'
     implementation 'androidx.media3:media3-session:1.4.1'
     implementation 'androidx.webkit:webkit:1.11.0'
+    // Google's ready-made QR scanner (no camera permission needed)
+    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
 }

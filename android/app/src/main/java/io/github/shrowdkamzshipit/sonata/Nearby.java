@@ -1,0 +1,325 @@
+package io.github.shrowdkamzshipit.sonata;
+
+import android.content.Context;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * Finding other Sonata phones on the same Wi-Fi, and a tiny web server they can talk to.
+ *
+ * Each phone that is "visible" announces itself on the Wi-Fi (as a "_sonata._tcp" service, the same way
+ * printers and TVs show up), with its friend code, name and colour. Phones looking for people nearby
+ * listen for those announcements. The little web server answers "who are you?" and receives
+ * "I added you as a friend". The Jam feature will use the same server later.
+ */
+class Nearby {
+    static final String TYPE = "_sonata._tcp.";
+
+    private final Context ctx;
+    private final Consumer<String> emit;
+    private final NsdManager nsd;
+    private WifiManager.MulticastLock lock;
+
+    private ServerSocket server;
+    private int port = -1;
+    /** This phone's profile: {"i": friend code, "n": name, "c": colour}. */
+    volatile JSONObject me = new JSONObject();
+
+    private NsdManager.RegistrationListener reg;
+    private NsdManager.DiscoveryListener disc;
+    private final Map<String, JSONObject> found = new LinkedHashMap<>();
+    private final ArrayDeque<NsdServiceInfo> toResolve = new ArrayDeque<>();
+    private boolean resolving = false;
+
+    Nearby(Context ctx, Consumer<String> emit) {
+        this.ctx = ctx.getApplicationContext();
+        this.emit = emit;
+        this.nsd = (NsdManager) this.ctx.getSystemService(Context.NSD_SERVICE);
+    }
+
+    // ---------- the little web server ----------
+
+    synchronized int port() {
+        if (server != null) return port;
+        try {
+            server = new ServerSocket(0);
+            port = server.getLocalPort();
+            Thread t = new Thread(this::serve, "sonata-server");
+            t.setDaemon(true);
+            t.start();
+        } catch (Exception e) {
+            port = -1;
+        }
+        return port;
+    }
+
+    private void serve() {
+        while (server != null && !server.isClosed()) {
+            try {
+                Socket s = server.accept();
+                new Thread(() -> handle(s)).start();
+            } catch (Exception e) {
+                return;
+            }
+        }
+    }
+
+    private void handle(Socket s) {
+        try (Socket sock = s) {
+            sock.setSoTimeout(8000);
+            InputStream in = sock.getInputStream();
+            BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            String first = r.readLine();
+            if (first == null) return;
+            int len = 0;
+            String line;
+            while ((line = r.readLine()) != null && !line.isEmpty()) {
+                if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
+            }
+            char[] body = new char[Math.min(len, 8192)];
+            int got = 0;
+            while (got < body.length) {
+                int n = r.read(body, got, body.length - got);
+                if (n < 0) break;
+                got += n;
+            }
+            String path = first.split(" ").length > 1 ? first.split(" ")[1] : "/";
+            String out = "{}";
+            if (path.startsWith("/hello")) out = me.toString();
+            else if (path.startsWith("/friend") && first.startsWith("POST")) {
+                // someone added this phone as a friend: tell the app (it asks whether to add them back)
+                JSONObject p = new JSONObject(new String(body, 0, got));
+                p.put("h", sock.getInetAddress().getHostAddress());
+                emit.accept(new JSONObject().put("t", "friendreq").put("p", p).toString());
+                out = me.toString();
+            }
+            byte[] b = out.getBytes(StandardCharsets.UTF_8);
+            OutputStream o = sock.getOutputStream();
+            o.write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + b.length
+                    + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            o.write(b);
+            o.flush();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Tells another phone "I added you" (runs in the background). */
+    void sendFriend(String host, int toPort) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL("http://" + host + ":" + toPort + "/friend").openConnection();
+                c.setConnectTimeout(4000);
+                c.setReadTimeout(4000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                JSONObject p = new JSONObject(me.toString());
+                p.put("port", port());
+                byte[] b = p.toString().getBytes(StandardCharsets.UTF_8);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write(b);
+                c.getResponseCode();
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** This phone's address on the Wi-Fi, for friend cards ("" when not on Wi-Fi). */
+    @SuppressWarnings("deprecation")
+    String host() {
+        try {
+            WifiManager w = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+            int ip = w.getConnectionInfo().getIpAddress();
+            if (ip == 0) return "";
+            return (ip & 255) + "." + ((ip >> 8) & 255) + "." + ((ip >> 16) & 255) + "." + ((ip >> 24) & 255);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    // ---------- being visible ----------
+
+    void setVisible(boolean on) {
+        if (reg != null) {
+            try {
+                nsd.unregisterService(reg);
+            } catch (Exception ignored) {
+            }
+            reg = null;
+        }
+        if (!on || port() < 0) return;
+        String id = me.optString("i", "");
+        if (id.isEmpty()) return;
+        NsdServiceInfo info = new NsdServiceInfo();
+        info.setServiceName("Sonata-" + id);
+        info.setServiceType(TYPE);
+        info.setPort(port);
+        info.setAttribute("i", id);
+        info.setAttribute("n", me.optString("n", "Someone"));
+        info.setAttribute("c", me.optString("c", "#c9c2ff"));
+        reg = new NsdManager.RegistrationListener() {
+            @Override public void onRegistrationFailed(NsdServiceInfo s, int e) { }
+            @Override public void onUnregistrationFailed(NsdServiceInfo s, int e) { }
+            @Override public void onServiceRegistered(NsdServiceInfo s) { }
+            @Override public void onServiceUnregistered(NsdServiceInfo s) { }
+        };
+        try {
+            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, reg);
+        } catch (Exception e) {
+            reg = null;
+        }
+    }
+
+    // ---------- looking for people ----------
+
+    void startLooking() {
+        if (disc != null) return;
+        try {
+            WifiManager w = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+            lock = w.createMulticastLock("sonata-nearby");
+            lock.setReferenceCounted(false);
+            lock.acquire();
+        } catch (Exception ignored) {
+        }
+        disc = new NsdManager.DiscoveryListener() {
+            @Override public void onStartDiscoveryFailed(String t, int e) { disc = null; }
+            @Override public void onStopDiscoveryFailed(String t, int e) { }
+            @Override public void onDiscoveryStarted(String t) { }
+            @Override public void onDiscoveryStopped(String t) { }
+
+            @Override public void onServiceFound(NsdServiceInfo s) {
+                if (s.getServiceName().equals("Sonata-" + me.optString("i"))) return; // that's us
+                synchronized (Nearby.this) {
+                    toResolve.add(s);
+                }
+                resolveNext();
+            }
+
+            @Override public void onServiceLost(NsdServiceInfo s) {
+                synchronized (Nearby.this) {
+                    found.remove(s.getServiceName());
+                }
+                report();
+            }
+        };
+        try {
+            nsd.discoverServices(TYPE, NsdManager.PROTOCOL_DNS_SD, disc);
+        } catch (Exception e) {
+            disc = null;
+        }
+    }
+
+    void stopLooking() {
+        if (disc != null) {
+            try {
+                nsd.stopServiceDiscovery(disc);
+            } catch (Exception ignored) {
+            }
+            disc = null;
+        }
+        if (lock != null) {
+            try {
+                lock.release();
+            } catch (Exception ignored) {
+            }
+            lock = null;
+        }
+        synchronized (this) {
+            found.clear();
+            toResolve.clear();
+        }
+    }
+
+    /** Older Android can only look up one phone at a time, so they wait in a line. */
+    @SuppressWarnings("deprecation")
+    private void resolveNext() {
+        NsdServiceInfo next;
+        synchronized (this) {
+            if (resolving || toResolve.isEmpty()) return;
+            resolving = true;
+            next = toResolve.poll();
+        }
+        try {
+            nsd.resolveService(next, new NsdManager.ResolveListener() {
+                @Override public void onResolveFailed(NsdServiceInfo s, int e) { done(); }
+
+                @Override public void onServiceResolved(NsdServiceInfo s) {
+                    try {
+                        JSONObject p = new JSONObject();
+                        Map<String, byte[]> a = s.getAttributes();
+                        p.put("i", str(a.get("i")));
+                        p.put("n", str(a.get("n")));
+                        p.put("c", str(a.get("c")));
+                        InetAddress h = Build.VERSION.SDK_INT >= 34 && !s.getHostAddresses().isEmpty() ? s.getHostAddresses().get(0) : s.getHost();
+                        p.put("h", h == null ? "" : h.getHostAddress());
+                        p.put("port", s.getPort());
+                        if (!p.optString("i").isEmpty()) {
+                            synchronized (Nearby.this) {
+                                found.put(s.getServiceName(), p);
+                            }
+                            report();
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    done();
+                }
+
+                private void done() {
+                    synchronized (Nearby.this) {
+                        resolving = false;
+                    }
+                    resolveNext();
+                }
+            });
+        } catch (Exception e) {
+            synchronized (this) {
+                resolving = false;
+            }
+        }
+    }
+
+    private static String str(byte[] b) {
+        return b == null ? "" : new String(b, StandardCharsets.UTF_8);
+    }
+
+    private void report() {
+        JSONArray a = new JSONArray();
+        synchronized (this) {
+            for (JSONObject p : found.values()) a.put(p);
+        }
+        try {
+            emit.accept(new JSONObject().put("t", "near").put("list", a).toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    void close() {
+        setVisible(false);
+        stopLooking();
+        try {
+            if (server != null) server.close();
+        } catch (Exception ignored) {
+        }
+        server = null;
+    }
+}

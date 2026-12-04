@@ -63,6 +63,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.function.Consumer;
+import android.nfc.NfcAdapter;
+import android.nfc.Tag;
+import android.nfc.tech.IsoDep;
+import android.provider.Settings;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 
 /**
  * Shows the Sonata screens (bundled in the app, no internet needed) and connects them
@@ -85,6 +90,27 @@ public class MainActivity extends Activity {
     /** A song or playlist file opened from another app (Files, a download...), waiting for the screens. */
     private volatile Uri openUri;
     private volatile String openType;
+    /** Finding friends on the Wi-Fi (and the little server they talk to). */
+    private Nearby near;
+    /** Tapping phones: on while the tap screen is open. Reading switches on and off so the other phone can answer too. */
+    private boolean tapping = false;
+    private final java.util.Random rnd = new java.util.Random();
+    private final Runnable tapCycle = new Runnable() {
+        boolean reading = false;
+
+        @Override
+        public void run() {
+            if (!tapping) {
+                readerOff();
+                reading = false;
+                return;
+            }
+            reading = !reading;
+            if (reading) readerOn();
+            else readerOff();
+            main.postDelayed(this, reading ? 900 + rnd.nextInt(500) : 400 + rnd.nextInt(600));
+        }
+    };
 
     private final LruCache<Long, byte[]> artCache = new LruCache<Long, byte[]>(12 * 1024 * 1024) {
         @Override
@@ -172,6 +198,7 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/assets/web/index.html");
         connectPlayer();
         handleOpen(getIntent());
+        near = new Nearby(this, this::emit);
     }
 
     @Override
@@ -349,6 +376,71 @@ public class MainActivity extends Activity {
             return "ok";
         } catch (Exception e) {
             return "err";
+        }
+    }
+
+    // ---------- Connect: friends nearby, tapping phones, QR codes ----------
+
+    /** Keeps our friend card up to date (name, colour, and where to reach us on the Wi-Fi). */
+    private void saveCard() {
+        try {
+            JSONObject c = new JSONObject(near.me.toString());
+            c.put("h", near.host());
+            c.put("port", near.port());
+            getSharedPreferences("sonata", MODE_PRIVATE).edit().putString("card", c.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void readerOn() {
+        NfcAdapter a = NfcAdapter.getDefaultAdapter(this);
+        if (a == null || !a.isEnabled()) return;
+        Bundle opts = new Bundle();
+        opts.putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 250);
+        try {
+            a.enableReaderMode(this, this::onTag, NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B
+                    | NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK | NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS, opts);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void readerOff() {
+        NfcAdapter a = NfcAdapter.getDefaultAdapter(this);
+        if (a == null) return;
+        try {
+            a.disableReaderMode(this);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Another phone touched ours while we were reading: swap cards with it. */
+    private void onTag(Tag tag) {
+        IsoDep iso = IsoDep.get(tag);
+        if (iso == null) return;
+        try {
+            iso.connect();
+            iso.setTimeout(3000);
+            byte[] sel = new byte[6 + SonataHce.AID.length];
+            sel[0] = 0x00; sel[1] = (byte) 0xA4; sel[2] = 0x04; sel[3] = 0x00; sel[4] = (byte) SonataHce.AID.length;
+            System.arraycopy(SonataHce.AID, 0, sel, 5, SonataHce.AID.length);
+            byte[] r = iso.transceive(sel);
+            if (r.length < 2 || r[r.length - 2] != (byte) 0x90) return;
+            String theirs = new String(r, 0, r.length - 2, java.nio.charset.StandardCharsets.UTF_8);
+            JSONObject p = new JSONObject(theirs);
+            byte[] mine = SonataHce.card(this).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            if (mine.length <= 250) {
+                byte[] cmd = new byte[5 + mine.length];
+                cmd[0] = (byte) 0x80; cmd[1] = 0x10; cmd[2] = 0; cmd[3] = 0; cmd[4] = (byte) mine.length;
+                System.arraycopy(mine, 0, cmd, 5, mine.length);
+                iso.transceive(cmd);
+            }
+            emit("{\"t\":\"tap\",\"p\":" + p + "}");
+        } catch (Exception ignored) {
+        } finally {
+            try {
+                iso.close();
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -676,11 +768,17 @@ public class MainActivity extends Activity {
         main.removeCallbacks(tick);
         main.post(tick);
         if (web != null) web.evaluateJavascript("window.__resume&&__resume()", null);
+        SonataHce.onTap = card -> emit("{\"t\":\"tap\",\"p\":" + card + "}");
+        if (tapping) main.post(tapCycle);
     }
 
     @Override
     protected void onPause() {
         main.removeCallbacks(tick);
+        SonataHce.onTap = null;
+        main.removeCallbacks(tapCycle);
+        readerOff();
+        if (near != null) near.stopLooking();
         super.onPause();
     }
 
@@ -695,6 +793,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         main.removeCallbacks(tick);
+        if (near != null) near.close();
         if (player != null) player.removeListener(listener);
         PlaybackService.sink = null;
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
@@ -875,6 +974,86 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String takeLikes() {
             PlaybackService svc = PlaybackService.instance;
             return svc == null ? getSharedPreferences("sonata", MODE_PRIVATE).getString("likesToSync", "{}") : svc.takeLikes();
+        }
+
+        /** Our profile for Connect: {"i": friend code, "n": name, "c": colour}. */
+        @JavascriptInterface public void setProfile(String json) {
+            main.post(() -> {
+                try {
+                    near.me = new JSONObject(json);
+                    saveCard();
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /** Show up for people nearby on the same Wi-Fi (or hide). */
+        @JavascriptInterface public void setVisible(boolean on) { main.post(() -> { saveCard(); near.setVisible(on); }); }
+
+        /** Start or stop looking for Sonata phones on the same Wi-Fi ("near" events list them). */
+        @JavascriptInterface public void nearStart() { main.post(() -> near.startLooking()); }
+        @JavascriptInterface public void nearStop() { main.post(() -> near.stopLooking()); }
+
+        /** Tell a phone on the Wi-Fi that we added it as a friend. */
+        @JavascriptInterface public void sendFriend(String host, int port) { if (near != null) near.sendFriend(host, port); }
+
+        /** "none" (no NFC chip), "off" (switched off) or "on". */
+        @JavascriptInterface public String nfcState() {
+            NfcAdapter a = NfcAdapter.getDefaultAdapter(MainActivity.this);
+            return a == null ? "none" : a.isEnabled() ? "on" : "off";
+        }
+
+        @JavascriptInterface public void nfcSettings() {
+            main.post(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+                }
+            });
+        }
+
+        /** The tap screen is open: start (or stop) swapping cards with any Sonata phone that touches ours. */
+        @JavascriptInterface public void nfcTap(boolean on) {
+            main.post(() -> {
+                saveCard();
+                tapping = on;
+                main.removeCallbacks(tapCycle);
+                if (on) main.post(tapCycle);
+                else readerOff();
+            });
+        }
+
+        /** Our friend card, with where to reach us on the Wi-Fi (for the QR code). */
+        @JavascriptInterface public String card() {
+            saveCard();
+            return SonataHce.card(MainActivity.this);
+        }
+
+        /** Cards from phones that touched ours while Sonata was closed. */
+        @JavascriptInterface public String takeTaps() {
+            android.content.SharedPreferences sp = getSharedPreferences("sonata", MODE_PRIVATE);
+            String s = sp.getString("taps", "[]");
+            sp.edit().remove("taps").apply();
+            return s;
+        }
+
+        /** Opens Google's QR scanner; the result comes back as a "qr" event. */
+        @JavascriptInterface public void scanQr() {
+            main.post(() -> {
+                try {
+                    GmsBarcodeScanning.getClient(MainActivity.this).startScan()
+                            .addOnSuccessListener(b -> {
+                                try {
+                                    emit(new JSONObject().put("t", "qr").put("text", b.getRawValue() == null ? "" : b.getRawValue()).toString());
+                                } catch (Exception ignored) {
+                                }
+                            })
+                            .addOnFailureListener(e -> emit("{\"t\":\"qr\",\"err\":true}"));
+                } catch (Exception e) {
+                    emit("{\"t\":\"qr\",\"err\":true}");
+                }
+            });
         }
 
         /** Full screen: the phone may turn sideways, the status and navigation bars hide, and the screen stays on. */
