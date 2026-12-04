@@ -414,7 +414,15 @@ final class Jam {
             try {
                 JSONObject p = obj("tok", token, "h", near.host(), "port", near.port(), "name", name, "i", me.optString("i"),
                         "n", me.optString("n"), "c", me.optString("c"));
-                httpPost("http://" + toHost + ":" + toPort + "/jam/invite", p.toString());
+                boolean ok = false;
+                for (int k = 0; k < 2 && !ok; k++) {
+                    try {
+                        ok = new JSONObject(httpPost("http://" + toHost + ":" + toPort + "/jam/invite", p.toString())).optBoolean("ok");
+                    } catch (Exception e) {
+                        SystemClock.sleep(400);
+                    }
+                }
+                emit.accept("{\"t\":\"jaminv\",\"ok\":" + ok + ",\"h\":" + JSONObject.quote(toHost) + ",\"port\":" + toPort + "}");
             } catch (Exception ignored) {
             }
         }).start();
@@ -476,7 +484,10 @@ final class Jam {
                 String r = httpPost("http://" + host + ":" + port + "/jam/join", b.toString());
                 long t1 = SystemClock.elapsedRealtime();
                 JSONObject st = new JSONObject(r);
-                if (!st.optBoolean("ok")) throw new Exception("no");
+                if (!st.optBoolean("ok")) {
+                    emit.accept("{\"t\":\"jamfail\",\"why\":\"ended\"}");
+                    return;
+                }
                 new Handler(Looper.getMainLooper()).post(() -> {
                     stopAny();
                     Jam j = new Jam(ctx, near, emit, me, false, tok);
@@ -499,7 +510,7 @@ final class Jam {
                     poll.start();
                 });
             } catch (Exception e) {
-                emit.accept("{\"t\":\"jamfail\"}");
+                emit.accept("{\"t\":\"jamfail\",\"why\":\"reach\"}");
             }
         }).start();
     }

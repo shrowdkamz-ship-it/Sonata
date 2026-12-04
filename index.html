@@ -419,7 +419,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .spm .spt span.ph{width:50px;height:62px;border-radius:12px;border:2px dashed var(--mu);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--mu)}
 .spm .spt.on span.ph{border:0;background:var(--ac);color:#15121f}.spm .spt.taken span.ph{border-style:solid}
 .spme{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--gb);display:grid;place-items:center;color:var(--ac)}
-.jml{display:flex;flex-direction:column;margin:8px 0}.jml .nrow{min-height:56px}
+.jml{display:flex;flex-direction:column;margin:8px 0}.jml .nrow{min-height:56px}.jml .nrow .tx{flex:1;min-width:0}.jml .nrow .nadd{flex:none}.jml .nadd.on{background:var(--gb);color:var(--tx)}
 .dpg{border-top:1px solid var(--gb2);padding-top:10px;margin-top:6px}.dpg:first-child{border-top:0;margin-top:0}.dph{font-weight:800;font-size:15px;padding:4px 0}.dpg .ck b{font-size:13.5px;word-break:break-all}
 .plio{display:flex;gap:10px;margin:0 0 10px}.plio .bt{margin-top:0;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px}
 #qlist .si{touch-action:pan-y}
@@ -662,7 +662,7 @@ $('#q').oninput=()=>{const v=$('#q').value.trim();$('#qx').hidden=!v;$('#sres').
 $('#qx').onclick=()=>{$('#q').value='';$('#q').oninput();$('#q').focus()};
 function folders(open){const m={};songs.forEach((s,i)=>{const f=s.path.includes('/')?s.path.slice(0,s.path.lastIndexOf('/')):(dir?dir.name:'Songs');(m[f]||(m[f]=[])).push(i)});const names=Object.keys(m).sort();if(open!=null&&m[open]){qs.fl=m[open];$('#fh').textContent=open.split('/').pop();$('#fc').innerHTML='<button class="bk" id="fb">&lsaquo; All folders</button>';$('#fl').dataset.q='fl';$('#fl').innerHTML=qs.fl.map(i=>rowH(i)).join('');$('#fb').onclick=()=>folders();return}$('#fh').textContent='Folders';$('#fc').textContent=names.length+' folders';$('#fl').dataset.q='';$('#fl').innerHTML=names.map(n=>`<button class="r" data-f="${esc(n)}"><span class="cv fi"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="tx"><b>${esc(n.split('/').pop())}</b><i>${m[n].length} songs</i></span></button>`).join('')}
 $('#fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b)folders(b.dataset.f)};
-document.addEventListener('click',e=>{if(lpEat){lpEat=false;e.preventDefault();e.stopPropagation();return}if(SEL&&!e.target.closest('#sheet,#selbar,#selact')){const r=e.target.closest('.r[data-i]');if(r){selToggle(+r.dataset.i,r);return}}const m=e.target.closest('[data-m]');if(m){songMenu(+m.dataset.m,(m.closest('[data-ctx]')||{dataset:{}}).dataset.ctx);return}const pm=e.target.closest('[data-pm]');if(pm){plMenu(pm.dataset.pm);return}const pp=e.target.closest('[data-p]');if(pp){openPl(pp.dataset.p);return}if(e.target.closest('#sheet,#qp'))return;const b=e.target.closest('[data-i]');if(!b)return;const c=b.closest('[data-q]'),i=+b.dataset.i;if(JAM){jamAddSong(i,false);return}if(cfg.qm==='one'){play(i,[i]);return}const L=(c&&c.dataset.q&&qs[c.dataset.q])||songs.map((_,k)=>k);play(i,c&&c.dataset.ctx==='pl'?L:qf(L,i))},true);
+document.addEventListener('click',e=>{if(lpEat){lpEat=false;e.preventDefault();e.stopPropagation();return}if(SEL&&!e.target.closest('#sheet,#selbar,#selact')){const r=e.target.closest('.r[data-i]');if(r){selToggle(+r.dataset.i,r);return}}const m=e.target.closest('[data-m]');if(m){songMenu(+m.dataset.m,(m.closest('[data-ctx]')||{dataset:{}}).dataset.ctx);return}const pm=e.target.closest('[data-pm]');if(pm){plMenu(pm.dataset.pm);return}const pp=e.target.closest('[data-p]');if(pp){openPl(pp.dataset.p);return}if(e.target.closest('#sheet,#qp'))return;const b=e.target.closest('[data-i]');if(!b)return;const c=b.closest('[data-q]'),i=+b.dataset.i;if(JAM&&JAM.st){jamAddSong(i,false);return}if(cfg.qm==='one'){play(i,[i]);return}const L=(c&&c.dataset.q&&qs[c.dataset.q])||songs.map((_,k)=>k);play(i,c&&c.dataset.ctx==='pl'?L:qf(L,i))},true);
 $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)};
 $('#chg').onclick=pickDir;
 $('#rs').onclick=async()=>{if(NATIVE){if(rescanning)return;rescanning=songs.length;$('#rs b').textContent='Looking for new songs…';SN.rescan();return}if(!dir){say('Choose a folder first.');return}try{if(await dir.requestPermission({mode:'read'})!=='granted'){say('Folder access was not allowed.');return}say('Looking for songs…');const hs=[];await walk(dir,hs);await readAll(hs,true)}catch(e){say('Rescan failed: '+e.message)}};
@@ -694,7 +694,7 @@ $('#mtx').onclick=()=>DK?openLy():show('pl');$('#cl').onclick=()=>show(tab);
 function playUI(){const p=au.paused;if(FS)$('#fspb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');$('#pb').innerHTML=p?PLAY:PAUSE;$('#mb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'20');$('#pb2').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');if(DK)$('#nppb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'28');lyLoop()}
 function tu(){logListen();if(FS)fsProg();dkProg();if(!drag)wave(au.duration?au.currentTime/au.duration:0);$('#tc').textContent=fmt(au.currentTime);lyTick();xfCheck();countPlay()}
 A.forEach(el=>{el.onplay=el.onpause=()=>{if(el===au)playUI()};el.ontimeupdate=()=>{if(el===au)tu()};el.onloadedmetadata=()=>{if(el===au)$('#td').textContent=fmt(el.duration)};el.onplaying=()=>{if(el===au)fails=0};el.onended=()=>{if(el!==au||xfading)return;if(sleepEnd){sleepEnd=false;sleepLbl();toast('Sleep timer: music stopped');return}nxt(1,true)};el.onerror=()=>{if(el===au&&el.getAttribute('src'))broken(el,songs[cur])}});
-function wave(p){const x=3+p*328,n=Math.max(0,Math.floor((x-13)/10));$('#w1').setAttribute('d',x<13?'':'M3 10q5 -4 10 0'+'t10 0'.repeat(n));$('#w2').setAttribute('d','M'+(x<13?x:13+n*10)+' 10H331');$('#th').setAttribute('cx',x)}
+function wave(p){p=Math.min(1,Math.max(0,+p||0));const x=3+p*328,n=Math.max(0,Math.floor((x-13)/10));$('#w1').setAttribute('d',x<13?'':'M3 10q5 -4 10 0'+'t10 0'.repeat(n));$('#w2').setAttribute('d','M'+(x<13?x:13+n*10)+' 10H331');$('#th').setAttribute('cx',x)}
 
 
 const sk=$('#sk'),at=e=>{const r=sk.getBoundingClientRect(),p=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));wave(p);if(au.duration)au.currentTime=p*au.duration};
@@ -1052,7 +1052,8 @@ window.__nat=e=>{try{
  else if(e.t==='recv'){recvGot(e)}
  else if(e.t==='jam'){jamGot(e)}
  else if(e.t==='jamend'){jamEnded(e)}
- else if(e.t==='jamfail'){toast("Couldn't join the Jam. Are you on the same Wi-Fi?")}
+ else if(e.t==='jamfail'){jamFail(e)}
+ else if(e.t==='jaminv'){jamInvRes(e)}
  else if(e.t==='jaminvite'){jamInvited(e.p)}
  else if(e.t==='wperm'){toast(e.ok?'Thanks. Tap Export again to save your playlists':"Sonata can't save files without that permission")}
  else if(e.t==='slept'){sleepEnd=false;sleepAt=0;sleepLbl();toast('Sleep timer: music paused')}
@@ -1107,7 +1108,7 @@ function cnRender(){const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i))
   el.querySelector('#cnv').onclick=()=>{cfg.vis=!(cfg.vis!==false);saveCfg();meSync();toast(cfg.vis?'People nearby can see you':'Hidden from people nearby');cnRender()};
   el.querySelector("#cntap").onclick=()=>{if(nfc==='off'){SN.nfcSettings();return}tapOpen()};
   el.querySelector('#cnn').onclick=nearSheet;el.querySelector('#cnj').onclick=()=>JAM?jamSheet():jamStart();el.querySelector('#cnq').onclick=qrSheet;el.querySelector('#cnme').onclick=()=>profileSheet(cnOpen);
-  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=friends.find(f=>f.i===b.dataset.f);if(JAM&&JAM.role==='host'&&nearBy(f.i)){const n=nearBy(f.i);SN.jamInvite(n.h,+n.port);toast(`Invited ${f.n}`);return}friendMenu(f)})}})}
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=friends.find(f=>f.i===b.dataset.f);if(JAM&&JAM.role==='host'&&(nearBy(f.i)||f.h)){const n=nearBy(f.i)||f;jamInviteTo({...f,h:n.h,port:n.port});toast(`Inviting ${f.n}…`);return}friendMenu(f)})}})}
 function friendMenu(f){if(!f)return;const n=nearBy(f.i);
  sheet({title:f.n,sub:n?'Nearby now, on the same Wi-Fi.':'Not nearby right now.'+(f.at?' Friends since '+new Date(f.at).toLocaleDateString()+'.':''),items:[['Back to Connect',cnOpen],['Remove friend',()=>{friends=friends.filter(x=>x.i!==f.i);saveFriends();toast(`Removed ${f.n}`);cnOpen()},'dg']]})}
 function addFriend(p,quiet){if(!p||!p.i||(me&&p.i===me.i))return false;const o=friends.find(f=>f.i===p.i),rec={i:String(p.i).slice(0,16),n:String(p.n||'Friend').slice(0,20),c:/^#[0-9a-f]{3,8}$/i.test(p.c||'')?p.c:'#c9c2ff',h:p.h||'',port:+p.port||0,at:o?o.at:Date.now()};
@@ -1135,7 +1136,7 @@ function tapOpen(noRead){tapOn=true;tapP=null;const T=$('#tap');T.classList.remo
  else{$('#tapt').textContent='This phone can\u2019t tap';$('#taps').textContent='It has no NFC chip. Use a QR code instead: one phone shows it, the other scans it.';B.innerHTML='<button class="m" id="tbm">Show my QR code</button><button id="tbs">Scan a QR code</button>'}
  B.onclick=e=>{const id=e.target.closest('button')?.id;if(id==='tbn')SN.nfcSettings();if(id==='tbq'||id==='tbm'){tapClose();qrSheet()}if(id==='tbs'){tapClose();qrScan()}}}
 function tapClose(){tapOn=false;sendQ=-1;if(NATIVE)SN.nfcTap(false);$('#tap').hidden=true;$('#tap').classList.remove('hit','wait')}
-function tapHit(p){if(!p||!p.i||(me&&p.i===me.i))return;const sq=sendQ;sendQ=-1;if(JAM&&JAM.role==='host'&&p.h&&p.port&&sq<0){SN.jamInvite(p.h,+p.port);toast(`Invited ${p.n||'your friend'} to the Jam`)}if($('#tap').hidden)tapOpen(true);if(NATIVE)SN.nfcTap(false);tapP=p;const T=$('#tap'),c=/^#[0-9a-f]{3,8}$/i.test(p.c||'')?p.c:'#e9a23b';
+function tapHit(p){if(!p||!p.i||(me&&p.i===me.i))return;const sq=sendQ;sendQ=-1;if(JAM&&JAM.role==='host'&&p.h&&p.port&&sq<0){jamInviteTo(p);toast(`Inviting ${p.n||'your friend'}…`)}if($('#tap').hidden)tapOpen(true);if(NATIVE)SN.nfcTap(false);tapP=p;const T=$('#tap'),c=/^#[0-9a-f]{3,8}$/i.test(p.c||'')?p.c:'#e9a23b';
  T.style.setProperty('--fc',c);T.classList.remove('hit','wait');void T.offsetWidth;T.classList.add('hit');try{navigator.vibrate&&navigator.vibrate([20,60,30])}catch{}
  $('#tav').textContent=ini(p.n);$('#tav').style.background=c;$('#tcn').textContent=p.n||'Friend';const fr=isFriend(p.i);
  if(sq>=0&&songs[sq]){sendSong(sq,p);$('#tcs').textContent=p.h?`Sending "${songs[sq].title}"`:'Connect to the same Wi-Fi to send songs';$('#tcb').innerHTML=fr?'<button class="m" id="tco">Done</button>':'<button id="tcl">Done</button><button class="m" id="tca">Add friend</button>';return}
@@ -1148,7 +1149,7 @@ function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(
  sheet({title:`${String(p.n||'Someone').slice(0,20)} added you`,sub:'They\u2019re on the same Wi-Fi. Add them back to save them as your friend too.',items:[['Add back',()=>{addFriend(p)}],['Not now',()=>{}]]})}
 
 /* ================= Jam: listening together ================= */
-var JAM=null;
+var JAM=null,jamPend=null,jamInv={},jamLeftAt=0;
 const RIC={heart:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#f472b6" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',fire:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#fb923c" aria-hidden="true"><path d="M12 22c-4 0-7-2.8-7-6.6 0-3.4 2.5-5.5 4-8.4.6 1.8 1.4 2.8 2.6 3.4C12 7 13 4 15.5 2c.2 3.6 3.5 6 3.5 11.2C19 18.6 16 22 12 22z"/></svg>',star:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#facc15" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',note:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c2ff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'};
 const SPOTS=['Whole song','Front left','Front right','Back left','Back right','Centre'];
 const jamWho=id=>(JAM&&JAM.st&&(JAM.st.members||[]).find(m=>m.i===id))||(me&&me.i===id?me:null)||{n:'Someone',c:'#8a8d99',i:id};
@@ -1156,20 +1157,26 @@ const jamSongJson=i=>{const s=songs[i];return JSON.stringify({id:String(s.nid),t
 /* start hosting: the Jam begins with what you're playing now (or today's mix) */
 function jamStart(){if(!NATIVE||!SN.jamStart){toast('Jam works in the Android app');return}if(!me){profileSheet(jamStart);return}
  let L,k,pos=0,pl=true;if(cur>=0&&q.length){L=q.slice(qi);k=0;pos=Math.round((au.currentTime||0)*1000);pl=!au.paused}else{L=(qs.dm&&qs.dm.length?qs.dm:songs.map((_,i)=>i)).slice(0,30);k=0}
- JAM={role:'host',st:null,saved:{q:[...q],qi,cur},key:'',song:null,lastReact:0,start:true};
- SN.jamStart(JSON.stringify({songs:L.map(i=>JSON.parse(jamSongJson(i))),idx:k,pos,play:pl}));closeSheet();toast('Your Jam has started. Invite friends from Connect');setTimeout(jamSheet,500)}
+ if(JAM){jamSheet();return}jamPending({role:'host'});
+ SN.jamStart(JSON.stringify({songs:L.map(i=>JSON.parse(jamSongJson(i))),idx:k,pos,play:pl}));closeSheet();toast('Starting your Jam…')}
+/* waiting for a Jam to start or to join: if nothing happens, give up and say so (and allow trying again) */
+function jamPending(o){clearTimeout(jamPend&&jamPend.to);jamPend={...o,saved:{q:[...q],qi,cur}};jamPend.to=setTimeout(()=>{if(jamPend&&!JAM){SN.jamLeave&&SN.jamLeave();jamFail({why:o.role==='host'?'start':'reach'})}},9000)}
+function jamFail(e){const pd=jamPend;if(pd)clearTimeout(pd.to);jamPend=null;if(JAM)return;
+ const msg=e.why==='wifi'?'Connect to Wi-Fi (or turn on your hotspot) to use Jam':e.why==='ended'?'That Jam has ended':(pd&&pd.role==='host')||e.why==='start'?"Couldn't start the Jam. Try again":"Couldn't reach the Jam. Make sure you're both on the same Wi-Fi";
+ if(pd&&pd.p&&e.why!=='ended'&&e.why!=='wifi'){sheet({title:`Couldn't join ${String(pd.p.n||'your friend').slice(0,20)}’s Jam`,sub:"Make sure you're both on the same Wi-Fi, then try again.",items:[['Try again',()=>jamJoin(pd.p)],['Not now',()=>{}]]});return}
+ toast(msg)}
 function jamJoin(p){if(!NATIVE||!SN.jamJoin)return;if(!me){profileSheet(()=>jamJoin(p));return}if(!p||!p.h||!p.port||!p.tok)return;if(JAM){toast('Leave this Jam first');return}
- JAM={role:'guest',st:null,saved:{q:[...q],qi,cur},key:'',song:null,lastReact:0,pending:true};SN.jamJoin(JSON.stringify({h:p.h,port:+p.port,tok:p.tok}));toast('Joining the Jam…')}
-function jamLeave(){if(!JAM)return;SN.jamLeave()}
+ jamPending({role:'guest',p});SN.jamJoin(JSON.stringify({h:p.h,port:+p.port,tok:p.tok}));toast('Joining the Jam…')}
+function jamLeave(){if(!JAM){jamPend=null;return}const j=JAM;SN.jamLeave();setTimeout(()=>{if(JAM===j)jamEnded({why:'left',host:j.role==='host'})},1500)}
 function jamAddSong(i,next){if(!JAM||!songs[i])return;SN.jamAdd(jamSongJson(i),!!next);toast(next?`"${songs[i].title}" plays next in the Jam`:`Added "${songs[i].title}" to the Jam`)}
 function jamVote(){if(!JAM)return;SN.jamVote();toast('You voted to skip')}
 /* a Jam song as the player shows it: your own songs are your real songs; a friend's comes from their phone */
 function jamSongFor(it,st){if(me&&it.by===me.i){const i=songs.findIndex(s=>String(s.nid)===String(it.id));if(i>=0)return songs[i]}
  const sg={title:it.t||'Song',artist:it.a||'',album:it.al||'',path:'jam:'+it.k,dur:it.d||0,art:/^[0-9a-fA-F.:]+$/.test(it.oh||'')?`https://appassets.androidplatform.net/rart/${it.oh}/${+it.op}/${st.tok}/${String(it.id).replace(/\D/g,'')}`:null,jam:it};
  if(st.ly)try{LY[sg.path]=JSON.parse(st.ly)}catch{}return sg}
-function jamGot(e){const st=e.st;if(!st||!st.ok)return;const first=!JAM||JAM.pending||JAM.start;if(!JAM)JAM={role:e.role,saved:{q:[...q],qi,cur},key:'',song:null,lastReact:0};JAM.role=e.role;JAM.pending=false;JAM.start=false;JAM.st=st;
+function jamGot(e){const st=e.st;if(!st||!st.ok)return;const first=!JAM;if(first&&!jamPend&&Date.now()-jamLeftAt<20000){SN.jamLeave();return}if(first){const pd=jamPend;if(pd)clearTimeout(pd.to);jamPend=null;JAM={role:e.role,saved:pd?pd.saved:{q:[...q],qi,cur},key:'',song:null,lastReact:0};jamInv={}}JAM.role=e.role;JAM.st=st;
  const it=(st.items||[]).find(x=>x.k===st.key);if(it&&it.k!==JAM.key){JAM.key=it.k;JAM.song=jamSongFor(it,st);if(cur<0)cur=0;ui(JAM.song);lyr()}
- if(first){if(e.role==='guest'){toast(`You joined ${st.name}’s Jam`);show('pl')}jamCards()}
+ if(first){if(e.role==='guest'){toast(`You joined ${st.name}’s Jam`);show('pl')}else{toast('Your Jam has started');setTimeout(jamSheet,400)}jamCards()}
  jamUI()}
 function jamNst(e){NA.paused=!e.pwr;NA._run=!!e.playing;NA._t=Math.max(0,e.pos||0)/1000;NA._at=performance.now();NA.playbackRate=1;
  const s=cs(),sd=s&&s.dur>0?s.dur/1000:NaN,d=e.dur>0?e.dur/1000:sd;if(d!==NA.duration&&!(isNaN(d)&&isNaN(NA.duration))){NA.duration=d;$('#td').textContent=fmt(d)}if(NA._pp!==NA.paused){NA._pp=NA.paused;playUI()}tu()}
@@ -1180,9 +1187,9 @@ function jamUI(){const st=JAM&&JAM.st;if(!st)return;const ms=st.members||[],it=(
  if(!$('#qp').hidden)jamQ();
  $('#jrt').hidden=false;for(const r of st.react||[])if(r.id>JAM.lastReact){JAM.lastReact=r.id;if(!(me&&r.by===me.i))floatReact(r)}
  const dk=(st.duet?1:0)+':'+ms.map(m=>m.i).join(',');if(dk!==JAM.dk){JAM.dk=dk;duetDeco()}
- const sg=JSON.stringify([ms,st.duet,nearL.length]);if(sg!==JAM.sg){JAM.sg=sg;if(!$('#sheet').hidden&&$('#sheet').dataset.k==='jam')jamSheet();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='spot')spotSheet()}}
+ const sg=JSON.stringify([ms.map(m=>[m.i,m.n,m.c,!!m.host,m.spot||0]),!!st.duet,jamInvL().map(p=>p.i+(p.near?1:0)),jamInv]);if(sg!==JAM.sg){JAM.sg=sg;if(!$('#sheet').hidden&&$('#sheet').dataset.k==='jam')jamSheet();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='spot')spotSheet()}}
 document.addEventListener('click',e=>{if(e.target.closest('#jpill')){e.stopPropagation();jamSheet()}},true);
-function jamEnded(e){const was=JAM;JAM=null;$('#plh').innerHTML='Now playing<span class="sp8"></span>';delete $('#nx').dataset.v;$('#jrt').hidden=true;$('#lyl').classList.remove('duet');
+function jamEnded(e){const was=JAM;if(!was)return;JAM=null;jamLeftAt=Date.now();jamPend=null;jamInv={};$('#plh').innerHTML='Now playing<span class="sp8"></span>';delete $('#nx').dataset.v;$('#jrt').hidden=true;$('#lyl').classList.remove('duet');
  if(SN.setSpeed)SN.setSpeed(+cfg.speed||1);if(SN.setSkipSilence)SN.setSkipSilence(!!cfg.sil);if(SN.jamSpot)SN.jamSpot(0);
  toast(e.why==='ended'?`${was&&was.st?was.st.name:'The host'} ended the Jam`:e.why==='lost'?'Lost the Jam. Are you still on the same Wi-Fi?':e.host?'You ended the Jam':'You left the Jam');
  if(was&&was.saved){q=was.saved.q;qi=was.saved.qi;cur=was.saved.cur;setTimeout(()=>{if(q.length&&cur>=0&&songs[cur]){SN.setQueue(JSON.stringify(q.map(nItem)),qi,0,false);nSync=true;ui(songs[cur]);lyr()}else{SN.setQueue('[]',0,0,false);nNone()}},150)}
@@ -1200,19 +1207,26 @@ $('#lyl').addEventListener('click',e=>{if(!JAM||JAM.role!=='guest')return;const 
 function duetDeco(){const L=$('#lyl'),st=JAM&&JAM.st,on=!!(st&&st.duet&&cl&&cl.s);L.classList.toggle('duet',on);[...L.children].forEach((p,k)=>{if(!on){p.removeAttribute('data-sg');p.classList.remove('mine');return}const ms=st.members||[],sg=ms[k%Math.max(1,ms.length)];if(!sg)return;const mine=me&&sg.i===me.i;p.dataset.sg=mine?'YOU':String(sg.n||'').toUpperCase();p.classList.toggle('mine',!!mine)})}
 {const _rl=renderLy;renderLy=function(){_rl.apply(this,arguments);if(JAM)duetDeco()}}
 /* the Jam sheet: who's here, inviting, Duet, Surround, leaving */
-function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');return}const st=JAM.st,host=JAM.role==='host',ms=st.members||[],inv=host?nearL.filter(p=>!ms.some(m=>m.i===p.i)):[];
+function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');return}const st=JAM.st,host=JAM.role==='host',ms=st.members||[],inv=host?jamInvL():[];
  sheet({title:host?'Your Jam':`${st.name}’s Jam`,sub:`${ms.length} ${ms.length===1?'person':'people'} listening together on this Wi-Fi.`,html:`<div class="jml">${ms.map(m=>`<div class="nrow">${avH(m)}<span class="tx"><b>${esc(m.n)}${me&&m.i===me.i?' (you)':''}</b><i>${m.host?'Host':'Listening'}${m.spot?' · '+SPOTS[m.spot]:''}</i></span></div>`).join('')}</div>
- ${host?`<div class="sub2" style="margin-top:4px">${inv.length?'INVITE PEOPLE NEARBY':'Friends on this Wi-Fi appear here to invite. You can also tap phones together.'}</div>${inv.length?`<div class="sbub">${inv.map(p=>`<button class="cfb" data-ji="${esc(p.i)}" aria-label="Invite ${esc(p.n)}">${avH(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>`:''}`:''}
+ ${host?`<div class="sub2" style="margin-top:4px">${inv.length?'INVITE':'Friends on this Wi-Fi appear here to invite. You can also tap phones together.'}</div>${inv.length?`<div class="jml">${inv.map(p=>{const v=jamInv[p.i];return `<div class="nrow">${avH(p)}<span class="tx"><b>${esc(p.n)}</b><i>${v==='send'?'Sending…':v==='ok'?'Invite sent':v==='bad'?'Didn’t get through':p.near?'On this Wi-Fi':'Last seen nearby'}</i></span><button class="nadd${v==='ok'?' on':''}" data-ji="${esc(p.i)}">${v==='send'?'…':v==='bad'?'Try again':v==='ok'?'Resend':'Invite'}</button></div>`}).join('')}</div>`:''}`:''}
  <div class="cnl">
  <button id="jdu"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></span><span><b>Duet karaoke · ${st.duet?'On':'Off'}</b><i>${host?'Lyric lines take turns between everyone in the Jam':'The host turns this on or off'}</i></span></button>
  <button id="jsp"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="8" rx="2"/><rect x="15" y="3" width="6" height="8" rx="2"/><rect x="3" y="13" width="6" height="8" rx="2"/><rect x="15" y="13" width="6" height="8" rx="2"/></svg></span><span><b>Surround</b><i>Put phones around the room, each playing its part</i></span></button>
  <button id="jtp"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 5h2"/></svg></span><span><b>${host?'Tap phones to invite':'Up next'}</b><i>${host?'Hold the tops of both phones together':'See and add songs'}</i></span></button>
  </div><div class="row2 stick"><button class="bt" id="jcl">Close</button><button class="bt dgb" id="jlv">${host?'End Jam':'Leave Jam'}</button></div>`,
- init:el=>{el.querySelectorAll('[data-ji]').forEach(b=>b.onclick=()=>{const p=nearBy(b.dataset.ji);if(p){SN.jamInvite(p.h,+p.port);toast(`Invited ${p.n}`)}});
+ init:el=>{el.querySelectorAll('[data-ji]').forEach(b=>b.onclick=()=>jamInviteTo(inv.find(p=>p.i===b.dataset.ji)));
   el.querySelector('#jdu').onclick=()=>{if(!host){toast('Only the host can change Duet');return}SN.jamDuet(!st.duet);toast(st.duet?'Duet off':'Duet on: lyric lines take turns')};
   el.querySelector('#jsp').onclick=spotSheet;el.querySelector('#jtp').onclick=()=>{if(host)tapOpen();else{closeSheet();show('pl');$('#qb').click()}};
   el.querySelector('#jcl').onclick=closeSheet;el.querySelector('#jlv').onclick=()=>{closeSheet();jamLeave()}}});
  $('#sheet').dataset.k='jam';if(host&&NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true}
+/* who the host can invite: people nearby now, then saved friends at their last known address */
+function jamInvL(){if(!JAM||!JAM.st)return[];const ms=JAM.st.members||[],out=[],seen=new Set(ms.map(m=>m.i));
+ for(const p of nearL)if(!seen.has(p.i)&&p.h&&p.port){seen.add(p.i);out.push({...p,near:true})}
+ for(const f of friends)if(!seen.has(f.i)&&f.h&&f.port){seen.add(f.i);out.push({...f,near:false})}return out}
+function jamInviteTo(p){if(!p||!JAM||JAM.role!=='host')return;jamInv[p.i]='send';jamInv['@'+p.h+':'+p.port]=p.i;SN.jamInvite(p.h,+p.port);jamSheetRefresh()}
+function jamInvRes(e){const id=jamInv['@'+e.h+':'+e.port];if(!id){if(!e.ok)toast("The invite didn't get through. Try again");return}jamInv[id]=e.ok?'ok':'bad';if(!e.ok){const p=jamInvL().find(x=>x.i===id);toast(`The invite didn't reach ${p?p.n:'them'}. Check Sonata is open on their phone, then try again`)}jamSheetRefresh()}
+function jamSheetRefresh(){if(JAM&&!$('#sheet').hidden&&$('#sheet').dataset.k==='jam'){JAM.sg='';jamSheet()}}
 /* Surround: choose where this phone stands in the room */
 let mySpot=0;
 function spotSheet(){if(!JAM||!JAM.st)return;const ms=JAM.st.members||[],P=[[1,'14px','14px',null,null],[2,null,'14px','14px',null],[3,'14px',null,null,'14px'],[4,null,null,'14px','14px'],[5,'92px','14px',null,null]];
@@ -1227,7 +1241,7 @@ function beep(n){try{const A=window.__ac||(window.__ac=new (window.AudioContext|
 /* Jams nearby show as a card on Home */
 function jamCards(){const L=JAM?[]:nearL.filter(p=>p.j&&/^[0-9a-f]{8,40}$/.test(p.j));$('#jamc').innerHTML=L.map(p=>`<div class="jc"><span class="jav">${avH(p)}</span><span class="tx"><b>${esc(p.jn||p.n)}’s Jam</b><i>Listen together on your phone</i></span><button class="nadd" data-jj="${esc(p.i)}">Join</button></div>`).join('')}
 $('#jamc').onclick=e=>{const b=e.target.closest('[data-jj]');if(!b)return;const p=nearBy(b.dataset.jj);if(p)jamJoin({h:p.h,port:p.port,tok:p.j})};
-function jamInvited(p){if(!p||!/^[0-9a-fA-F.:]+$/.test(p.h||'')||!(+p.port>0)||!/^[0-9a-f]{8,40}$/.test(p.tok||'')||JAM)return;if(!$('#tap').hidden)tapClose();
+function jamInvited(p){if(!p||!/^[0-9a-fA-F.:]+$/.test(p.h||'')||!(+p.port>0)||!/^[0-9a-f]{8,40}$/.test(p.tok||''))return;if(JAM){if(JAM.st&&JAM.st.tok!==p.tok)toast(`${String(p.n||'A friend').slice(0,20)} invited you to their Jam. Leave this one to join`);return}if(jamPend&&jamPend.role==='guest'){clearTimeout(jamPend.to);jamPend=null}if(!$('#tap').hidden)tapClose();
  sheet({title:`${String(p.n||'A friend').slice(0,20)} invited you to a Jam`,sub:'Listen to the same songs together, each on your own phone. You need to be on the same Wi-Fi.',items:[['Join the Jam',()=>jamJoin(p)],['Not now',()=>{}]]})}
 
 /* ================= 1.0.16 ================= */

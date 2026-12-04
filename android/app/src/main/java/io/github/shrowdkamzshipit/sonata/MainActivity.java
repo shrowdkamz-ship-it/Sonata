@@ -1192,27 +1192,39 @@ public class MainActivity extends Activity {
 
         /** Starts hosting a Jam: {"songs":[{id,t,a,al,d,ly}], "idx", "pos", "play"}. */
         @JavascriptInterface public void jamStart(String json) {
-            main.post(() -> {
+            if (near.host().isEmpty()) {
+                emit("{\"t\":\"jamfail\",\"why\":\"wifi\"}");
+                return;
+            }
+            // wait until the music player is running, so the Jam has something to play on
+            onPlayer(p -> {
                 try {
                     JSONObject o = new JSONObject(json);
                     saveCard();
                     Jam.startHost(MainActivity.this, near, MainActivity.this::emit, new JSONObject(SonataHce.card(MainActivity.this)),
                             o.getJSONArray("songs"), o.optInt("idx"), o.optLong("pos"), o.optBoolean("play", true));
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    emit("{\"t\":\"jamfail\",\"why\":\"start\"}");
                 }
             });
         }
 
         /** Joins a friend's Jam: {"h", "port", "tok"}. */
         @JavascriptInterface public void jamJoin(String json) {
-            try {
-                JSONObject o = new JSONObject(json);
-                saveCard();
-                Jam.join(MainActivity.this, near, MainActivity.this::emit, new JSONObject(SonataHce.card(MainActivity.this)),
-                        o.getString("h"), o.getInt("port"), o.getString("tok"));
-            } catch (Exception e) {
-                emit("{\"t\":\"jamfail\"}");
+            if (near.host().isEmpty()) {
+                emit("{\"t\":\"jamfail\",\"why\":\"wifi\"}");
+                return;
             }
+            onPlayer(p -> {
+                try {
+                    JSONObject o = new JSONObject(json);
+                    saveCard();
+                    Jam.join(MainActivity.this, near, MainActivity.this::emit, new JSONObject(SonataHce.card(MainActivity.this)),
+                            o.getString("h"), o.getInt("port"), o.getString("tok"));
+                } catch (Exception e) {
+                    emit("{\"t\":\"jamfail\",\"why\":\"reach\"}");
+                }
+            });
         }
 
         /** Leaves the Jam (guest) or ends it for everyone (host). */
@@ -1232,7 +1244,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void jamVote() { Jam j = Jam.cur; if (j != null) j.vote(cardId()); }
         @JavascriptInterface public void jamReact(String e, int line) { Jam j = Jam.cur; if (j != null) j.react(cardId(), e, line); }
         @JavascriptInterface public void jamDuet(boolean on) { Jam j = Jam.cur; if (j != null) j.setDuet(on); }
-        @JavascriptInterface public void jamInvite(String host, int port) { Jam j = Jam.cur; if (j != null && j.host) j.invite(host, port); }
+        @JavascriptInterface public void jamInvite(String host, int port) {
+            Jam j = Jam.cur;
+            if (j != null && j.host) j.invite(host, port);
+            else emit("{\"t\":\"jaminv\",\"ok\":false,\"h\":" + JSONObject.quote(host) + ",\"port\":" + port + "}");
+        }
 
         /** Surround: which part of the room this phone plays (0 = whole song). */
         @JavascriptInterface public void jamSpot(int spot) {

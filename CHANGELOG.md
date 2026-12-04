@@ -2,6 +2,14 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.18
+**Fixed**
+- **The Jam screen kept flickering.** It redrew itself every half second. Now it only changes when something actually changes.
+- **After a failed join, invites stopped arriving.** If joining failed (for example on a different Wi-Fi), Sonata still thought you were in a Jam, so new invites were ignored and tapping a song said "added to the Jam". Now a failed join is cleared straight away and you get a **Try again** button.
+- **After leaving a Jam, songs still went to the Jam.** Leaving now always gives your phone back, even if the connection drops while leaving.
+- **Starting a Jam sometimes did nothing.** It now waits for the music player to be ready, works when your phone is the hotspot, and tells you why if it can't start (for example no Wi-Fi).
+- **Invites with no feedback.** Each invite now shows *Sending… → Invite sent* or *Didn't get through*, with **Resend / Try again**. You can also invite saved friends who aren't showing as nearby yet.
+
 ## 1.0.17
 **Added**
 - **Jam: listen together.** Open Connect → Start a Jam. Friends on the same Wi-Fi see "Kenzo's Jam · Join" on their Home screen, or you can invite them from the Jam screen or by tapping phones. Everyone hears the same song at the same moment, each on their own phone.

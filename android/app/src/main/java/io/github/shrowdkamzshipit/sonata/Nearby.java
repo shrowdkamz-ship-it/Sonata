@@ -307,11 +307,21 @@ class Nearby {
         try {
             WifiManager w = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
             int ip = w.getConnectionInfo().getIpAddress();
-            if (ip == 0) return "";
-            return (ip & 255) + "." + ((ip >> 8) & 255) + "." + ((ip >> 16) & 255) + "." + ((ip >> 24) & 255);
-        } catch (Exception e) {
-            return "";
+            if (ip != 0) return (ip & 255) + "." + ((ip >> 8) & 255) + "." + ((ip >> 16) & 255) + "." + ((ip >> 24) & 255);
+        } catch (Exception ignored) {
         }
+        // no Wi-Fi connection: this phone may be sharing its own hotspot
+        try {
+            for (java.net.NetworkInterface ni : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) {
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                String n = ni.getName();
+                if (!(n.startsWith("wlan") || n.startsWith("ap") || n.startsWith("swlan"))) continue;
+                for (java.net.InetAddress a : java.util.Collections.list(ni.getInetAddresses()))
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
     }
 
     // ---------- being visible ----------
