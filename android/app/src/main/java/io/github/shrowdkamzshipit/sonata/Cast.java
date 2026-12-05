@@ -59,7 +59,7 @@ final class Cast {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<String, JSONObject> extras = new HashMap<>();
     private final MediaRouter router;
-    private final MediaRouteSelector selector;
+    private final MediaRouteSelector selector, anyCast;
     private CastContext cc;
     private CastSession session;
     private RemoteMediaClient rmc;
@@ -85,6 +85,12 @@ final class Cast {
         cc = CastContext.getSharedInstance(this.ctx);
         router = MediaRouter.getInstance(this.ctx);
         selector = new MediaRouteSelector.Builder().addControlCategory(CastMediaControlIntent.categoryForCast(APP_ID)).build();
+        // Any Cast TV at all (Google's basic player works on every one): shows TVs that aren't ready for Sonata yet,
+        // so the app can tell "can't see the TV" apart from "the TV isn't registered/approved yet".
+        anyCast = new MediaRouteSelector.Builder()
+                .addControlCategory(CastMediaControlIntent.categoryForCast(APP_ID))
+                .addControlCategory(CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID))
+                .build();
         cc.getSessionManager().addSessionManagerListener(sessions, CastSession.class);
         CastSession s = cc.getSessionManager().getCurrentCastSession();
         if (s != null && s.isConnected()) main.post(() -> attach(s));
@@ -102,7 +108,7 @@ final class Cast {
     void scan(boolean hard) {
         main.post(() -> {
             router.removeCallback(routes);
-            router.addCallback(selector, routes, hard
+            router.addCallback(hard ? anyCast : selector, routes, hard
                     ? MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN | MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY
                     : MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY);
             scanning = true;
@@ -121,8 +127,9 @@ final class Cast {
         try {
             JSONArray a = new JSONArray();
             for (MediaRouter.RouteInfo r : router.getRoutes()) {
-                if (r.isDefaultOrBluetooth() || !r.isEnabled() || !r.matchesSelector(selector)) continue;
-                a.put(new JSONObject().put("id", r.getId()).put("n", r.getName()).put("d", r.getDescription() == null ? "" : r.getDescription()).put("on", r.isSelected()));
+                if (r.isDefaultOrBluetooth() || !r.isEnabled() || !r.matchesSelector(anyCast)) continue;
+                a.put(new JSONObject().put("id", r.getId()).put("n", r.getName()).put("d", r.getDescription() == null ? "" : r.getDescription())
+                        .put("on", r.isSelected()).put("ready", r.matchesSelector(selector)));
             }
             emit.accept(new JSONObject().put("t", "castdevs").put("list", a).toString());
         } catch (Exception ignored) {

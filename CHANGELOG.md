@@ -2,6 +2,12 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.20
+**Play on TV: easier to find your TV**
+- The TV list now also shows Cast TVs that aren't ready for Sonata yet (greyed out, "Found, but not ready for Sonata yet"). Tap one to see what to do.
+- If no TV is found at all, Sonata tells you why that usually happens (different Wi-Fi, VPN, or a router setting) and how to check.
+- New **Search again** button.
+
 ## 1.0.19
 **Added**
 - **Play on TV.** Tap the TV button at the top of the player (or Connect → Play on TV) and pick your Chromecast or Google TV. The TV shows the cover, the song's colours and word-by-word lyrics, plus what's up next.
