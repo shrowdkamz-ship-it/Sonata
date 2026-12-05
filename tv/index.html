@@ -92,8 +92,16 @@ const NS='urn:x-cast:io.github.shrowdkamzshipit.sonata';
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),st=$('#stage');st.style.transform=`translate(${(innerWidth-1920*k)/2}px,${(innerHeight-1080*k)/2}px) scale(${k})`}
-addEventListener('resize',fit);fit();
+/* Some TVs report the wrong screen size when the page first opens and correct it later without telling the page,
+   so measure several ways, use the smallest, and keep checking. */
+let fitK=0,fitW=0,fitH=0;
+function fit(){const de=document.documentElement,vv=window.visualViewport,
+  W=Math.min(...[innerWidth,de.clientWidth,vv&&vv.width].filter(x=>x>100)),H=Math.min(...[innerHeight,de.clientHeight,vv&&vv.height].filter(x=>x>100));
+ if(!isFinite(W)||!isFinite(H))return;const k=Math.min(W/1920,H/1080);if(k===fitK&&W===fitW&&H===fitH)return;fitK=k;fitW=W;fitH=H;
+ const st=$('#stage');st.style.transform=`translate(${(W-1920*k)/2}px,${(H-1080*k)/2}px) scale(${k})`;tellSize()}
+function tellSize(){try{if(window.__tell)__tell({t:'tvinfo',w:fitW,h:fitH,iw:innerWidth,ih:innerHeight,dpr:devicePixelRatio,k:+fitK.toFixed(3)})}catch(e){}}
+addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);addEventListener('load',fit);fit();
+{let n=0;const early=setInterval(()=>{fit();if(++n>20)clearInterval(early)},250);setInterval(fit,3000)}
 
 /* ---------- what is showing ---------- */
 let song=null,ly=null,clock=()=>({t:0,d:0,playing:false});
@@ -136,6 +144,9 @@ if(!DEMO){
  pm.setMessageInterceptor(cast.framework.messages.MessageType.LOAD,req=>{const s=fromMedia(req.media);if(s)showSong(s);return req});
  pm.addEventListener(E.PLAYER_LOAD_COMPLETE,()=>{if(!song){const s=fromMedia(pm.getMediaInformation());if(s)showSong(s)}});
  pm.addEventListener(E.MEDIA_FINISHED,()=>{});
+ // tell the phone this TV's screen size (helps fix layout problems on unusual TVs)
+ window.__tell=o=>{try{ctx.sendCustomMessage(NS,undefined,o)}catch(e){}};
+ try{ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,()=>setTimeout(tellSize,800))}catch(e){}
  // the phone sends lyrics found later, timing nudges and the next song here
  ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};renderLy()}
