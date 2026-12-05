@@ -1072,6 +1072,7 @@ window.__nat=e=>{try{
  else if(e.t==='jamfail'){jamFail(e)}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
  else if(e.t==='cast'){castGot(e)}
+ else if(e.t==='castinfo'){castInfo=e}
  else if(e.t==='jaminv'){jamInvRes(e)}
  else if(e.t==='jaminvite'){jamInvited(e.p)}
  else if(e.t==='wperm'){toast(e.ok?'Thanks. Tap Export again to save your playlists':"Sonata can't save files without that permission")}
@@ -1168,7 +1169,9 @@ function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(
  sheet({title:`${String(p.n||'Someone').slice(0,20)} added you`,sub:'They\u2019re on the same Wi-Fi. Add them back to save them as your friend too.',items:[['Add back',()=>{addFriend(p)}],['Not now',()=>{}]]})}
 
 /* ================= Play on TV (Google Cast) ================= */
-var CAST=null,castL=[],castWant='',castLooked=false,castSince=0,castNoneT=0;
+var CAST=null,castL=[],castWant='',castLooked=false,castSince=0,castNoneT=0,castCT=0,castInfo=null;
+/* what the phone side really says: fixes a TV list stuck on "Connecting…" */
+function castCheck(){if(!castOk())return;try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on')castGot({st:'on',n:st.n,vol:st.vol});else if(CAST&&CAST.st==='connecting')castGot({st:'fail',n:CAST.n})}catch{}}
 const TVI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
 const castOk=()=>NATIVE&&SN.castAvailable&&SN.castAvailable();
 function castBtn(){const b=$('#ctb');if(!b)return;b.hidden=true;b.classList.toggle('on',!!CAST);b.setAttribute('aria-label',CAST?'Playing on '+(CAST.n||'TV'):'Play on TV')}
@@ -1176,8 +1179,9 @@ $('#ctb').onclick=()=>castSheet();document.addEventListener('click',e=>{if(e.tar
 function castDevs(L){castL=L;castBtn();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)}
 /* the TV list, or (while casting) the TV's volume and Stop */
 function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android app');return}if(JAM){toast('Leave the Jam first to play on a TV');return}
+ if(!refresh){try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on'&&(!CAST||CAST.st!=='on')){CAST={st:'on',n:st.n,vol:st.vol};castBtn();castHead()}}catch{}}
  if(!refresh){SN.castScan(true);castLooked=true;castSince=Date.now();clearTimeout(castNoneT);castNoneT=setTimeout(()=>{if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)},9000)}
- if(CAST&&CAST.st==='on'){sheet({title:'Playing on TV',html:`<div class="tvs"><span class="ti">${TVI}</span><span class="tx"><b>${esc(CAST.n||'Your TV')}</b></span></div><p class="mu" style="font-size:13px;margin:4px 4px 0">Your phone is the remote. The volume buttons change the TV's volume.</p>
+ if(CAST&&CAST.st==='on'){sheet({title:'Playing on TV',html:`<div class="tvs"><span class="ti">${TVI}</span><span class="tx"><b>${esc(CAST.n||'Your TV')}</b></span></div><p class="mu" style="font-size:13px;margin:4px 4px 0">Your phone is the remote. The volume buttons change the TV's volume.</p>${castInfo?`<p class="mu" style="font-size:11px;margin:6px 4px 0;opacity:.6">TV screen ${castInfo.w}×${castInfo.h} (reported ${castInfo.iw}×${castInfo.ih}, ×${castInfo.dpr}) · shown at ${Math.round(castInfo.k*100)}%</p>`:''}
   <div class="tvv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><input type="range" id="tvvol" min="0" max="1" step="0.02" value="${+CAST.vol||0.5}" aria-label="TV volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
   <div class="row2 stick"><button class="bt" id="tvc">Close</button><button class="bt dgb" id="tvx">Stop playing on TV</button></div>`,
   init:el=>{let vt=0;el.querySelector('#tvvol').oninput=e=>{const v=+e.target.value;CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)};el.querySelector('#tvc').onclick=closeSheet;el.querySelector('#tvx').onclick=()=>{SN.castStop();closeSheet()}}});
@@ -1193,8 +1197,8 @@ function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android
    el.querySelector('#tvre').onclick=()=>castSheet();el.querySelector('#tvcl').onclick=closeSheet}});
  $('#sheet').dataset.k='tv'}
 function castGot(e){const was=CAST;
- if(e.st==='connecting'){CAST={...(CAST||{}),st:'connecting',n:e.n||castWant};if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true);castBtn();return}
- if(e.st==='on'){const first=!was||was.st!=='on';CAST={st:'on',n:e.n||(was&&was.n)||'TV',vol:e.vol};castBtn();castHead();
+ if(e.st==='connecting'){if(CAST&&CAST.st==='on')return;CAST={...(CAST||{}),st:'connecting',n:e.n||castWant};clearTimeout(castCT);castCT=setTimeout(castCheck,25000);if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true);castBtn();return}
+ if(e.st==='on'){clearTimeout(castCT);const first=!was||was.st!=='on';CAST={st:'on',n:e.n||(was&&was.n)||'TV',vol:e.vol};castBtn();castHead();
   if(first){SN.setSkipSilence(false);toast('Playing on '+CAST.n);castSent={};castExtras();if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet()}
   else if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tvon'){const v=$('#tvvol');if(v&&document.activeElement!==v)v.value=+e.vol||0}
   return}

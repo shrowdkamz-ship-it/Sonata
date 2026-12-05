@@ -140,6 +140,10 @@ final class Cast {
         main.post(() -> {
             for (MediaRouter.RouteInfo r : router.getRoutes()) {
                 if (r.getId().equals(id)) {
+                    if (active && r.isSelected()) {
+                        state("on", r.getName());
+                        return;
+                    }
                     state("connecting", r.getName());
                     router.selectRoute(r);
                     return;
@@ -204,7 +208,7 @@ final class Cast {
     // ---------- the cast session ----------
 
     private final SessionManagerListener<CastSession> sessions = new SessionManagerListener<CastSession>() {
-        @Override public void onSessionStarting(CastSession s) { state("connecting", name(s)); }
+        @Override public void onSessionStarting(CastSession s) { if (!active) state("connecting", name(s)); }
         @Override public void onSessionStarted(CastSession s, String id) { attach(s); }
         @Override public void onSessionResumed(CastSession s, boolean b) { attach(s); }
         @Override public void onSessionStartFailed(CastSession s, int e) { detach(); state("fail", name(s)); }
@@ -230,6 +234,20 @@ final class Cast {
         token = t.toString();
         near.port(); // make sure the phone's Wi-Fi server is running
         rmc.registerCallback(remote);
+        try {
+            // the TV page tells us its screen size; the app shows it in the TV controls
+            s.setMessageReceivedCallbacks(NS, (dev, ns, msg) -> {
+                try {
+                    JSONObject o = new JSONObject(msg);
+                    if ("tvinfo".equals(o.optString("t"))) {
+                        o.put("t", "castinfo");
+                        emit.accept(o.toString());
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        } catch (Exception ignored) {
+        }
         active = true;
         loadedId = null;
         state("on", name(s));

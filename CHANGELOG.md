@@ -8,6 +8,9 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 - **Jam: phones stay in step better.** A phone that fell behind used to jump ahead, stop to load, and fall behind again. Now it learns how long a jump takes and aims ahead, then catches up smoothly instead of jumping again.
 - **Jam: your own Speed and Skip silence settings no longer slip back in** during a Jam (they put that phone out of step), or while playing on a TV.
 
+- **Play on TV: no more endless "Connecting…".** The TV list now checks whether the TV is really connected, and gives up with a message after 25 seconds if it isn't.
+- **Play on TV: the TV picture fits the screen** on TVs that report their screen size late (this part is fixed on the TV side already). The TV controls on your phone also show the TV's screen size, which helps if something still looks off.
+
 **Changed**
 - The TV button is gone from the top of the player, so it's less crowded. Play on TV is in Connect. While you're playing on a TV, tap the TV's name at the top for volume or to stop.
 
