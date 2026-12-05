@@ -1,0 +1,19 @@
+# What's new in Sonata for PC
+
+Sonata for PC has its own versions, separate from the phone app. Downloads are on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases) (look for **Sonata for PC**).
+
+Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
+
+## 1.0
+**First version as its own Windows app**
+- Sonata is now a real Windows program: install it, open it from the Start menu or desktop, and it runs in its own window (no browser needed).
+- Choose your music folder once; Sonata reads every song inside, with covers.
+- Full desktop layout: sidebar with your playlists, player bar along the bottom, song table with album, date added, plays and length.
+- Now Playing with word-by-word lyrics beside the cover, Up next, sync and change lyrics.
+- Listening statistics on Home: time listened, songs played, streaks, top songs and artists.
+- Floating mini player that stays on top of other windows.
+- 3D and 8D sound, crossfade, sleep timer.
+- Keyboard: Space plays or pauses, Shift + arrow keys skip songs. Media keys and the Windows volume pop-up work too.
+- Recently added now works on the computer, using each file's date.
+- Sonata for PC tells you when a new PC version is out. Phone updates no longer affect it.
+- Remembers its window size and position.

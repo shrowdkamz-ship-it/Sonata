@@ -1,0 +1,56 @@
+name: Build Windows app
+
+# Builds the Sonata for PC installer (.exe) and publishes it as its own release ("pc-v…").
+# Runs only when the PC app changes, never for phone changes. PC releases are never marked
+# "latest", because the phone app looks at the latest release to find its own updates.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pc/**'
+      - '.github/workflows/pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pc/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Set the version
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+
+      - name: Build the installer
+        run: npm run dist
+
+      # Release notes: the newest section of pc/CHANGELOG.md
+      - name: Release notes
+        run: |
+          awk '/^## /{n++} n==1' CHANGELOG.md > ../pc-notes.md
+          echo "" >> ../pc-notes.md
+          echo "Windows may warn \"Windows protected your PC\" the first time. Click **More info → Run anyway**." >> ../pc-notes.md
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-v1.0.${{ github.run_number }}
+          name: Sonata for PC 1.0.${{ github.run_number }}
+          make_latest: false
+          files: pc/dist/Sonata-PC-Setup-1.0.${{ github.run_number }}.exe
+          body_path: pc-notes.md

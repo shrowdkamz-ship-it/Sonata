@@ -2,3 +2,5 @@
 *.keystore
 *.jks.b64
 .DS_Store
+pc/node_modules/
+pc/dist/
