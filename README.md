@@ -11,7 +11,7 @@
 
 <table align="center"><tr>
 <td align="center" width="260"><b>📱 On Android</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases/latest"><b>Download the app (APK)</b></a></td>
-<td align="center" width="260"><b>💻 On a computer</b><br><br><a href="https://shrowdkamz-ship-it.github.io/Sonata/"><b>Open Sonata in Chrome or Edge</b></a><br><sub>then Settings → Install Sonata on this computer</sub></td>
+<td align="center" width="260"><b>💻 On a computer</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe"><b>Download for Windows</b></a><br><sub>Sonata for PC · install and open from the Start menu</sub></td>
 </tr></table>
 
 <p align="center">
@@ -23,7 +23,9 @@
 
 ## On a computer
 
-Open https://shrowdkamz-ship-it.github.io/Sonata/ in Chrome or Edge, choose your music folder, then go to Settings → Install Sonata on this computer. It gets its own window and taskbar icon and works offline.
+[Download Sonata for PC](https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe) (Windows), run the installer, then choose your music folder. Sonata opens in its own window from the Start menu or desktop and works offline. It has its own updates, separate from the phone app, and tells you when a new PC version is out.
+
+The first time, Windows may say "Windows protected your PC" because the app isn't signed yet. Click **More info → Run anyway**.
 
 ## Features
 
@@ -59,7 +61,7 @@ Open https://shrowdkamz-ship-it.github.io/Sonata/ in Chrome or Edge, choose your
 
 **Web app**
 
-For a laptop or desktop, open [shrowdkamz-ship-it.github.io/Sonata](https://shrowdkamz-ship-it.github.io/Sonata/) in Chrome or Edge and choose your music folder. Other browsers can still play songs you pick one by one.
+For a laptop or desktop, [download Sonata for PC](https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe) (Windows).
 
 ## Privacy
 

@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.2
+- Sonata for PC now has a download link that always gives the newest version.
+
 ## 1.0
 **First version as its own Windows app**
 - Sonata is now a real Windows program: install it, open it from the Start menu or desktop, and it runs in its own window (no browser needed).

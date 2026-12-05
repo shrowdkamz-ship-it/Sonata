@@ -54,3 +54,18 @@ jobs:
           make_latest: false
           files: pc/dist/Sonata-PC-Setup-1.0.${{ github.run_number }}.exe
           body_path: pc-notes.md
+
+      # A download link that never changes, always holding the newest PC installer:
+      # https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe
+      - name: Copy for the permanent link
+        run: cp "dist/Sonata-PC-Setup-1.0.${{ github.run_number }}.exe" dist/Sonata-PC-Setup.exe
+
+      - name: Update the permanent link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-latest
+          name: Sonata for PC (newest)
+          make_latest: false
+          overwrite_files: true
+          files: pc/dist/Sonata-PC-Setup.exe
+          body: "Always the newest Sonata for PC installer (now 1.0.${{ github.run_number }}). Past versions are the 'Sonata for PC 1.0.x' releases."
