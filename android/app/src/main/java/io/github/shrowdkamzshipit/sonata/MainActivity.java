@@ -1321,6 +1321,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setFullscreen(boolean on) { main.post(() -> fullscreen(on)); }
 
         @JavascriptInterface public void setSpeed(float speed) {
+            // during a Jam the Jam sets the speed (to keep phones in step); on a TV it stays normal
+            if (Jam.cur != null || (Cast.cur != null && Cast.cur.casting())) return;
             onPlayer(p -> p.setPlaybackSpeed(Math.max(0.25f, Math.min(4f, speed))));
         }
 
@@ -1335,7 +1337,11 @@ public class MainActivity extends Activity {
         /** Asks Android once to delete several songs (one confirmation for all of them). */
         @JavascriptInterface public void delMany(String idsJson) { main.post(() -> deleteSongs(idsJson)); }
 
-        @JavascriptInterface public void setSkipSilence(boolean on) { onPlayer(p -> p.setSkipSilenceEnabled(on)); }
+        @JavascriptInterface public void setSkipSilence(boolean on) {
+            // during a Jam (or while playing on a TV) skipping silence would put this phone out of step
+            boolean off = Jam.cur != null || (Cast.cur != null && Cast.cur.casting());
+            onPlayer(p -> p.setSkipSilenceEnabled(on && !off));
+        }
 
         @JavascriptInterface public void sleep(long ms, boolean endOfSong) {
             onPlayer(p -> {

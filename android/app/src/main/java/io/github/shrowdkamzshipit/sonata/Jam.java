@@ -79,6 +79,8 @@ final class Jam {
     private volatile boolean running = true;
     private int fails = 0;
     private float speedNow = 1f;
+    private long lastSeek = 0, seekLead = 300;
+    private boolean afterSeek = false;
 
     private Jam(Context ctx, Nearby near, Consumer<String> emit, JSONObject me, boolean host, String token) {
         this.ctx = ctx.getApplicationContext();
@@ -589,9 +591,20 @@ final class Jam {
                     if (!p.getPlayWhenReady()) p.play();
                     if (p.getPlaybackState() == Player.STATE_READY && p.isPlaying()) {
                         long drift = p.getCurrentPosition() - target(st);
-                        if (Math.abs(drift) > 400) {
-                            p.seekTo(target(st) + 120);
+                        long now = SystemClock.elapsedRealtime();
+                        if (afterSeek) {
+                            // the first look after a jump: if we still landed behind (or ahead), aim further (or less) next time
+                            afterSeek = false;
+                            seekLead = Math.max(100, Math.min(4000, seekLead - drift));
+                        }
+                        if (Math.abs(drift) > 400 && now - lastSeek > 2500) {
+                            p.seekTo(target(st) + seekLead);
                             setSpeed(p, 1f);
+                            lastSeek = now;
+                            afterSeek = true;
+                        } else if (Math.abs(drift) > 400) {
+                            // just jumped: catch up smoothly instead of jumping again
+                            setSpeed(p, drift > 0 ? 0.96f : 1.04f);
                         } else if (Math.abs(drift) > 15) {
                             // close: play up to 4% faster or slower until it lines up (too little to hear)
                             setSpeed(p, 1f - Math.max(-0.04f, Math.min(0.04f, drift / 1200f)));

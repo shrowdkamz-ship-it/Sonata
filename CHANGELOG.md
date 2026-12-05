@@ -2,6 +2,15 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.21
+**Fixed**
+- **Jam: the host can control the music again.** If you started a Jam from Connect with nothing playing, Play/Pause and Next stopped working once someone joined. They work now.
+- **Jam: phones stay in step better.** A phone that fell behind used to jump ahead, stop to load, and fall behind again. Now it learns how long a jump takes and aims ahead, then catches up smoothly instead of jumping again.
+- **Jam: your own Speed and Skip silence settings no longer slip back in** during a Jam (they put that phone out of step), or while playing on a TV.
+
+**Changed**
+- The TV button is gone from the top of the player, so it's less crowded. Play on TV is in Connect. While you're playing on a TV, tap the TV's name at the top for volume or to stop.
+
 ## 1.0.20
 **Play on TV: easier to find your TV**
 - The TV list now also shows Cast TVs that aren't ready for Sonata yet (greyed out, "Found, but not ready for Sonata yet"). Tap one to see what to do.

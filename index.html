@@ -406,7 +406,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 
 /* ---------- Play on TV ---------- */
 #ctb.on{color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 22%,transparent)!important}#ctb.on svg{stroke:var(--ac)}
-.plcast{display:inline-flex;align-items:center;gap:6px;max-width:150px;color:var(--ac)}.plcast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plcast{cursor:pointer;padding:6px 10px;border-radius:16px;background:color-mix(in srgb,var(--ac) 16%,transparent);display:inline-flex;align-items:center;gap:6px;max-width:150px;color:var(--ac)}.plcast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvl{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
 .tvl button{display:flex;align-items:center;gap:14px;min-height:62px;padding:0 14px;border-radius:18px;background:var(--gb2);text-align:left;color:var(--tx)}
 .tvl button .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--gb);color:var(--ac);flex:none}
@@ -694,8 +694,8 @@ async function play(i,ql,o={}){const s=songs[i];if(!s)return;if(ql)q=ql;let pos=
  if(el._u)URL.revokeObjectURL(el._u);el._bad=false;el.src=el._u=URL.createObjectURL(f);el.defaultPlaybackRate=el.playbackRate=cfg.speed;const old=au;au=el;cur=i;ui(s);$('#td').textContent='0:00';if(fade){el.volume=0;startFade(old,el)}else el.volume=V();
  try{await el.play()}catch(e){if(e.name==='NotSupportedError')broken(el,s)}playUI()}
 function nextPos(d,auto){if(!q.length)return -1;if(shuf&&q.length>1){let n;do n=Math.floor(Math.random()*q.length);while(n===qi);return n}let n=qi+d;if(n>=q.length){if(!rep&&auto)return -1;n=0}if(n<0)n=q.length-1;return n}
-function nxt(d,auto){if(!q.length)return;if(NATIVE){if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
-const tog=()=>au.src&&(au.paused?au.play():au.pause());
+function nxt(d,auto){if(!q.length&&!(JAM&&NATIVE))return;if(NATIVE){if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
+const tog=()=>(au.src||(JAM&&JAM.st))&&(au.paused?au.play():au.pause());
 $('#pb').onclick=$('#mb').onclick=tog;$('#pv').onclick=()=>{if(JAM&&JAM.role==='guest'){toast('Only the host can go back a song');return}prev()};$('#nx').onclick=()=>{if(JAM&&JAM.role==='guest'){jamVote();return}nxt(1)};
 /* Shuffle stays on (even after you leave the player) until you turn it off or tap a Play button. */
 function shufUI(){$('#sh').classList.toggle('on',shuf);$('#sh').setAttribute('aria-pressed',String(shuf));if(typeof fsUI==='function')fsUI();if(typeof dkUI==='function')setTimeout(dkUI,0)}
@@ -1171,8 +1171,8 @@ function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(
 var CAST=null,castL=[],castWant='',castLooked=false,castSince=0,castNoneT=0;
 const TVI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
 const castOk=()=>NATIVE&&SN.castAvailable&&SN.castAvailable();
-function castBtn(){const b=$('#ctb');if(!b)return;b.hidden=!castOk()||(!CAST&&!castL.some(d=>d.ready!==false)&&!castLooked);b.classList.toggle('on',!!CAST);b.setAttribute('aria-label',CAST?'Playing on '+(CAST.n||'TV'):'Play on TV')}
-$('#ctb').onclick=()=>castSheet();
+function castBtn(){const b=$('#ctb');if(!b)return;b.hidden=true;b.classList.toggle('on',!!CAST);b.setAttribute('aria-label',CAST?'Playing on '+(CAST.n||'TV'):'Play on TV')}
+$('#ctb').onclick=()=>castSheet();document.addEventListener('click',e=>{if(e.target.closest('#plcast')){e.stopPropagation();castSheet()}},true);
 function castDevs(L){castL=L;castBtn();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)}
 /* the TV list, or (while casting) the TV's volume and Stop */
 function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android app');return}if(JAM){toast('Leave the Jam first to play on a TV');return}
@@ -1205,7 +1205,7 @@ function castGot(e){const was=CAST;
  CAST=null;castBtn();castHead();if(NATIVE){SN.setSpeed(+cfg.speed||1);SN.setSkipSilence(!!cfg.sil)}
  if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet();
  toast(e.st==='fail'?`Couldn't connect to ${e.n||castWant||'the TV'}. Check it's on and on the same Wi-Fi`:was&&was.st==='on'?'Stopped playing on '+(was.n||'the TV'):'')}
-function castHead(){if(JAM)return;$('#plh').innerHTML=CAST&&CAST.st==='on'?`<span class="plcast" title="Playing on ${esc(CAST.n)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>${esc(CAST.n)}</span></span>`:'Now playing<span class="sp8"></span>'}
+function castHead(){if(JAM)return;$('#plh').innerHTML=CAST&&CAST.st==='on'?`<span class="plcast" id="plcast" role="button" tabindex="0" title="Playing on ${esc(CAST.n)}. Tap for TV volume or to stop"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>${esc(CAST.n)}</span></span>`:'Now playing<span class="sp8"></span>'}
 /* the TV page shows each song's colours and lyrics: send them for the song playing and the next few */
 let castSent={},castT=0;
 function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=LY[s.path]||null,key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
