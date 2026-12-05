@@ -832,7 +832,6 @@ public class MainActivity extends Activity {
 
     // ---------- lifecycle ----------
 
-    @Override
     /** Whether Sonata is on screen (otherwise requests also show a notification). */
     static volatile boolean resumed = false;
 
