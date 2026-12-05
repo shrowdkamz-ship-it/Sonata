@@ -1,0 +1,463 @@
+package io.github.shrowdkamzshipit.sonata;
+
+import android.content.ContentUris;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.util.Base64;
+
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.mediarouter.media.MediaRouteSelector;
+import androidx.mediarouter.media.MediaRouter;
+
+import com.google.android.gms.cast.CastMediaControlIntent;
+import com.google.android.gms.cast.MediaInfo;
+import com.google.android.gms.cast.MediaLoadRequestData;
+import com.google.android.gms.cast.MediaMetadata;
+import com.google.android.gms.cast.MediaSeekOptions;
+import com.google.android.gms.cast.MediaStatus;
+import com.google.android.gms.cast.framework.CastContext;
+import com.google.android.gms.cast.framework.CastSession;
+import com.google.android.gms.cast.framework.SessionManager;
+import com.google.android.gms.cast.framework.SessionManagerListener;
+import com.google.android.gms.cast.framework.media.RemoteMediaClient;
+import com.google.android.gms.common.images.WebImage;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.security.SecureRandom;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * Play on TV (Google Cast).
+ * The phone stays in charge: its own player keeps the queue, shuffle and lock screen controls and plays
+ * silently as the clock, while the TV plays the sound. Songs reach the TV from the phone's small Wi-Fi
+ * server (/cast/file/<token>/<id>); the TV page (tv/index.html) shows the cover, colours and lyrics.
+ */
+final class Cast {
+    static final String APP_ID = "A7025AD3";
+    static final String NS = "urn:x-cast:io.github.shrowdkamzshipit.sonata";
+
+    /** Secret part of the song links while casting; null when not casting (the links then stop working). */
+    static volatile String token = null;
+    static Cast cur;
+
+    private final Context ctx;
+    private final Consumer<String> emit;
+    private final Nearby near;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Map<String, JSONObject> extras = new HashMap<>();
+    private final MediaRouter router;
+    private final MediaRouteSelector selector;
+    private CastContext cc;
+    private CastSession session;
+    private RemoteMediaClient rmc;
+    private ExoPlayer local;
+    private String loadedId = null;
+    private long quietUntil = 0; // ignore TV updates right after we told the TV what to do
+    private boolean scanning = false, active = false;
+    String phoneName = "";
+
+    static Cast init(Context ctx, Consumer<String> emit, Nearby near) {
+        try {
+            cur = new Cast(ctx, emit, near);
+        } catch (Throwable e) {
+            cur = null; // no Google Play services: casting just isn't offered
+        }
+        return cur;
+    }
+
+    private Cast(Context ctx, Consumer<String> emit, Nearby near) {
+        this.ctx = ctx.getApplicationContext();
+        this.emit = emit;
+        this.near = near;
+        cc = CastContext.getSharedInstance(this.ctx);
+        router = MediaRouter.getInstance(this.ctx);
+        selector = new MediaRouteSelector.Builder().addControlCategory(CastMediaControlIntent.categoryForCast(APP_ID)).build();
+        cc.getSessionManager().addSessionManagerListener(sessions, CastSession.class);
+        CastSession s = cc.getSessionManager().getCurrentCastSession();
+        if (s != null && s.isConnected()) main.post(() -> attach(s));
+    }
+
+    // ---------- finding TVs ----------
+
+    private final MediaRouter.Callback routes = new MediaRouter.Callback() {
+        @Override public void onRouteAdded(MediaRouter r, MediaRouter.RouteInfo i) { sendDevices(); }
+        @Override public void onRouteRemoved(MediaRouter r, MediaRouter.RouteInfo i) { sendDevices(); }
+        @Override public void onRouteChanged(MediaRouter r, MediaRouter.RouteInfo i) { sendDevices(); }
+    };
+
+    /** Look for TVs: lightly while the app is open, harder while the TV list is showing. */
+    void scan(boolean hard) {
+        main.post(() -> {
+            router.removeCallback(routes);
+            router.addCallback(selector, routes, hard
+                    ? MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN | MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY
+                    : MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY);
+            scanning = true;
+            sendDevices();
+        });
+    }
+
+    void stopScan() {
+        main.post(() -> {
+            router.removeCallback(routes);
+            scanning = false;
+        });
+    }
+
+    private void sendDevices() {
+        try {
+            JSONArray a = new JSONArray();
+            for (MediaRouter.RouteInfo r : router.getRoutes()) {
+                if (r.isDefaultOrBluetooth() || !r.isEnabled() || !r.matchesSelector(selector)) continue;
+                a.put(new JSONObject().put("id", r.getId()).put("n", r.getName()).put("d", r.getDescription() == null ? "" : r.getDescription()).put("on", r.isSelected()));
+            }
+            emit.accept(new JSONObject().put("t", "castdevs").put("list", a).toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    void select(String id) {
+        main.post(() -> {
+            for (MediaRouter.RouteInfo r : router.getRoutes()) {
+                if (r.getId().equals(id)) {
+                    state("connecting", r.getName());
+                    router.selectRoute(r);
+                    return;
+                }
+            }
+            state("fail", "");
+        });
+    }
+
+    void stop() {
+        main.post(() -> {
+            try {
+                cc.getSessionManager().endCurrentSession(true);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    void volume(double v) {
+        main.post(() -> {
+            try {
+                if (session != null) session.setVolume(Math.max(0, Math.min(1, v)));
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    /** The volume buttons change the TV's volume while casting. */
+    boolean volumeKey(boolean up) {
+        if (session == null || !session.isConnected()) return false;
+        try {
+            double v = session.getVolume() + (up ? 0.05 : -0.05);
+            session.setVolume(Math.max(0, Math.min(1, v)));
+            state("on", session.getCastDevice() == null ? "" : session.getCastDevice().getFriendlyName());
+        } catch (Exception ignored) {
+        }
+        return true;
+    }
+
+    boolean casting() {
+        return active;
+    }
+
+    String stateJson() {
+        try {
+            String n = session != null && session.getCastDevice() != null ? session.getCastDevice().getFriendlyName() : "";
+            return new JSONObject().put("st", active ? "on" : "off").put("n", n).put("vol", session != null ? session.getVolume() : 0).toString();
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    private void state(String st, String name) {
+        try {
+            JSONObject o = new JSONObject().put("t", "cast").put("st", st).put("n", name == null ? "" : name);
+            if (session != null) o.put("vol", session.getVolume());
+            emit.accept(o.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------- the cast session ----------
+
+    private final SessionManagerListener<CastSession> sessions = new SessionManagerListener<CastSession>() {
+        @Override public void onSessionStarting(CastSession s) { state("connecting", name(s)); }
+        @Override public void onSessionStarted(CastSession s, String id) { attach(s); }
+        @Override public void onSessionResumed(CastSession s, boolean b) { attach(s); }
+        @Override public void onSessionStartFailed(CastSession s, int e) { detach(); state("fail", name(s)); }
+        @Override public void onSessionResumeFailed(CastSession s, int e) { detach(); state("off", ""); }
+        @Override public void onSessionEnded(CastSession s, int e) { detach(); state("off", name(s)); }
+        @Override public void onSessionSuspended(CastSession s, int r) { }
+        @Override public void onSessionEnding(CastSession s) { }
+        @Override public void onSessionResuming(CastSession s, String id) { }
+    };
+
+    private static String name(CastSession s) {
+        return s != null && s.getCastDevice() != null ? s.getCastDevice().getFriendlyName() : "";
+    }
+
+    private void attach(CastSession s) {
+        session = s;
+        rmc = s.getRemoteMediaClient();
+        if (rmc == null) return;
+        byte[] b = new byte[12];
+        new SecureRandom().nextBytes(b);
+        StringBuilder t = new StringBuilder();
+        for (byte x : b) t.append(String.format("%02x", x));
+        token = t.toString();
+        near.port(); // make sure the phone's Wi-Fi server is running
+        rmc.registerCallback(remote);
+        active = true;
+        loadedId = null;
+        state("on", name(s));
+        bindLocal();
+        main.removeCallbacks(tick);
+        main.postDelayed(tick, 3000);
+    }
+
+    /** Hook into the phone's player (once it exists) and mute it: the TV plays the sound now. */
+    void bindLocal() {
+        main.post(() -> {
+            if (!active) return;
+            PlaybackService svc = PlaybackService.instance;
+            ExoPlayer x = svc == null ? null : svc.player;
+            if (x == null || x == local) {
+                if (x == local && x != null) loadCurrent();
+                return;
+            }
+            if (local != null) local.removeListener(follow);
+            local = x;
+            x.addListener(follow);
+            x.setVolume(0f);
+            x.setPlaybackParameters(PlaybackParameters.DEFAULT);
+            loadCurrent();
+        });
+    }
+
+    private void detach() {
+        main.removeCallbacks(tick);
+        if (rmc != null) {
+            try {
+                rmc.unregisterCallback(remote);
+            } catch (Exception ignored) {
+            }
+        }
+        if (local != null) {
+            local.removeListener(follow);
+            local.setVolume(1f);
+            local = null;
+        }
+        rmc = null;
+        session = null;
+        token = null;
+        active = false;
+        loadedId = null;
+    }
+
+    // ---------- the TV follows the phone ----------
+
+    private final Player.Listener follow = new Player.Listener() {
+        @Override public void onMediaItemTransition(MediaItem item, int reason) { loadCurrent(); }
+
+        @Override public void onPlayWhenReadyChanged(boolean pwr, int reason) {
+            if (rmc == null || loadedId == null || System.currentTimeMillis() < quietUntil) return;
+            quietUntil = System.currentTimeMillis() + 1500;
+            if (pwr) rmc.play();
+            else rmc.pause();
+        }
+
+        @Override public void onPositionDiscontinuity(Player.PositionInfo o, Player.PositionInfo n, int reason) {
+            if (reason != Player.DISCONTINUITY_REASON_SEEK || rmc == null || local == null) return;
+            if (System.currentTimeMillis() < quietUntil) return;
+            if (o.mediaItemIndex != n.mediaItemIndex) return; // a new song: loadCurrent handles it
+            quietUntil = System.currentTimeMillis() + 1500;
+            rmc.seek(new MediaSeekOptions.Builder().setPosition(local.getCurrentPosition()).build());
+        }
+
+        @Override public void onPlaybackStateChanged(int st) {
+            if (st == Player.STATE_IDLE && local != null && local.getMediaItemCount() == 0 && rmc != null) {
+                rmc.stop();
+                loadedId = null;
+            }
+        }
+    };
+
+    private void loadCurrent() {
+        if (rmc == null || local == null) return;
+        MediaItem mi = local.getCurrentMediaItem();
+        if (mi == null || mi.mediaId == null || !mi.mediaId.matches("\\d+")) return;
+        String id = mi.mediaId;
+        String host = near.host();
+        int port = near.port();
+        if (host.isEmpty() || port <= 0 || token == null) {
+            state("nowifi", "");
+            return;
+        }
+        String base = "http://" + host + ":" + port + "/cast/";
+        Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(id));
+        String mime = null;
+        try {
+            mime = ctx.getContentResolver().getType(u);
+        } catch (Exception ignored) {
+        }
+        MediaMetadata md = new MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK);
+        androidx.media3.common.MediaMetadata m = mi.mediaMetadata;
+        if (m.title != null) md.putString(MediaMetadata.KEY_TITLE, m.title.toString());
+        if (m.artist != null) md.putString(MediaMetadata.KEY_ARTIST, m.artist.toString());
+        if (m.albumTitle != null) md.putString(MediaMetadata.KEY_ALBUM_TITLE, m.albumTitle.toString());
+        md.addImage(new WebImage(Uri.parse(base + "art/" + token + "/" + id)));
+        JSONObject cd = new JSONObject();
+        try {
+            cd.put("phone", phoneName);
+            JSONObject ex = extras.get(id);
+            if (ex != null && ex.has("colors")) cd.put("colors", ex.getJSONArray("colors"));
+            int ni = local.getNextMediaItemIndex();
+            if (ni != -1) {
+                androidx.media3.common.MediaMetadata nm = local.getMediaItemAt(ni).mediaMetadata;
+                cd.put("next", new JSONObject().put("title", nm.title == null ? "" : nm.title.toString()).put("artist", nm.artist == null ? "" : nm.artist.toString()));
+            }
+        } catch (Exception ignored) {
+        }
+        MediaInfo info = new MediaInfo.Builder(base + "file/" + token + "/" + id)
+                .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
+                .setContentType(mime == null ? "audio/mpeg" : mime)
+                .setMetadata(md)
+                .setCustomData(cd)
+                .build();
+        MediaLoadRequestData req = new MediaLoadRequestData.Builder()
+                .setMediaInfo(info)
+                .setAutoplay(local.getPlayWhenReady())
+                .setCurrentTime(Math.max(0, local.getCurrentPosition()))
+                .build();
+        loadedId = id;
+        quietUntil = System.currentTimeMillis() + 2500;
+        rmc.load(req).setResultCallback(r -> {
+            if (r.getStatus().isSuccess()) {
+                sendArt(id);
+                sendLyrics(id);
+            } else state("songfail", m.title == null ? "" : m.title.toString());
+        });
+    }
+
+    /** Colours and lyrics for a song, from the app (they aren't in the phone's player). */
+    void extra(String id, String json) {
+        main.post(() -> {
+            try {
+                JSONObject o = new JSONObject(json);
+                extras.put(id, o);
+                if (extras.size() > 60) extras.remove(extras.keySet().iterator().next());
+                if (id.equals(loadedId)) {
+                    if (o.has("colors")) send(new JSONObject().put("t", "colors").put("colors", o.getJSONArray("colors")));
+                    sendLyrics(id);
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private void sendLyrics(String id) {
+        try {
+            JSONObject ex = extras.get(id);
+            Object ly = ex == null ? null : ex.opt("ly");
+            JSONObject msg = new JSONObject().put("t", "lyrics").put("lyrics", ly == null ? JSONObject.NULL : ly);
+            if (msg.toString().length() < 60000) send(msg);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** The cover goes to the TV inside a message (small JPEG), so the secure TV page can always show it. */
+    private void sendArt(String id) {
+        new Thread(() -> {
+            try {
+                byte[] b = Art.jpeg(ctx, Long.parseLong(id));
+                String data = null;
+                if (b != null) {
+                    Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+                    if (bm != null) {
+                        int w = Math.min(360, bm.getWidth());
+                        Bitmap sm = Bitmap.createScaledBitmap(bm, w, Math.max(1, bm.getHeight() * w / bm.getWidth()), true);
+                        for (int q = 82; q >= 40 && data == null; q -= 14) {
+                            ByteArrayOutputStream out = new ByteArrayOutputStream();
+                            sm.compress(Bitmap.CompressFormat.JPEG, q, out);
+                            String s = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                            if (s.length() < 55000) data = s;
+                        }
+                    }
+                }
+                JSONObject msg = new JSONObject().put("t", "art").put("data", data == null ? "" : data);
+                main.post(() -> {
+                    if (id.equals(loadedId)) send(msg);
+                });
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    private void send(JSONObject o) {
+        try {
+            if (session != null && session.isConnected()) session.sendMessage(NS, o.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ---------- the phone follows the TV (TV remote, Google Home, drift) ----------
+
+    private final RemoteMediaClient.Callback remote = new RemoteMediaClient.Callback() {
+        @Override public void onStatusUpdated() {
+            if (rmc == null || local == null || loadedId == null) return;
+            if (System.currentTimeMillis() < quietUntil) return;
+            MediaStatus ms = rmc.getMediaStatus();
+            if (ms == null) return;
+            int st = ms.getPlayerState();
+            if (st == MediaStatus.PLAYER_STATE_PAUSED && local.getPlayWhenReady()) {
+                quietUntil = System.currentTimeMillis() + 1500;
+                local.pause();
+            } else if (st == MediaStatus.PLAYER_STATE_PLAYING && !local.getPlayWhenReady()) {
+                quietUntil = System.currentTimeMillis() + 1500;
+                local.play();
+            }
+        }
+    };
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (!active) return;
+            try {
+                if (local == null) bindLocal();
+                else if (rmc != null && loadedId != null && System.currentTimeMillis() > quietUntil) {
+                    MediaStatus ms = rmc.getMediaStatus();
+                    MediaItem mi = local.getCurrentMediaItem();
+                    if (ms != null && mi != null && loadedId.equals(mi.mediaId) && ms.getPlayerState() == MediaStatus.PLAYER_STATE_PLAYING && local.isPlaying()) {
+                        long d = rmc.getApproximateStreamPosition() - local.getCurrentPosition();
+                        // keep the phone's clock (lyrics, progress bar) in step with what you hear from the TV
+                        if (Math.abs(d) > 1500) {
+                            quietUntil = System.currentTimeMillis() + 1500;
+                            local.seekTo(rmc.getApproximateStreamPosition());
+                        }
+                    } else if (ms != null && ms.getPlayerState() == MediaStatus.PLAYER_STATE_IDLE && ms.getIdleReason() == MediaStatus.IDLE_REASON_ERROR) {
+                        loadCurrent();
+                    }
+                    if (local.getVolume() != 0f) local.setVolume(0f);
+                }
+            } catch (Exception ignored) {
+            }
+            main.postDelayed(this, 3000);
+        }
+    };
+}

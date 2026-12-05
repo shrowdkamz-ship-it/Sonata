@@ -100,7 +100,7 @@ let song=null,ly=null,clock=()=>({t:0,d:0,playing:false});
 function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||!song.phone;
  const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
 function showSong(s){song=s;ly=s.lyrics||null;lyIdx=-1;lyCache={k:-1};
- const art=s.art?`url("${String(s.art).replace(/"/g,'%22')}")`:'';
+ const art=s.art&&/^(https:|data:)/.test(s.art)?`url("${String(s.art).replace(/"/g,'%22')}")`:'';
  $$('.cover').forEach(e=>e.style.backgroundImage=art);$$('.t').forEach(e=>e.textContent=s.title||'Unknown song');$$('.a').forEach(e=>e.textContent=[s.artist,s.album].filter(Boolean).join(' · ')||'Unknown artist');
  const c=s.colors||[];['--c1','--c2','--c3'].forEach((v,i)=>{if(c[i])document.documentElement.style.setProperty(v,c[i])});
  $('#from span').textContent='Playing from '+(s.phone||'your phone');
@@ -140,7 +140,9 @@ if(!DEMO){
  ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};renderLy()}
   else if(d.t==='next'){song.next=d.next;showSong(song)}
-  else if(d.t==='offset'&&ly){ly.o=+d.o||0}});
+  else if(d.t==='offset'&&ly){ly.o=+d.o||0}
+  else if(d.t==='art'&&d.data&&/^data:image\/(jpeg|png);base64,/.test(d.data)){song.art=d.data;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${d.data}")`)}
+  else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
  ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
  const opts=new cast.framework.CastReceiverOptions();opts.maxInactivity=3600;opts.disableIdleTimeout=false;opts.supportedCommands=cast.framework.messages.Command.ALL_BASIC_MEDIA;
  ctx.start(opts);

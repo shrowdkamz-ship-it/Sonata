@@ -642,8 +642,10 @@ final class Jam {
     static void serveFile(Context ctx, Socket sock, String path, String range) throws Exception {
         OutputStream o = sock.getOutputStream();
         Jam j = cur;
-        String[] parts = path.split("/"); // "", "jam", "file"|"art", token, id
-        if (j == null || parts.length < 5 || !j.token.equals(parts[3])) {
+        String[] parts = path.split("/"); // "", "jam"|"cast", "file"|"art", token, id
+        String castTok = Cast.token;
+        boolean ok = parts.length >= 5 && (parts[1].equals("cast") ? castTok != null && castTok.equals(parts[3]) : j != null && j.token.equals(parts[3]));
+        if (!ok) {
             o.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
             return;
         }
@@ -684,7 +686,7 @@ final class Jam {
         h.append("Content-Type: ").append(mime == null ? "audio/mpeg" : mime).append("\r\nAccept-Ranges: bytes\r\n");
         if (len >= 0) h.append("Content-Length: ").append(len).append("\r\n");
         if (partial) h.append("Content-Range: bytes ").append(start).append("-").append(end).append("/").append(size).append("\r\n");
-        h.append("Connection: close\r\n\r\n");
+        h.append("Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n");
         o.write(h.toString().getBytes(StandardCharsets.UTF_8));
         try (InputStream in = ctx.getContentResolver().openInputStream(u)) {
             if (in == null) return;

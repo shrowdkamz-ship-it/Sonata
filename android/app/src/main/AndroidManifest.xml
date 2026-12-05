@@ -33,6 +33,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sonata">
+        <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME" android:value="io.github.shrowdkamzshipit.sonata.SonataCastOptions" />
 
         <!-- Download Google's QR scanner when the app is installed, so the first scan opens quickly -->
         <meta-data

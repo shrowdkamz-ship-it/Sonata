@@ -403,6 +403,21 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #tap.hit .tcard{animation:tdrop .7s cubic-bezier(.2,.8,.2,1) 1s forwards;pointer-events:auto}@keyframes tdrop{0%{transform:translateY(-140%);opacity:0}70%{transform:translateY(5%);opacity:1}100%{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){#tap.hit .twv{display:none}#tap.hit .tcard{animation-duration:.01s;animation-delay:0s}}
 
+
+/* ---------- Play on TV ---------- */
+#ctb.on{color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 22%,transparent)!important}#ctb.on svg{stroke:var(--ac)}
+.plcast{display:inline-flex;align-items:center;gap:6px;max-width:150px;color:var(--ac)}.plcast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tvl{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.tvl button{display:flex;align-items:center;gap:14px;min-height:62px;padding:0 14px;border-radius:18px;background:var(--gb2);text-align:left;color:var(--tx)}
+.tvl button .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--gb);color:var(--ac);flex:none}
+.tvl button .tx{flex:1;min-width:0}.tvl button b{display:block;font-size:15.5px}.tvl button i{font-style:normal;font-size:12.5px;color:var(--mu)}
+.tvl button.on{box-shadow:inset 0 0 0 2px var(--ac)}
+.tvs{display:flex;align-items:center;gap:12px;padding:18px 16px;margin:6px 0;border-radius:20px;background:color-mix(in srgb,var(--ac) 16%,var(--sf))}
+.tvs .ti{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--ac);color:#15121f;flex:none}
+.tvv{display:flex;align-items:center;gap:12px;margin:14px 2px 6px}.tvv input{flex:1}
+.tvwait{display:flex;align-items:center;gap:12px;padding:16px 4px;color:var(--mu);font-size:14px}
+.tvwait:before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid var(--gb);border-top-color:var(--ac);animation:tvspin .9s linear infinite;flex:none}
+@keyframes tvspin{to{transform:rotate(360deg)}}
 /* ---------- Jam ---------- */
 #jamc{position:relative;z-index:3}#jamc .jc{margin:16px 0 0;max-width:440px;padding:14px;border-radius:24px;background:color-mix(in srgb,var(--ac) 18%,var(--sf));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent);display:flex;align-items:center;gap:12px}
 #jamc .jc .tx{flex:1;min-width:0}#jamc .jc b{display:block;font-size:16px}#jamc .jc i{font-style:normal;font-size:13px;color:var(--mu)}
@@ -506,7 +521,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <nav id="bar" hidden><div class="dk-only dkbrand"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#0f1730"/><g transform="translate(9 9) scale(.82)"><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="#60a5fa"/><path d="M50.5 70V22" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round"/></g></svg>Sonata</div><div class="dk-only dkpls" id="dkpls"></div><button data-t="home" class="on"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></span>Home</button><button data-t="search"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>Search</button><button data-t="folders"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>Folders</button><button data-t="settings"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>Settings</button></nav>
 <section id="pl" class="scr" hidden>
 <div id="bg"></div>
-<div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" id="plh" style="font-size:14px;font-weight:700">Now playing<span class="sp8"></span></div><span class="tpr"><button class="g" id="cnb" aria-label="Connect"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="2.2"/><path d="M8.2 16.8a5.4 5.4 0 0 1 0-7.6M15.8 9.2a5.4 5.4 0 0 1 0 7.6M5.4 19.6a9.4 9.4 0 0 1 0-13.2M18.6 6.4a9.4 9.4 0 0 1 0 13.2"/></svg></button><button class="g" id="fsb" aria-label="Full screen"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="g" id="pm" aria-label="Song options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></span></div>
+<div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" id="plh" style="font-size:14px;font-weight:700">Now playing<span class="sp8"></span></div><span class="tpr"><button class="g" id="ctb" hidden aria-label="Play on TV"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M3 12a7 7 0 0 1 7 7M3 15.5A3.5 3.5 0 0 1 6.5 19"/><circle cx="3.6" cy="18.4" r=".9" fill="currentColor"/></svg></button><button class="g" id="cnb" aria-label="Connect"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="2.2"/><path d="M8.2 16.8a5.4 5.4 0 0 1 0-7.6M15.8 9.2a5.4 5.4 0 0 1 0 7.6M5.4 19.6a9.4 9.4 0 0 1 0-13.2M18.6 6.4a9.4 9.4 0 0 1 0 13.2"/></svg></button><button class="g" id="fsb" aria-label="Full screen"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="g" id="pm" aria-label="Song options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></span></div>
 <div class="art big"></div>
 <h3 id="t"></h3><div class="ar" id="a"></div>
 <div class="pr"><button class="g" id="qb" aria-label="Queue"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h11M4 17h6M20.5 17V8"/><circle cx="18" cy="17" r="2.5"/></svg></button><button class="g spb" id="spb" aria-label="Audio space: off. Tap for 3D" hidden><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg><b></b></button><button class="g hb" id="hb" aria-label="Favorite"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button class="g" id="ab2" aria-label="Add to playlist"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -914,7 +929,7 @@ function broken(el,s){if(el){if(el._bad)return;el._bad=true}if(xfading)stopFade(
 function startFade(old,el){xfading=true;const d=Math.max(1,cfg.xf)*1000,t0=performance.now();clearInterval(xfT);xfT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);try{el.volume=k*V();old.volume=(1-k)*V()}catch{}if(k>=1)stopFade()},50)}
 function stopFade(){clearInterval(xfT);xfT=0;xfading=false;A.forEach(x=>{if(x!==au){x.pause();x.volume=1}});au.volume=V()}
 function xfCheck(){if(cfg.xf>0&&!xfading&&!sleepEnd&&rep!==2&&!au.paused&&au.duration&&au.duration>cfg.xf*2+2&&au.duration-au.currentTime<=cfg.xf){const n=nextPos(1,true);if(n>=0){xfading=true;play(q[n],null,{pos:n,fade:true})}}}
-function silOn(){if(NATIVE){SN.setSkipSilence(!!cfg.sil);return}if(!cfg.sil){clearInterval(silT);silT=0;return}try{if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();A.forEach(el=>{const sn=actx.createMediaElementSource(el),an=actx.createAnalyser();an.fftSize=1024;sn.connect(an);an.connect(actx.destination);ans.set(el,an)})}if(actx.state!=='running')actx.resume()}catch{cfg.sil=false;saveCfg();setUI();toast("Skip silence isn't supported in this browser");return}
+function silOn(){if(NATIVE){SN.setSkipSilence(!!cfg.sil&&!CAST);return}if(!cfg.sil){clearInterval(silT);silT=0;return}try{if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();A.forEach(el=>{const sn=actx.createMediaElementSource(el),an=actx.createAnalyser();an.fftSize=1024;sn.connect(an);an.connect(actx.destination);ans.set(el,an)})}if(actx.state!=='running')actx.resume()}catch{cfg.sil=false;saveCfg();setUI();toast("Skip silence isn't supported in this browser");return}
  if(!silT){silLast=performance.now();silT=setInterval(()=>{const now=performance.now(),dt=(now-silLast)/1000;silLast=now;if(au.paused||!au.duration)return;if(actx.state!=='running')actx.resume();const an=ans.get(au);if(!an)return;const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v));quiet=m<.01?quiet+dt:0;const t=au.currentTime,rem=au.duration-t;if(quiet>=1.2&&rem<25&&rem>.5&&!xfading){quiet=0;nxt(1,true)}else if(quiet>=.4&&t<12){quiet=0;au.currentTime=Math.min(au.duration-1,t+1)}},250)}}
 /* ---------- settings ---------- */
 function setSleep(m){clearTimeout(sleepT);sleepAt=0;sleepEnd=false;if(m==='end')sleepEnd=true;else if(m){sleepAt=Date.now()+m*60000;if(!NATIVE)sleepT=setTimeout(()=>{au.pause();sleepAt=0;sleepLbl();toast('Sleep timer: music paused')},m*60000)}if(NATIVE)SN.sleep(m&&m!=='end'?m*60000:0,m==='end');sleepLbl();if(m)toast(m==='end'?'Music will stop after this song':'Music will stop in '+(m<60?m+' minutes':'1 hour'))}
@@ -925,7 +940,7 @@ function theme(){document.documentElement.dataset.th=cfg.dark?'dark':'light';con
 function mediaKeys(){if(NATIVE||!('mediaSession' in navigator))return;const m=navigator.mediaSession,H={play:()=>au.play(),pause:()=>au.pause(),previoustrack:prev,nexttrack:()=>nxt(1),seekto:e=>{au.currentTime=e.seekTime}};for(const k in H){try{m.setActionHandler(k,cfg.lock?H[k]:null)}catch{}}if(!cfg.lock)m.metadata=null;else if(cur>=0)setMeta(songs[cur])}
 function setMeta(s){if(NATIVE||!('mediaSession' in navigator)||!cfg.lock||!s)return;const u=cu(s);navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album,artwork:u?[{src:u,sizes:'256x256',type:'image/jpeg'}]:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]})}
 function manageTabs(){sheet({title:'Manage tabs',sub:'Choose which shelves show in Search, and drag to reorder them.',html:`<div id="tbl">${cfg.tabs.map(([k,o])=>`<div class="si" data-k="${k}"><span class="tx" style="flex:1"><b>${TABN[k]}</b></span><input type="checkbox" class="tg" data-tg="${k}" ${o?'checked':''} aria-label="Show ${TABN[k]}"><span class="hd2" aria-hidden="true">${GRIP}</span></div>`).join('')}</div>`,init:el=>{const L=el.querySelector('#tbl'),upd=()=>{saveCfg();chips();shelfR();tabsLbl()};sortable(L,ord=>{cfg.tabs=ord.map(k=>cfg.tabs.find(t=>t[0]===k)).filter(Boolean);upd()});L.onchange=e=>{const k=e.target.dataset.tg,t=cfg.tabs.find(x=>x[0]===k);if(!t)return;if(!e.target.checked&&cfg.tabs.filter(x=>x[1]).length<=1){e.target.checked=true;toast('Keep at least one shelf');return}t[1]=e.target.checked?1:0;upd()}}})}
-$('#i-speed').oninput=e=>{cfg.speed=+e.target.value;if(NATIVE)SN.setSpeed(cfg.speed);A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=cfg.speed});setUI()};$('#i-speed').onchange=saveCfg;
+$('#i-speed').oninput=e=>{cfg.speed=+e.target.value;if(NATIVE&&!CAST)SN.setSpeed(cfg.speed);A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=cfg.speed});setUI()};$('#i-speed').onchange=saveCfg;
 $('#i-xf').oninput=e=>{cfg.xf=+e.target.value;setUI()};$('#i-xf').onchange=saveCfg;
 $('#i-sil').onchange=e=>{cfg.sil=e.target.checked;saveCfg();silOn()};
 $('#i-lock').onchange=e=>{cfg.lock=e.target.checked;saveCfg();mediaKeys()};
@@ -1053,6 +1068,8 @@ window.__nat=e=>{try{
  else if(e.t==='jam'){jamGot(e)}
  else if(e.t==='jamend'){jamEnded(e)}
  else if(e.t==='jamfail'){jamFail(e)}
+ else if(e.t==='castdevs'){castDevs(e.list||[])}
+ else if(e.t==='cast'){castGot(e)}
  else if(e.t==='jaminv'){jamInvRes(e)}
  else if(e.t==='jaminvite'){jamInvited(e.p)}
  else if(e.t==='wperm'){toast(e.ok?'Thanks. Tap Export again to save your playlists':"Sonata can't save files without that permission")}
@@ -1102,12 +1119,12 @@ function cnRender(){const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i))
  <button id="cnn"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg></span><span><b>Find people nearby</b><i>${nf?nf+(nf===1?' person':' people')+' on this Wi-Fi':'On the same Wi-Fi, or with a QR code'}</i></span></button>
  <button id="cnq"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg></span><span><b>My QR code</b><i>Let a friend scan it</i></span></button>
  <button id="cnj"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2.5" y="14" width="4.5" height="7" rx="1.5"/><rect x="17" y="14" width="4.5" height="7" rx="1.5"/></svg></span><span><b>${JAM?(JAM.role==='host'?'Your Jam':esc(JAM.st&&JAM.st.name||'Friend')+'\u2019s Jam'):'Start a Jam'}</b><i>${JAM?((JAM.st&&JAM.st.members||[]).length+' people listening together'):'Listen to the same song together, each on your own phone'}</i></span></button>
- <button disabled><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><b>Play on TV</b><i>Coming soon</i></span></button>
+ <button id="cntv"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span><span><b>${CAST?'Playing on '+esc(CAST.n||'your TV'):'Play on TV'}</b><i>${CAST?'Tap to change the volume or stop':'Send your music to a Chromecast or Google TV'}</i></span></button>
  <button id="cnme">${avH(me,'av" style="width:40px;height:40px;font-size:16px;background:'+esc(me.c))}<span><b>${esc(me.n)}</b><i>Your name and colour · Edit</i></span></button>
  </div>`,init:el=>{
   el.querySelector('#cnv').onclick=()=>{cfg.vis=!(cfg.vis!==false);saveCfg();meSync();toast(cfg.vis?'People nearby can see you':'Hidden from people nearby');cnRender()};
   el.querySelector("#cntap").onclick=()=>{if(nfc==='off'){SN.nfcSettings();return}tapOpen()};
-  el.querySelector('#cnn').onclick=nearSheet;el.querySelector('#cnj').onclick=()=>JAM?jamSheet():jamStart();el.querySelector('#cnq').onclick=qrSheet;el.querySelector('#cnme').onclick=()=>profileSheet(cnOpen);
+  el.querySelector('#cnn').onclick=nearSheet;el.querySelector('#cnj').onclick=()=>JAM?jamSheet():jamStart();el.querySelector('#cntv').onclick=castSheet;el.querySelector('#cnq').onclick=qrSheet;el.querySelector('#cnme').onclick=()=>profileSheet(cnOpen);
   el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=friends.find(f=>f.i===b.dataset.f);if(JAM&&JAM.role==='host'&&(nearBy(f.i)||f.h)){const n=nearBy(f.i)||f;jamInviteTo({...f,h:n.h,port:n.port});toast(`Inviting ${f.n}…`);return}friendMenu(f)})}})}
 function friendMenu(f){if(!f)return;const n=nearBy(f.i);
  sheet({title:f.n,sub:n?'Nearby now, on the same Wi-Fi.':'Not nearby right now.'+(f.at?' Friends since '+new Date(f.at).toLocaleDateString()+'.':''),items:[['Back to Connect',cnOpen],['Remove friend',()=>{friends=friends.filter(x=>x.i!==f.i);saveFriends();toast(`Removed ${f.n}`);cnOpen()},'dg']]})}
@@ -1148,6 +1165,50 @@ function tapsTake(){if(!NATIVE||!SN.takeTaps||!me)return;let a=[];try{a=JSON.par
 function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(f=>f.i===p.i);if(o){Object.assign(o,{h:p.h||o.h,port:+p.port||o.port,n:p.n||o.n,c:p.c||o.c});saveFriends();toast(`${o.n} added you back`);return}
  sheet({title:`${String(p.n||'Someone').slice(0,20)} added you`,sub:'They\u2019re on the same Wi-Fi. Add them back to save them as your friend too.',items:[['Add back',()=>{addFriend(p)}],['Not now',()=>{}]]})}
 
+/* ================= Play on TV (Google Cast) ================= */
+var CAST=null,castL=[],castWant='';
+const TVI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+const castOk=()=>NATIVE&&SN.castAvailable&&SN.castAvailable();
+function castBtn(){const b=$('#ctb');if(!b)return;b.hidden=!castOk()||(!CAST&&!castL.length);b.classList.toggle('on',!!CAST);b.setAttribute('aria-label',CAST?'Playing on '+(CAST.n||'TV'):'Play on TV')}
+$('#ctb').onclick=()=>castSheet();
+function castDevs(L){castL=L;castBtn();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)}
+/* the TV list, or (while casting) the TV's volume and Stop */
+function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android app');return}if(JAM){toast('Leave the Jam first to play on a TV');return}
+ if(!refresh)SN.castScan(true);
+ if(CAST&&CAST.st==='on'){sheet({title:'Playing on TV',html:`<div class="tvs"><span class="ti">${TVI}</span><span class="tx"><b>${esc(CAST.n||'Your TV')}</b></span></div><p class="mu" style="font-size:13px;margin:4px 4px 0">Your phone is the remote. The volume buttons change the TV's volume.</p>
+  <div class="tvv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><input type="range" id="tvvol" min="0" max="1" step="0.02" value="${+CAST.vol||0.5}" aria-label="TV volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
+  <div class="row2 stick"><button class="bt" id="tvc">Close</button><button class="bt dgb" id="tvx">Stop playing on TV</button></div>`,
+  init:el=>{let vt=0;el.querySelector('#tvvol').oninput=e=>{const v=+e.target.value;CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)};el.querySelector('#tvc').onclick=closeSheet;el.querySelector('#tvx').onclick=()=>{SN.castStop();closeSheet()}}});
+  $('#sheet').dataset.k='tvon';return}
+ const busy=CAST&&CAST.st==='connecting';
+ sheet({title:'Play on TV',sub:busy?'':'Pick a Chromecast or Google TV on this Wi-Fi.',html:busy?`<div class="tvwait">Connecting to ${esc(CAST.n||'the TV')}…</div>`:
+  (castL.length?`<div class="tvl">${castL.map(d=>`<button data-tv="${esc(d.id)}"><span class="ti">${TVI}</span><span class="tx"><b>${esc(d.n)}</b><i>${esc(d.d||'Chromecast')}</i></span></button>`).join('')}</div>`:'')+
+  `<div class="tvwait">${castL.length?'Looking for more…':'Looking for TVs on this Wi-Fi…'}</div><p class="mu" style="font-size:12.5px;margin:2px 4px 8px">Don't see your TV? Make sure it's on and connected to the same Wi-Fi as this phone.</p>`,
+  init:el=>el.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{const d=castL.find(x=>x.id===b.dataset.tv);castWant=d?d.n:'';CAST={st:'connecting',n:castWant};SN.castSelect(b.dataset.tv,me&&me.n?me.n+'’s phone':'');castSheet(true)})});
+ $('#sheet').dataset.k='tv'}
+function castGot(e){const was=CAST;
+ if(e.st==='connecting'){CAST={...(CAST||{}),st:'connecting',n:e.n||castWant};if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true);castBtn();return}
+ if(e.st==='on'){const first=!was||was.st!=='on';CAST={st:'on',n:e.n||(was&&was.n)||'TV',vol:e.vol};castBtn();castHead();
+  if(first){SN.setSkipSilence(false);toast('Playing on '+CAST.n);castSent={};castExtras();if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet()}
+  else if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tvon'){const v=$('#tvvol');if(v&&document.activeElement!==v)v.value=+e.vol||0}
+  return}
+ if(e.st==='nowifi'){toast('Connect to Wi-Fi to play on a TV');return}
+ if(e.st==='songfail'){toast(`The TV couldn't play "${e.n||'this song'}". Skipping it may help`);return}
+ if(e.st==='jam'){toast('Leave the Jam first to play on a TV');return}
+ // off or failed: back to playing on the phone
+ CAST=null;castBtn();castHead();if(NATIVE){SN.setSpeed(+cfg.speed||1);SN.setSkipSilence(!!cfg.sil)}
+ if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet();
+ toast(e.st==='fail'?`Couldn't connect to ${e.n||castWant||'the TV'}. Check it's on and on the same Wi-Fi`:was&&was.st==='on'?'Stopped playing on '+(was.n||'the TV'):'')}
+function castHead(){if(JAM)return;$('#plh').innerHTML=CAST&&CAST.st==='on'?`<span class="plcast" title="Playing on ${esc(CAST.n)}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>${esc(CAST.n)}</span></span>`:'Now playing<span class="sp8"></span>'}
+/* the TV page shows each song's colours and lyrics: send them for the song playing and the next few */
+let castSent={},castT=0;
+function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=LY[s.path]||null,key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
+ if(castSent[s.nid]===key)return;castSent[s.nid]=key;const o={ly};if(cols&&cols.length)o.colors=cols;SN.castExtra(String(s.nid),JSON.stringify(o))}
+function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
+{const _ui=ui;ui=function(){_ui.apply(this,arguments);if(CAST)castExtras()}}
+{const _l=lyr;lyr=function(){_l.apply(this,arguments);if(CAST)castExtras()}}
+if(castOk()){try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on')castGot({st:'on',n:st.n,vol:st.vol})}catch{}}
+
 /* ================= Jam: listening together ================= */
 var JAM=null,jamPend=null,jamInv={},jamLeftAt=0;
 const RIC={heart:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#f472b6" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',fire:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#fb923c" aria-hidden="true"><path d="M12 22c-4 0-7-2.8-7-6.6 0-3.4 2.5-5.5 4-8.4.6 1.8 1.4 2.8 2.6 3.4C12 7 13 4 15.5 2c.2 3.6 3.5 6 3.5 11.2C19 18.6 16 22 12 22z"/></svg>',star:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#facc15" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',note:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c2ff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'};
@@ -1155,7 +1216,7 @@ const SPOTS=['Whole song','Front left','Front right','Back left','Back right','C
 const jamWho=id=>(JAM&&JAM.st&&(JAM.st.members||[]).find(m=>m.i===id))||(me&&me.i===id?me:null)||{n:'Someone',c:'#8a8d99',i:id};
 const jamSongJson=i=>{const s=songs[i];return JSON.stringify({id:String(s.nid),t:s.title,a:s.artist,al:s.album||'',d:s.dur||0,ly:LY[s.path]?JSON.stringify(LY[s.path]):''})};
 /* start hosting: the Jam begins with what you're playing now (or today's mix) */
-function jamStart(){if(!NATIVE||!SN.jamStart){toast('Jam works in the Android app');return}if(!me){profileSheet(jamStart);return}
+function jamStart(){if(!NATIVE||!SN.jamStart){toast('Jam works in the Android app');return}if(CAST){toast('Stop playing on the TV first, then start a Jam');return}if(!me){profileSheet(jamStart);return}
  let L,k,pos=0,pl=true;if(cur>=0&&q.length){L=q.slice(qi);k=0;pos=Math.round((au.currentTime||0)*1000);pl=!au.paused}else{L=(qs.dm&&qs.dm.length?qs.dm:songs.map((_,i)=>i)).slice(0,30);k=0}
  if(JAM){jamSheet();return}jamPending({role:'host'});
  SN.jamStart(JSON.stringify({songs:L.map(i=>JSON.parse(jamSongJson(i))),idx:k,pos,play:pl}));closeSheet();toast('Starting your Jam…')}
@@ -1204,7 +1265,21 @@ function floatReact(r){const w=jamWho(r.by),el=document.createElement('div');el.
 $('#jrt').onclick=e=>{const b=e.target.closest('[data-re]');if(!b||!JAM)return;SN.jamReact(b.dataset.re,typeof li==='number'?li:-1);floatReact({by:me&&me.i,e:b.dataset.re});};
 $('#lyl').addEventListener('click',e=>{if(!JAM||JAM.role!=='guest')return;const p=e.target.closest('p');if(!p)return;e.stopImmediatePropagation();const k=[...$('#lyl').children].indexOf(p);SN.jamReact('heart',k);floatReact({by:me&&me.i,e:'heart'})},true);
 /* Duet karaoke: lines take turns between the singers (everyone in the Jam, host first) */
-function duetDeco(){const L=$('#lyl'),st=JAM&&JAM.st,on=!!(st&&st.duet&&cl&&cl.s);L.classList.toggle('duet',on);[...L.children].forEach((p,k)=>{if(!on){p.removeAttribute('data-sg');p.classList.remove('mine');return}const ms=st.members||[],sg=ms[k%Math.max(1,ms.length)];if(!sg)return;const mine=me&&sg.i===me.i;p.dataset.sg=mine?'YOU':String(sg.n||'').toUpperCase();p.classList.toggle('mine',!!mine)})}
+/* Duet karaoke, by verse: the song is split into its parts (a gap or a blank line starts a new part).
+   Parts that come back (the chorus) are sung by everyone; the other parts go to each singer in turn, host first. */
+function duetParts(L){const n=L.length,txt=k=>String(L[k][1]||'').replace(/<[^>]*>/g,'').toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'').replace(/\s+/g,' ').trim(),gaps=[];
+ for(let k=1;k<n;k++)gaps.push(L[k][0]-L[k-1][0]);const med=gaps.length?[...gaps].sort((a,b)=>a-b)[gaps.length>>1]:4,brk=Math.max(5,med*2.2);
+ const part=[],parts=[];let cur=-1;for(let k=0;k<n;k++){const t=txt(k);if(!t){part.push(-1);cur=-1;continue}if(cur<0||(k>0&&L[k][0]-L[k-1][0]>brk)){parts.push([]);cur=parts.length-1}parts[cur].push(k);part.push(cur)}
+ const seen={};for(let k=0;k<n;k++){const t=txt(k);if(t)seen[t]=(seen[t]||0)+1}
+ const chorus=parts.map(P=>P.length>0&&P.filter(k=>seen[txt(k)]>1).length*2>=P.length);
+ const who=[];let turn=0;parts.forEach((P,i)=>{who[i]=chorus[i]?-1:turn++});return{part,who}}
+function duetDeco(){const L=$('#lyl'),st=JAM&&JAM.st,on=!!(st&&st.duet&&cl&&cl.s);L.classList.toggle('duet',on);const ps=[...L.children];
+ if(!on){ps.forEach(p=>{p.removeAttribute('data-sg');p.classList.remove('mine')});return}
+ const ms=st.members||[],D=duetParts(cl.s);let last='';
+ ps.forEach((p,k)=>{const pi=D.part[k];if(pi==null||pi<0){p.removeAttribute('data-sg');p.classList.remove('mine');last='';return}
+  const w=D.who[pi],sg=w<0?null:ms[w%Math.max(1,ms.length)],mine=w<0||!!(me&&sg&&sg.i===me.i),lab=w<0?'EVERYONE':mine?'YOU':String(sg&&sg.n||'').toUpperCase(),key=pi+lab;
+  // the name shows once at the start of each part, not on every line
+  if(key!==last)p.dataset.sg=lab;else p.removeAttribute('data-sg');last=key;p.classList.toggle('mine',mine)})}
 {const _rl=renderLy;renderLy=function(){_rl.apply(this,arguments);if(JAM)duetDeco()}}
 /* the Jam sheet: who's here, inviting, Duet, Surround, leaving */
 function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');return}const st=JAM.st,host=JAM.role==='host',ms=st.members||[],inv=host?jamInvL():[];

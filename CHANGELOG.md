@@ -2,6 +2,16 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.19
+**Added**
+- **Play on TV.** Tap the TV button at the top of the player (or Connect → Play on TV) and pick your Chromecast or Google TV. The TV shows the cover, the song's colours and word-by-word lyrics, plus what's up next.
+  - Your phone is the remote: play, pause, skip, shuffle and the lock screen controls all work as usual, even with the screen off.
+  - The volume buttons change the TV's volume. Pausing from the TV remote or Google Home pauses Sonata too.
+  - The music goes from your phone to the TV over your Wi-Fi, so both need to be on the same Wi-Fi.
+
+**Changed**
+- **Duet karaoke now goes by verse.** Each person sings a whole verse, and everyone sings the chorus together. The singer's name shows once at the start of their part.
+
 ## 1.0.18
 **Fixed**
 - **The Jam screen kept flickering.** It redrew itself every half second. Now it only changes when something actually changes.

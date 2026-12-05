@@ -207,6 +207,7 @@ public class MainActivity extends Activity {
         connectPlayer();
         handleOpen(getIntent());
         near = new Nearby(this, this::emit);
+        Cast.init(this, this::emit, near);
         android.content.IntentFilter pf = new android.content.IntentFilter();
         pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         pf.addAction(Intent.ACTION_BATTERY_LOW);
@@ -836,6 +837,18 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.__resume&&__resume()", null);
         SonataHce.onTap = card -> emit("{\"t\":\"tap\",\"p\":" + card + "}");
         if (tapping) main.post(tapCycle);
+        if (Cast.cur != null) Cast.cur.scan(false);
+    }
+
+    // While casting, the volume buttons change the TV's volume.
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) && Cast.cur != null && Cast.cur.casting()) {
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) Cast.cur.volumeKey(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     @Override
@@ -845,6 +858,7 @@ public class MainActivity extends Activity {
         main.removeCallbacks(tapCycle);
         readerOff();
         if (near != null) near.stopLooking();
+        if (Cast.cur != null && !Cast.cur.casting()) Cast.cur.stopScan();
         super.onPause();
     }
 
@@ -924,8 +938,27 @@ public class MainActivity extends Activity {
                 if (svc != null) svc.queueSet(first);
                 p.prepare();
                 p.setPlayWhenReady(play);
+                if (Cast.cur != null && Cast.cur.casting()) Cast.cur.bindLocal();
             });
         }
+
+        // ---------- Play on TV ----------
+        @JavascriptInterface public boolean castAvailable() { return Cast.cur != null; }
+        @JavascriptInterface public void castScan(boolean hard) { if (Cast.cur != null) Cast.cur.scan(hard); }
+        @JavascriptInterface public void castSelect(String id, String phoneName) {
+            Cast c = Cast.cur;
+            if (c == null) return;
+            if (Jam.cur != null) {
+                emit("{\"t\":\"cast\",\"st\":\"jam\"}");
+                return;
+            }
+            c.phoneName = phoneName == null ? "" : phoneName;
+            c.select(id);
+        }
+        @JavascriptInterface public void castStop() { if (Cast.cur != null) Cast.cur.stop(); }
+        @JavascriptInterface public void castVolume(double v) { if (Cast.cur != null) Cast.cur.volume(v); }
+        @JavascriptInterface public void castExtra(String id, String json) { if (Cast.cur != null && id != null) Cast.cur.extra(id, json); }
+        @JavascriptInterface public String castState() { return Cast.cur == null ? "{}" : Cast.cur.stateJson(); }
 
         @JavascriptInterface public void skipTo(int index) {
             if (Jam.guest()) return; // during a Jam the Jam decides what plays

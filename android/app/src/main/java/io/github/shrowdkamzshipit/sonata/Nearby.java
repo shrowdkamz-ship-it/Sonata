@@ -122,7 +122,7 @@ class Nearby {
                 sendSongFile(sock, path.substring(6));
                 return;
             }
-            if (path.startsWith("/jam/file/") || path.startsWith("/jam/art/")) {
+            if (path.startsWith("/jam/file/") || path.startsWith("/jam/art/") || path.startsWith("/cast/file/") || path.startsWith("/cast/art/")) {
                 Jam.serveFile(ctx, sock, path.split("\\?")[0], range);
                 return;
             }
