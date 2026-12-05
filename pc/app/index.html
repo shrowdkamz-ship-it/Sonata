@@ -212,17 +212,23 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .dkhead{display:flex;gap:14px;padding:4px 0 10px 66px;margin-top:8px;border-bottom:1px solid var(--gb2);font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
 .dkhead span:first-child{display:none}.dkhead span:nth-child(2){flex:1}.dkhead span:nth-child(3){width:22%}.dkhead span:nth-child(4){width:110px}.dkhead span:nth-child(5){width:52px;text-align:right}.dkhead span:nth-child(6){width:52px;text-align:right}.dkhead span:nth-child(7){width:40px}
 /* Now playing on a computer: the layout from the design. Fits the window height, no bottom bar. */
-:root.dk #ly{--npw:clamp(220px,calc(100vh - 430px),440px);left:0;top:0;bottom:0;z-index:48;display:grid;grid-template-columns:var(--npw) minmax(0,920px);grid-template-rows:1fr auto auto auto auto auto auto 1fr;column-gap:clamp(40px,5vw,88px);padding:84px clamp(40px,5vw,80px) 28px;overflow:hidden;justify-content:center}
-:root.dk #ly.nolyr{--npw:clamp(240px,calc(100vh - 400px),500px);grid-template-columns:var(--npw)}
+:root.dk #ly{--npw:clamp(320px,30vw,460px);left:0;top:0;bottom:0;z-index:48;display:grid;grid-template-columns:var(--npw) minmax(0,920px);grid-template-rows:1fr auto auto auto auto auto auto 1fr;column-gap:clamp(40px,5vw,88px);padding:84px clamp(40px,5vw,80px) 28px;overflow:hidden;justify-content:center}
+:root.dk #ly.nolyr{--npw:clamp(340px,36vw,520px);grid-template-columns:var(--npw)}
 :root.dk #ly.nolyr :is(#lyv,#lyo,#lyo2,#lyh2,#lyo3,#lytap){display:none!important}
-:root.dk #ly .lyh{grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:0}
-:root.dk #ly .lyh .art{grid-column:1/-1;width:100%!important;height:auto!important;aspect-ratio:1;border-radius:30px;box-shadow:0 30px 90px rgba(0,0,0,.45);margin-bottom:22px}
-:root.dk #ly .lyh .tx b{font-size:clamp(22px,2.1vw,30px);letter-spacing:-.02em}:root.dk #ly .lyh .tx i{font-size:16px;font-weight:600;color:rgba(244,244,246,.72)}
+:root.dk #ly .lyh{container-type:inline-size;grid-column:1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:0}
+:root.dk #ly .lyh .art{grid-column:1/-1;width:min(100%,max(170px,calc(100vh - 420px)))!important;justify-self:start;height:auto!important;aspect-ratio:1;border-radius:30px;box-shadow:0 30px 90px rgba(0,0,0,.45);margin-bottom:22px}
+:root.dk #ly .lyh .tx b{font-size:clamp(20px,8cqw,32px);letter-spacing:-.02em}:root.dk #ly .lyh .tx i{font-size:clamp(13px,4.4cqw,16px);font-weight:600;color:rgba(244,244,246,.72)}
 #npfav{width:44px;height:44px;color:var(--tx)}#npfav.on{color:#f472b6}#npfav.on svg{fill:currentColor}
 :root.dk #lycl{position:fixed;left:32px;top:20px;z-index:2}
 .nph{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(0,0,0,.25)}
 .nph button{height:36px;padding:0 18px;border-radius:999px;font-weight:700;font-size:14px;color:#d0d1d7}.nph button[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff;font-weight:800}.nph button:hover{color:#fff}
-:root.dk .npc{grid-column:1;grid-row:3;display:flex;flex-direction:column}
+:root.dk .npc{container-type:inline-size;grid-column:1;grid-row:3;display:flex;flex-direction:column}
+/* the controls grow and shrink with the left column, so they never squeeze into each other */
+:root.dk .npc .npr{width:clamp(38px,13cqw,54px);height:clamp(38px,13cqw,54px)}
+:root.dk .npc .nppb{width:clamp(50px,17cqw,68px);height:clamp(50px,17cqw,68px)}
+:root.dk .npc .npb{gap:4px}
+:root.dk .npc .npx{flex-wrap:wrap;row-gap:10px}
+:root.dk .npc .npch{font-size:clamp(12px,3.6cqw,13px);padding:0 clamp(10px,3.6cqw,14px)}
 .npp{margin-top:16px;display:flex;align-items:center;gap:12px;font-size:13px;color:rgba(244,244,246,.72);font-variant-numeric:tabular-nums}
 #npsk{flex:1 1 0;min-width:0;width:0;height:20px;cursor:pointer;touch-action:none;overflow:visible}#npsk:focus-visible{outline:2px solid var(--ac);outline-offset:4px;border-radius:6px}
 .npb{margin-top:12px;display:flex;align-items:center;justify-content:space-between}
@@ -241,7 +247,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 :root.dk #lyv{margin:-56px 0 0;padding:0 8px;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 78%,transparent)}
 :root.dk #lyl{padding:40vh 0}
 :root.dk #lyo{align-self:center;text-align:center;max-width:440px;justify-self:center;width:100%}
-:root.dk #lyl p{font-size:clamp(28px,2.6vw,46px);line-height:1.15;letter-spacing:-.015em;margin-bottom:26px;padding-right:4%}:root.dk #lyl.pl p{font-size:24px}
+:root.dk #lyl p{font-size:clamp(24px,2.5vw,46px);line-height:1.15;letter-spacing:-.015em;margin-bottom:26px;padding-right:4%}:root.dk #lyl.pl p{font-size:24px}
 :root.dk #lyl p.on{transform:scale(1.05)}
 :root.dk.npo #qp{bottom:0;z-index:49;top:0}
 :root.dk #qp{left:auto;right:0;width:440px;bottom:var(--pbh);box-shadow:-20px 0 60px rgba(0,0,0,.4)}

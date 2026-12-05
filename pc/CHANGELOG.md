@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.3
+- The lyrics screen is no longer squished: the cover, buttons and text now resize to fit your window, on small laptops and big screens alike.
+
 ## 1.0.2
 - Sonata for PC now has a download link that always gives the newest version.
 
