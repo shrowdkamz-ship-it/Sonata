@@ -149,7 +149,7 @@ if(!DEMO){
  try{ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,()=>setTimeout(tellSize,800))}catch(e){}
  // the phone sends lyrics found later, timing nudges and the next song here
  ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(!song)return;
-  if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};renderLy()}
+  if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};view();renderLy()}
   else if(d.t==='next'){song.next=d.next;showSong(song)}
   else if(d.t==='offset'&&ly){ly.o=+d.o||0}
   else if(d.t==='art'&&d.data&&/^data:image\/(jpeg|png);base64,/.test(d.data)){song.art=d.data;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${d.data}")`)}

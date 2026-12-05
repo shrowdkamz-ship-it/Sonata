@@ -405,6 +405,26 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 
 
 /* ---------- Play on TV ---------- */
+/* the player as the TV remote (while playing on a TV) */
+#pl.tvmode .art.big,#pl.tvmode .pr,#pl.tvmode #lyb{display:none!important}
+#pl.tvmode #pb{background:var(--ac)!important;color:#15121f!important;box-shadow:none!important}
+#tvf{display:flex;flex-direction:column;align-items:center;margin:14px 0 4px}
+.tvscr{width:min(300px,78vw);aspect-ratio:300/176;border-radius:14px;padding:8px;box-sizing:border-box;background:#0b0b10;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 28px 70px rgba(0,0,0,.5);display:flex;align-items:center;gap:12px;position:relative;overflow:hidden}
+.tvscr:before{content:"";position:absolute;inset:8px;border-radius:8px;background:radial-gradient(circle at 30% 35%,var(--c1,#4b45e0),transparent 60%),radial-gradient(circle at 75% 70%,var(--c2,#a12f93),transparent 60%),var(--c3,#1c1a4a);opacity:.85}
+.tvcv{position:relative;width:40%;aspect-ratio:1;border-radius:10px;margin-left:8px;background:#2a2b33 center/cover;flex:none}
+.tvtx{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding-right:10px}
+.tvtx b{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvtx i{font-style:normal;font-size:10px;font-weight:800;line-height:1.25;color:rgba(255,255,255,.45);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tvtx i#tvl0{color:rgba(255,255,255,.95)}
+.tvstand{width:70px;height:5px;border-radius:0 0 6px 6px;background:rgba(255,255,255,.16)}
+.tvnm{margin-top:14px;display:inline-flex;align-items:center;gap:8px;height:36px;max-width:80%;padding:0 14px;border-radius:18px;background:color-mix(in srgb,var(--ac) 20%,transparent);color:var(--ac);font-size:13px;font-weight:700}
+.tvnm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tvx{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.tvvol{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-radius:26px;background:rgba(255,255,255,.08)}
+.tvvol label{flex:1;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--mu)}.tvvol input{flex:1;accent-color:var(--ac)}
+.tvbt{display:flex;gap:10px}.tvbt button{flex:1;height:50px;border-radius:25px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--tx)}
+.tvbt #tvly[aria-pressed="false"]{opacity:.55}.tvbt #tvstop{background:rgba(255,120,130,.16);color:#ffb3ba}
+
 #ctb.on{color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 22%,transparent)!important}#ctb.on svg{stroke:var(--ac)}
 .plcast{cursor:pointer;padding:6px 10px;border-radius:16px;background:color-mix(in srgb,var(--ac) 16%,transparent);display:inline-flex;align-items:center;gap:6px;max-width:150px;color:var(--ac)}.plcast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvl{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
@@ -524,6 +544,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <section id="pl" class="scr" hidden>
 <div id="bg"></div>
 <div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" id="plh" style="font-size:14px;font-weight:700">Now playing<span class="sp8"></span></div><span class="tpr"><button class="g" id="ctb" hidden aria-label="Play on TV"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M3 12a7 7 0 0 1 7 7M3 15.5A3.5 3.5 0 0 1 6.5 19"/><circle cx="3.6" cy="18.4" r=".9" fill="currentColor"/></svg></button><button class="g" id="cnb" aria-label="Connect"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="2.2"/><path d="M8.2 16.8a5.4 5.4 0 0 1 0-7.6M15.8 9.2a5.4 5.4 0 0 1 0 7.6M5.4 19.6a9.4 9.4 0 0 1 0-13.2M18.6 6.4a9.4 9.4 0 0 1 0 13.2"/></svg></button><button class="g" id="fsb" aria-label="Full screen"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="g" id="pm" aria-label="Song options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></span></div>
+<div id="tvf" hidden><div class="tvscr"><span class="tvcv" id="tvcv"></span><span class="tvtx"><b id="tvt"></b><i id="tvl0"></i><i id="tvl1"></i><i id="tvl2"></i></span></div><div class="tvstand" aria-hidden="true"></div><button class="tvnm" id="tvnm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span></span></button></div>
 <div class="art big"></div>
 <h3 id="t"></h3><div class="ar" id="a"></div>
 <div class="pr"><button class="g" id="qb" aria-label="Queue"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11M4 12h11M4 17h6M20.5 17V8"/><circle cx="18" cy="17" r="2.5"/></svg></button><button class="g spb" id="spb" aria-label="Audio space: off. Tap for 3D" hidden><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg><b></b></button><button class="g hb" id="hb" aria-label="Favorite"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button class="g" id="ab2" aria-label="Add to playlist"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -536,6 +557,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <button class="g" id="nx" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M5 6v12l9-6z"/></svg></button>
 <button class="g n" id="rp" aria-label="Repeat: off"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
 </div>
+<div id="tvx" hidden><div class="tvvol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><label><span>TV</span><input type="range" id="tvv" min="0" max="1" step="0.02" value="0.5" aria-label="TV volume"></label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div><div class="tvbt"><button id="tvly" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Lyrics on TV</button><button id="tvstop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 9l6 4M15 9l-6 4"/></svg>Stop on TV</button></div></div>
 <button class="lyb" id="lyb"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Swipe up for lyrics</button>
 </section>
 <section id="ly" class="scr" hidden>
@@ -1194,13 +1216,13 @@ function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android
   `<div class="row2 stick"><button class="bt" id="tvre">Search again</button><button class="bt" id="tvcl">Close</button></div>`,
   init:el=>{el.querySelectorAll('[data-tv]').forEach(b=>b.onclick=()=>{const d=castL.find(x=>x.id===b.dataset.tv);castWant=d?d.n:'';CAST={st:'connecting',n:castWant};SN.castSelect(b.dataset.tv,me&&me.n?me.n+'’s phone':'');castSheet(true)});
    el.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{const d=castL.find(x=>x.id===b.dataset.nr);sheet({title:`${d?esc(d.n):'This TV'} isn't ready for Sonata yet`,sub:'Your phone can see this TV, but Google hasn’t switched Sonata on for it yet. While Sonata is being tested, only TVs added on the Cast developer website can play it.',html:`<div class="tvhelp"><ul><li>On the Cast developer website, check this TV under Devices says <b style="display:inline">Ready for Testing</b>.</li><li>After adding it, wait 15 minutes, then unplug the TV from the wall for 10 seconds and plug it back in.</li><li>Check the serial you typed matches the TV's Chromecast serial exactly.</li></ul><p class="mu" style="font-size:12.5px;margin:8px 0 0">Once Sonata is published, every TV works without this step.</p></div><div class="row2 stick"><button class="bt" id="nrb">Back</button></div>`,init:e2=>e2.querySelector('#nrb').onclick=()=>castSheet()});$('#sheet').dataset.k='tvnr'});
-   el.querySelector('#tvre').onclick=()=>castSheet();el.querySelector('#tvcl').onclick=closeSheet}});
+   const re=el.querySelector('#tvre'),cl2=el.querySelector('#tvcl');if(re)re.onclick=()=>castSheet();if(cl2)cl2.onclick=closeSheet}});
  $('#sheet').dataset.k='tv'}
 function castGot(e){const was=CAST;
  if(e.st==='connecting'){if(CAST&&CAST.st==='on')return;CAST={...(CAST||{}),st:'connecting',n:e.n||castWant};clearTimeout(castCT);castCT=setTimeout(castCheck,25000);if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true);castBtn();return}
  if(e.st==='on'){clearTimeout(castCT);const first=!was||was.st!=='on';CAST={st:'on',n:e.n||(was&&was.n)||'TV',vol:e.vol};castBtn();castHead();
   if(first){SN.setSkipSilence(false);toast('Playing on '+CAST.n);castSent={};castExtras();if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet()}
-  else if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tvon'){const v=$('#tvvol');if(v&&document.activeElement!==v)v.value=+e.vol||0}
+  else{if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tvon'){const v=$('#tvvol');if(v&&document.activeElement!==v)v.value=+e.vol||0}const v2=$('#tvv');if(v2&&document.activeElement!==v2)v2.value=+e.vol||0}
   return}
  if(e.st==='nowifi'){toast('Connect to Wi-Fi to play on a TV');return}
  if(e.st==='songfail'){toast(`The TV couldn't play "${e.n||'this song'}". Skipping it may help`);return}
@@ -1209,10 +1231,18 @@ function castGot(e){const was=CAST;
  CAST=null;castBtn();castHead();if(NATIVE){SN.setSpeed(+cfg.speed||1);SN.setSkipSilence(!!cfg.sil)}
  if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet();
  toast(e.st==='fail'?`Couldn't connect to ${e.n||castWant||'the TV'}. Check it's on and on the same Wi-Fi`:was&&was.st==='on'?'Stopped playing on '+(was.n||'the TV'):'')}
-function castHead(){if(JAM)return;$('#plh').innerHTML=CAST&&CAST.st==='on'?`<span class="plcast" id="plcast" role="button" tabindex="0" title="Playing on ${esc(CAST.n)}. Tap for TV volume or to stop"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>${esc(CAST.n)}</span></span>`:'Now playing<span class="sp8"></span>'}
+function castHead(){const on=!!(CAST&&CAST.st==='on');$('#pl').classList.toggle('tvmode',on);$('#tvf').hidden=$('#tvx').hidden=!on;clearInterval(tvT);if(on){$('#tvnm span').textContent=CAST.n||'TV';$('#tvv').value=+CAST.vol||0.5;$('#tvly').setAttribute('aria-pressed',String(cfg.tvly!==false));tvPaint();tvT=setInterval(tvPaint,800);$('#plh').textContent='Playing on TV';return}if(JAM)return;$('#plh').innerHTML=CAST&&CAST.st==='on'?`<span class="plcast" id="plcast" role="button" tabindex="0" title="Playing on ${esc(CAST.n)}. Tap for TV volume or to stop"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>${esc(CAST.n)}</span></span>`:'Now playing<span class="sp8"></span>'}
+/* the little TV picture on the remote: the cover and the lyric lines the TV is showing */
+let tvT=0;
+function tvPaint(){if(!CAST||CAST.st!=='on'||$('#pl').hidden)return;const s=cs();if(!s)return;const u=cu(s);$('#tvcv').style.backgroundImage=u?`url("${String(u).replace(/"/g,'%22')}")`:grad(s.title||'');$('#tvt').textContent=s.title||'';
+ const L=cfg.tvly!==false&&cl&&cl.s?cl.s:null,i=L?Math.max(0,typeof li==='number'&&li>=0?li:L.findIndex(x=>x[0]>(au.currentTime||0))-1):0,txt=k=>L&&L[k]?String(L[k][1]||'').replace(/<[^>]*>/g,''):'';
+ ['tvl0','tvl1','tvl2'].forEach((id,n)=>$('#'+id).textContent=L?txt(i+n):n===0?(s.artist||''):'')}
+$('#tvnm').onclick=()=>castSheet();$('#tvstop').onclick=()=>SN.castStop();
+{let vt=0;$('#tvv').oninput=e=>{const v=+e.target.value;if(CAST)CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)}}
+$('#tvly').onclick=()=>{cfg.tvly=cfg.tvly===false;saveCfg();$('#tvly').setAttribute('aria-pressed',String(cfg.tvly!==false));castSent={};castExtras();tvPaint();toast(cfg.tvly!==false?'Lyrics on the TV':'No lyrics on the TV')};
 /* the TV page shows each song's colours and lyrics: send them for the song playing and the next few */
 let castSent={},castT=0;
-function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=LY[s.path]||null,key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
+function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=cfg.tvly===false?null:(LY[s.path]||null),key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
  if(castSent[s.nid]===key)return;castSent[s.nid]=key;const o={ly};if(cols&&cols.length)o.colors=cols;SN.castExtra(String(s.nid),JSON.stringify(o))}
 function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
 {const _ui=ui;ui=function(){_ui.apply(this,arguments);if(CAST)castExtras()}}
