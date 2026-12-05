@@ -1086,7 +1086,7 @@ window.__nat=e=>{try{
  else if(e.t==='friendreq'){friendReq(e.p)}
  else if(e.t==='power'){calmSet(e.calm)}
  else if(e.t==='offer'){offerGot(e.p)}
- else if(e.t==='offered'){toast(e.ok?`Sent. Waiting for ${sendTo} to accept`:"Couldn't reach your friend. Are you both on the same Wi-Fi?")}
+ else if(e.t==='offered'){sendResult(!!e.ok)}
  else if(e.t==='sending'){toast(`${sendTo||'Your friend'} is receiving "${e.name}"`)}
  else if(e.t==='recv'){recvGot(e)}
  else if(e.t==='jam'){jamGot(e)}
@@ -1247,6 +1247,8 @@ function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement
 function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
 {const _ui=ui;ui=function(){_ui.apply(this,arguments);if(CAST)castExtras()}}
 {const _l=lyr;lyr=function(){_l.apply(this,arguments);if(CAST)castExtras()}}
+function pendingTake(){if(!NATIVE||!SN.takePending)return;try{JSON.parse(SN.takePending()||'[]').forEach(m=>{try{__nat(m)}catch{}})}catch{}}
+setTimeout(pendingTake,1200);{const _r=window.__resume;window.__resume=function(){if(_r)_r.apply(this,arguments);setTimeout(pendingTake,300)}}
 if(castOk()){try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on')castGot({st:'on',n:st.n,vol:st.vol})}catch{}}
 
 /* ================= Jam: listening together ================= */
@@ -1401,8 +1403,17 @@ function sendSheet(i){if(!me){profileSheet(()=>sendSheet(i));return}const s=song
   <div class="cnl"><button id="sdt"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 5h2"/></svg></span><span><b>Tap phones to send</b><i>Hold the tops of both phones together</i></span></button></div>`,
   init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const p=nearBy(b.dataset.sp);closeSheet();if(p)sendSong(i,p)});el.querySelector('#sdt').onclick=()=>{tapOpen();sendQ=i;$('#tapt').textContent='Hold the tops together to send';$('#taps').textContent=`"${s.title}" goes to your friend's phone. You both need to be on the same Wi-Fi.`}}});
  $('#sheet').dataset.k='send';$('#sheet').dataset.si=i}
+/* sending a song: if their phone doesn't answer, keep trying for about 20 seconds with their newest address
+   (from nearby search), so it works as soon as Sonata is open on their phone */
+let sendJob=null;
 function sendSong(i,p){const s=songs[i];if(!s||!p)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi to get songs`);return}
- sendTo=p.n||'your friend';SN.sendSong(String(s.nid),p.h,+p.port,JSON.stringify({t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,m:s.mime||'audio/mpeg',d:s.dur||0}));toast(`Sending to ${sendTo}…`)}
+ sendTo=p.n||'your friend';sendJob={i,p,tries:0};if(NATIVE&&!nearOn&&SN.nearStart){nearOn=true;SN.nearStart()}sendTry();toast(`Sending to ${sendTo}…`)}
+function sendTry(){const j=sendJob;if(!j)return;const s=songs[j.i],live=j.p.i&&nearBy(j.p.i),a=live||j.p;
+ SN.sendSong(String(s.nid),a.h,+a.port,JSON.stringify({t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,m:s.mime||'audio/mpeg',d:s.dur||0}))}
+function sendResult(ok){const j=sendJob;if(ok){sendJob=null;toast(`Sent. Waiting for ${sendTo} to accept`);return}
+ if(!j){toast("Couldn't reach your friend. Are you both on the same Wi-Fi?");return}
+ if(++j.tries<8){if(j.tries===1)toast(`Can't reach ${sendTo} yet. Keep Sonata open on their phone… still trying`);setTimeout(()=>{if(sendJob===j)sendTry()},2500);return}
+ sendJob=null;toast(`Couldn't reach ${sendTo}. Ask them to open Sonata on the same Wi-Fi, then send again`)}
 function offerGot(p){if(!p||!p.song||!/^[0-9a-fA-F.:]+$/.test(p.h||'')||!/^[0-9a-f]{16,40}$/.test(p.tok||'')||!(+p.port>0))return;if(!$('#tap').hidden)tapClose();const g=p.song,who=String(p.n||'Someone').slice(0,20);
  sheet({title:`${who} wants to send you a song`,sub:`"${String(g.t||g.n||'A song').slice(0,80)}"${g.a?' · '+String(g.a).slice(0,60):''}${g.sz?' · '+(g.sz/1048576).toFixed(1)+' MB':''}. It will be saved in Music/Sonata.`,
   items:[['Accept',()=>{SN.receiveSong(`http://${p.h.includes(':')?'['+p.h+']':p.h}:${+p.port}/song/${p.tok}`,String(g.n||g.t||'song.mp3'),String(g.m||'audio/mpeg'));toast('Receiving…')}],['Decline',()=>{}]]})}

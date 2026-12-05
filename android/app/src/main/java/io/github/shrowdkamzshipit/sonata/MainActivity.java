@@ -206,7 +206,10 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/assets/web/index.html");
         connectPlayer();
         handleOpen(getIntent());
-        near = new Nearby(this, this::emit);
+        near = Nearby.get(this);
+        near.setEmit(this::emit);
+        near.port(); // start listening for friends right away
+        Notify.clear(this);
         Cast.init(this, this::emit, near);
         android.content.IntentFilter pf = new android.content.IntentFilter();
         pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
@@ -830,8 +833,14 @@ public class MainActivity extends Activity {
     // ---------- lifecycle ----------
 
     @Override
+    /** Whether Sonata is on screen (otherwise requests also show a notification). */
+    static volatile boolean resumed = false;
+
+    @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        Notify.clear(this);
         main.removeCallbacks(tick);
         main.post(tick);
         if (web != null) web.evaluateJavascript("window.__resume&&__resume()", null);
@@ -853,6 +862,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        resumed = false;
         main.removeCallbacks(tick);
         SonataHce.onTap = null;
         main.removeCallbacks(tapCycle);
@@ -873,7 +883,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         main.removeCallbacks(tick);
-        if (near != null) near.close();
+        if (near != null) {
+            near.stopLooking();
+            near.setEmit(null); // keep the Wi-Fi server running while the app is alive in the background
+        }
         try {
             unregisterReceiver(powerWatch);
         } catch (Exception ignored) {
@@ -1290,6 +1303,9 @@ public class MainActivity extends Activity {
             Jam j = Jam.cur;
             if (j != null) j.spot(cardId(), spot);
         }
+
+        /** Song offers, friend requests and Jam invites that came in while Sonata's screen wasn't open. */
+        @JavascriptInterface public String takePending() { return near == null ? "[]" : near.takePending(); }
 
         /** Cards from phones that touched ours while Sonata was closed. */
         @JavascriptInterface public String takeTaps() {

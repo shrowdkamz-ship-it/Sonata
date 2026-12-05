@@ -36,7 +36,11 @@ class Nearby {
     static final String TYPE = "_sonata._tcp.";
 
     private final Context ctx;
-    private final Consumer<String> emit;
+    private volatile Consumer<String> emit;
+    /** One Wi-Fi server for the whole app, so it keeps answering while Sonata is in the background (and after a tap). */
+    private static Nearby shared;
+    /** Friend requests, song offers and Jam invites that arrived while Sonata's screen wasn't open. */
+    private final java.util.List<String> pending = new java.util.ArrayList<>();
     private final NsdManager nsd;
     private WifiManager.MulticastLock lock;
 
@@ -64,6 +68,44 @@ class Nearby {
     private final Map<String, String> offeredName = new java.util.concurrent.ConcurrentHashMap<>();
     private boolean resolving = false;
 
+    static synchronized Nearby get(Context c) {
+        if (shared == null) shared = new Nearby(c, null);
+        return shared;
+    }
+
+    void setEmit(Consumer<String> e) {
+        emit = e;
+    }
+
+    /** Hands over what arrived while Sonata's screen wasn't open (the app asks for it when it starts). */
+    synchronized String takePending() {
+        JSONArray a = new JSONArray();
+        for (String m : pending) {
+            try {
+                a.put(new JSONObject(m));
+            } catch (Exception ignored) {
+            }
+        }
+        pending.clear();
+        return a.toString();
+    }
+
+    private void send(String m) {
+        String t = "";
+        try {
+            t = new JSONObject(m).optString("t");
+        } catch (Exception ignored) {
+        }
+        boolean ask = t.equals("offer") || t.equals("friendreq") || t.equals("jaminvite");
+        Consumer<String> e = emit;
+        if (e != null) e.accept(m);
+        else if (ask) synchronized (this) {
+            pending.add(m);
+            while (pending.size() > 12) pending.remove(0);
+        }
+        if (ask && !MainActivity.resumed) Notify.show(ctx, m);
+    }
+
     Nearby(Context ctx, Consumer<String> emit) {
         this.ctx = ctx.getApplicationContext();
         this.emit = emit;
@@ -75,8 +117,20 @@ class Nearby {
     synchronized int port() {
         if (server != null) return port;
         try {
-            server = new ServerSocket(0);
-            port = server.getLocalPort();
+            for (int p = 47331; p < 47341 && server == null; p++) {
+                try {
+                    ServerSocket ss = new ServerSocket();
+                    ss.setReuseAddress(true);
+                    ss.bind(new java.net.InetSocketAddress(p));
+                    server = ss;
+                    port = p;
+                } catch (Exception ignored) {
+                }
+            }
+            if (server == null) {
+                server = new ServerSocket(0);
+                port = server.getLocalPort();
+            }
             Thread t = new Thread(this::serve, "sonata-server");
             t.setDaemon(true);
             t.start();
@@ -131,7 +185,7 @@ class Nearby {
             if (path.startsWith("/jam/invite") && first.startsWith("POST")) {
                 JSONObject p = new JSONObject(bodyStr);
                 p.put("h", sock.getInetAddress().getHostAddress());
-                emit.accept(new JSONObject().put("t", "jaminvite").put("p", p).toString());
+                send(new JSONObject().put("t", "jaminvite").put("p", p).toString());
                 out = "{\"ok\":true}";
             } else if (path.startsWith("/jam/")) {
                 Jam j = Jam.cur;
@@ -141,13 +195,13 @@ class Nearby {
                 // someone added this phone as a friend: tell the app (it asks whether to add them back)
                 JSONObject p = new JSONObject(new String(body, 0, got));
                 p.put("h", sock.getInetAddress().getHostAddress());
-                emit.accept(new JSONObject().put("t", "friendreq").put("p", p).toString());
+                send(new JSONObject().put("t", "friendreq").put("p", p).toString());
                 out = me.toString();
             } else if (path.startsWith("/offer") && first.startsWith("POST")) {
                 // a friend wants to send us a song: the app asks whether to accept
                 JSONObject p = new JSONObject(new String(body, 0, got));
                 p.put("h", sock.getInetAddress().getHostAddress());
-                emit.accept(new JSONObject().put("t", "offer").put("p", p).toString());
+                send(new JSONObject().put("t", "offer").put("p", p).toString());
             }
             byte[] b = out.getBytes(StandardCharsets.UTF_8);
             OutputStream o = sock.getOutputStream();
@@ -194,7 +248,7 @@ class Nearby {
         } catch (Exception ignored) {
         }
         String name = offeredName.get(token);
-        emit.accept(new JSONObject().put("t", "sending").put("name", name == null ? "" : name).toString());
+        send(new JSONObject().put("t", "sending").put("name", name == null ? "" : name).toString());
         try (InputStream in = ctx.getContentResolver().openInputStream(u)) {
             if (in == null) throw new java.io.IOException("missing");
             o.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n" + (size >= 0 ? "Content-Length: " + size + "\r\n" : "")
@@ -230,7 +284,7 @@ class Nearby {
             } catch (Exception ignored) {
             }
             try {
-                emit.accept(new JSONObject().put("t", "offered").put("ok", ok).toString());
+                send(new JSONObject().put("t", "offered").put("ok", ok).toString());
             } catch (Exception ignored) {
             }
         }).start();
@@ -273,7 +327,7 @@ class Nearby {
                         got += n;
                         if (got - lastReport > 256 * 1024 && total > 0) {
                             lastReport = got;
-                            emit.accept(new JSONObject().put("t", "recv").put("pct", (int) (got * 100 / total)).toString());
+                            send(new JSONObject().put("t", "recv").put("pct", (int) (got * 100 / total)).toString());
                         }
                     }
                 }
@@ -285,7 +339,7 @@ class Nearby {
                 } else {
                     android.media.MediaScannerConnection.scanFile(ctx, new String[]{file.getAbsolutePath()}, null, null);
                 }
-                emit.accept(new JSONObject().put("t", "recv").put("done", true).put("ok", true).put("name", name).toString());
+                send(new JSONObject().put("t", "recv").put("done", true).put("ok", true).put("name", name).toString());
             } catch (Exception e) {
                 if (target != null) {
                     try {
@@ -294,7 +348,7 @@ class Nearby {
                     }
                 }
                 try {
-                    emit.accept(new JSONObject().put("t", "recv").put("done", true).put("ok", false).toString());
+                    send(new JSONObject().put("t", "recv").put("done", true).put("ok", false).toString());
                 } catch (Exception ignored) {
                 }
             }
@@ -486,7 +540,7 @@ class Nearby {
             for (JSONObject p : found.values()) a.put(p);
         }
         try {
-            emit.accept(new JSONObject().put("t", "near").put("list", a).toString());
+            send(new JSONObject().put("t", "near").put("list", a).toString());
         } catch (Exception ignored) {
         }
     }

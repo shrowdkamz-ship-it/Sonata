@@ -33,7 +33,20 @@ public class SonataHce extends HostApduService {
                 int len = apdu[4] & 0xFF;
                 byte[] aid = Arrays.copyOfRange(apdu, 5, 5 + len);
                 if (!Arrays.equals(aid, AID)) return NO;
-                return withOk(card(this).getBytes(StandardCharsets.UTF_8));
+                // start (or keep) the Wi-Fi server, so a song or invite sent right after the tap can arrive
+                // even if Sonata was closed, and answer with this phone's address as it is right now
+                String c = card(this);
+                try {
+                    Nearby n = Nearby.get(getApplicationContext());
+                    int port = n.port();
+                    String host = n.host();
+                    JSONObject o = new JSONObject(c);
+                    if (port > 0) o.put("port", port);
+                    if (!host.isEmpty()) o.put("h", host);
+                    c = o.toString();
+                } catch (Exception ignored) {
+                }
+                return withOk(c.getBytes(StandardCharsets.UTF_8));
             }
             if (apdu.length >= 5 && apdu[0] == (byte) 0x80 && apdu[1] == 0x10) {
                 // the other phone's card
@@ -47,6 +60,7 @@ public class SonataHce extends HostApduService {
                     JSONArray a = new JSONArray(sp.getString("taps", "[]"));
                     a.put(p);
                     sp.edit().putString("taps", a.toString()).apply();
+                    Notify.show(this, new JSONObject().put("t", "tap").put("p", p).toString());
                 }
                 return OK;
             }

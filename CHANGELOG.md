@@ -2,6 +2,14 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.22
+**Fixed**
+- **"Request failed" when sending a song to a friend on the same Wi-Fi.** Each time Sonata opened, its Wi-Fi connection got a new random number, so saved friends' addresses went out of date. Sonata now keeps the same one, and if a friend's phone doesn't answer straight away it keeps trying for about 20 seconds with their newest address.
+- **Tapping phones when the other phone isn't in Sonata.** The tap now wakes Sonata up on their phone in the background, so the song can arrive even if Sonata was closed.
+
+**Added**
+- **Notifications for requests.** When Sonata isn't on screen, a friend's song, friend request, Jam invite or a phone tap shows a notification ("Kenzo wants to send you a song"). Tap it to open Sonata and accept.
+
 ## 1.0.21
 **Fixed**
 - **Jam: the host can control the music again.** If you started a Jam from Connect with nothing playing, Play/Pause and Next stopped working once someone joined. They work now.
