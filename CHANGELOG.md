@@ -2,6 +2,13 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.24
+**Added**
+- **Flowing background.** The song's colours now drift slowly behind the player and lyrics, stretching and melting into each other, and fade into the next song's colours. Turn it on or off in Settings → General → Flowing background. It pauses by itself on Battery saver or low battery, and when your phone is set to reduce motion.
+
+**Changed**
+- **Shorter song menu.** "Album" and "Artist" moved into **Track details**, where you can tap the artist or album name to open it.
+
 ## 1.0.23
 **Fixed**
 - **"Request failed" when sending a song to a friend on the same Wi-Fi.** Each time Sonata opened, its Wi-Fi connection got a new random number, so saved friends' addresses went out of date. Sonata now keeps the same one, and if a friend's phone doesn't answer straight away it keeps trying for about 20 seconds with their newest address.
