@@ -4,7 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
-## 1.0.3
+## 1.0.4
+- **Choosing your music folder works now.** It opens the normal Windows folder window: pick the folder and click **Use this folder** (songs don't show in that window, only folders; that's normal). Sonata then finds every song inside, sub-folders too.
+- **No more "allow access" pop-ups.** Sonata remembers the folder and plays your songs straight away every time you open it.
+- **Rescan** in Settings picks up songs you've added to the folder since.
+
 - The lyrics screen is no longer squished: the cover, buttons and text now resize to fit your window, on small laptops and big screens alike.
 
 ## 1.0.2

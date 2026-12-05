@@ -1,5 +1,5 @@
 // Sonata for PC: the window, the app files, and a few things the page can't do by itself.
-const { app, BrowserWindow, protocol, net, session, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -8,7 +8,80 @@ const { pathToFileURL } = require('url');
 // (saved data, folder access and online lyrics all work), but everything comes from inside the app.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+  // media://local/<path> gives the page the songs inside the music folders you chose, and nothing else
+  { scheme: 'media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
+
+/* ---------- music folders ---------- */
+const SONG = /\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i;
+const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg' };
+const ROOTS_FILE = () => path.join(app.getPath('userData'), 'folders.json');
+let roots = [];
+function loadRoots() {
+  try {
+    roots = JSON.parse(fs.readFileSync(ROOTS_FILE(), 'utf8')).filter((r) => typeof r === 'string');
+  } catch {
+    roots = [];
+  }
+}
+function saveRoots() {
+  try {
+    fs.writeFileSync(ROOTS_FILE(), JSON.stringify(roots));
+  } catch {}
+}
+const norm = (p) => path.resolve(p).toLowerCase();
+const allowed = (p) => roots.some((r) => {
+  const a = norm(r), b = norm(p);
+  return b === a || b.startsWith(a.endsWith(path.sep) ? a : a + path.sep);
+});
+
+// Every song inside a folder (and its sub-folders), skipping hidden and system folders.
+async function walk(dir, out, root, depth = 0) {
+  if (depth > 12 || out.length > 50000) return;
+  let ents;
+  try {
+    ents = await fs.promises.readdir(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const e of ents) {
+    if (e.name.startsWith('.') || e.name.startsWith('$')) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) await walk(p, out, root, depth + 1);
+    else if (e.isFile() && SONG.test(e.name)) {
+      try {
+        const st = await fs.promises.stat(p);
+        out.push({ fp: p, name: e.name, rel: path.relative(root, p).split(path.sep).join('/'), size: st.size, mtime: Math.round(st.mtimeMs) });
+      } catch {}
+    }
+  }
+}
+
+// Serves a song file, including just a part of it (so tags and covers can be read without loading the whole file).
+async function serveSong(req) {
+  const u = new URL(req.url);
+  const fp = decodeURIComponent(u.pathname.replace(/^\//, ''));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-length,content-range,accept-ranges' };
+  if (!fp || !allowed(fp) || !SONG.test(fp)) return new Response('Not found', { status: 404, headers: cors });
+  let st;
+  try {
+    st = await fs.promises.stat(fp);
+  } catch {
+    return new Response('Not found', { status: 404, headers: cors });
+  }
+  const type = TYPES[path.extname(fp).slice(1).toLowerCase()] || 'application/octet-stream';
+  const base = { ...cors, 'content-type': type, 'accept-ranges': 'bytes' };
+  if (req.method === 'HEAD') return new Response(null, { status: 200, headers: { ...base, 'content-length': String(st.size) } });
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+  if (m && st.size > 0) {
+    let start = m[1] === '' ? Math.max(0, st.size - Number(m[2])) : Number(m[1]);
+    let end = m[1] !== '' && m[2] !== '' ? Math.min(Number(m[2]), st.size - 1) : st.size - 1;
+    if (start > end || start >= st.size) return new Response(null, { status: 416, headers: { ...base, 'content-range': `bytes */${st.size}` } });
+    const stream = fs.createReadStream(fp, { start, end });
+    return new Response(require('stream').Readable.toWeb(stream), { status: 206, headers: { ...base, 'content-length': String(end - start + 1), 'content-range': `bytes ${start}-${end}/${st.size}` } });
+  }
+  return new Response(require('stream').Readable.toWeb(fs.createReadStream(fp)), { status: 200, headers: { ...base, 'content-length': String(st.size) } });
+}
 
 const APP_DIR = path.join(__dirname, 'app');
 const STATE = () => path.join(app.getPath('userData'), 'window.json');
@@ -94,6 +167,24 @@ app.whenReady().then(() => {
   const fromApp = (wc) => !!wc && wc.getURL().startsWith('app://sonata/');
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(fromApp(wc) && OK.has(perm)));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => fromApp(wc) && OK.has(perm));
+
+  loadRoots();
+  protocol.handle('media', serveSong);
+
+  // The normal Windows "choose a folder" window
+  ipcMain.handle('sonata:pickFolder', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Choose your music folder', buttonLabel: 'Use this folder', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    roots = [r.filePaths[0]];
+    saveRoots();
+    return r.filePaths[0];
+  });
+  ipcMain.handle('sonata:folders', () => roots.slice());
+  ipcMain.handle('sonata:scan', async () => {
+    const out = [];
+    for (const r of roots) await walk(r, out, r);
+    return out;
+  });
 
   ipcMain.on('sonata:version', (e) => {
     e.returnValue = app.getVersion();
