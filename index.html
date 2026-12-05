@@ -404,6 +404,8 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#tap.hit .twv{display:none}#tap.hit .tcard{animation-duration:.01s;animation-delay:0s}}
 
 
+/* ---------- Track details: tap the artist or album to open it ---------- */
+.kvl{display:inline-flex;align-items:center;gap:4px;color:var(--ac);font-weight:700;text-align:right;margin-left:10px}.kv b .kvl:first-child{margin-left:0}
 /* ---------- Play on TV ---------- */
 /* the player as the TV remote (while playing on a TV) */
 #pl.tvmode .art.big,#pl.tvmode .pr,#pl.tvmode #lyb{display:none!important}
@@ -881,8 +883,6 @@ function songMenu(i,ctx){const s=songs[i];if(!s)return;const it=[['Add to playli
  if(ctx==='pl'&&curPl)it.push(['Remove from this playlist',()=>{curPl.ids=curPl.ids.filter(x=>x!==s.path);savePls();renderPl();shelfR();toast('Removed from '+curPl.name)}]);
  if(ctx==='player'&&NATIVE)it.unshift(['Audio space: '+['Off','3D','8D'][cfg.space||0],()=>sheet({title:'Audio space',sub:'Best with headphones',items:[0,1,2].map(v=>[(v===(cfg.space||0)?'✓  ':'')+['Off','3D: music sits around you','8D: music circles your head'][v],()=>setSpace(v)])})]);
  it.push(['Share',()=>shareSong(s)],...(NATIVE&&SN.sendSong?[['Send to a friend',()=>sendSheet(i)]]:[]),['Track details',()=>details(i)]);
- if(s.album)it.push(['Album: '+s.album,()=>goAlbum(s.album)]);
- if(s.artist!=='Unknown artist')artistsOf(s.artist).slice(0,3).forEach(a=>it.push(['Artist: '+a,()=>goArtist(a)]));
  it.push(['Delete from phone',()=>delSong(s),'dg']);sheet({title:s.title,sub:s.artist,items:it})}
 function enqueue(i,next,quiet){if(cur<0||!q.length){play(i,[i]);return}
  if(q[qi]===i&&cfg.nodup){if(!quiet)toast('That song is already playing');return}
@@ -891,7 +891,10 @@ function enqueue(i,next,quiet){if(cur<0||!q.length){play(i,[i]);return}
 async function shareSong(s){if(NATIVE){SN.share(s.nid,s.title);return}try{const f=await s.h.getFile(),fl=new File([f],(s.h&&s.h.name)||f.name,{type:f.type||'audio/mpeg'});if(navigator.canShare&&navigator.canShare({files:[fl]}))await navigator.share({files:[fl],title:s.title});else toast("This browser can't share music files")}catch(e){if(e.name!=='AbortError')toast("Couldn't share that song")}}
 async function details(i){const s=songs[i],st=stats[s.path]||{};let f=null,d=0;if(NATIVE){f={name:s.path,size:s.size||0};d=(s.dur||0)/1000}else try{f=await s.h.getFile();d=await new Promise(ok=>{const a=new Audio(),u=URL.createObjectURL(f);a.preload='metadata';const end=v=>{URL.revokeObjectURL(u);ok(v)};a.onloadedmetadata=()=>end(a.duration);a.onerror=()=>end(0);a.src=u})}catch{}
  const row=(k,v)=>`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`,L=LY[s.path];
- sheet({title:'Track details',html:[row('Title',s.title),row('Artist',s.artist),row('Album',s.album||'None'),row('Length',d?fmt(d):'Unknown'),row('Format',f?(f.name.split('.').pop()||'').toUpperCase():'Unknown'),row('Size',f?(f.size/1048576).toFixed(1)+' MB':'Unknown'),row('Location',s.path),row('Plays',String(st.p||0)),row('Last played',st.t?new Date(st.t).toLocaleString():'Never'),row('Lyrics',L?(L.s?'Synced, saved':'Saved'):'None')].join('')})}
+ const go=(kind,v)=>`<button class="kvl" data-go${kind}="${esc(v)}">${esc(v)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`,
+  arts=s.artist&&s.artist!=='Unknown artist'?artistsOf(s.artist).slice(0,3):[];
+ sheet({title:'Track details',html:[row('Title',s.title),arts.length?`<div class="kv"><span>${arts.length>1?'Artists':'Artist'}</span><b>${arts.map(a=>go('ar',a)).join('')}</b></div>`:row('Artist',s.artist),s.album?`<div class="kv"><span>Album</span><b>${go('al',s.album)}</b></div>`:row('Album','None'),row('Length',d?fmt(d):'Unknown'),row('Format',f?(f.name.split('.').pop()||'').toUpperCase():'Unknown'),row('Size',f?(f.size/1048576).toFixed(1)+' MB':'Unknown'),row('Location',s.path),row('Plays',String(st.p||0)),row('Last played',st.t?new Date(st.t).toLocaleString():'Never'),row('Lyrics',L?(L.s?'Synced, saved':'Saved'):'None')].join(''),
+  init:el=>{el.querySelectorAll('[data-goar]').forEach(b=>b.onclick=()=>{closeSheet();goArtist(b.dataset.goar)});el.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{closeSheet();goAlbum(b.dataset.goal)})}})}
 function delSong(s){confirmS('Delete this song from your phone?','"'+s.title+'" will be permanently deleted from your phone. This can\'t be undone.','Delete',async()=>{
  if(NATIVE){pendDel=s;SN.del(s.nid);return}
  if(!dir||!dir.getDirectoryHandle){toast("Songs picked one by one can't be deleted from here");return}
