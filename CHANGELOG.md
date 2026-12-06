@@ -2,6 +2,14 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.28
+**Fixed**
+- **Casting works smoothly again.** In 1.0.27 the TV played songs in a new way (for 3D/8D), and some TVs then told the phone the song had failed even though it was playing. That showed "The TV couldn't play…", broke pause and play from the phone, and made the sound stutter. The TV is back to playing songs the normal way.
+- **No more resending.** If a TV says a song failed, your phone now first checks whether it's actually playing. It only tries the song again if the TV really stopped, at most twice, and never in a quick loop.
+
+**Changed**
+- **No 3D/8D while casting.** While you play on a TV, the row under the cover has the queue, like and add to playlist. 3D/8D on your phone works as before.
+
 ## 1.0.27
 **Fixed**
 - **Pause and play reach the TV every time.** When you pause or play on your phone while casting, Sonata now checks that the TV really did it, and sends it again if it didn't. Pausing with the TV remote still pauses your phone too.

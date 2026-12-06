@@ -4,6 +4,13 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.12
+**Fixed**
+- **Play on TV is back to normal.** The TV plays songs the normal way again, which fixes stuttering sound and lost control on some TVs.
+
+**Changed**
+- **No 3D/8D while playing on a TV.** The headphones button hides while you play on a TV. 3D/8D on your PC works as before.
+
 ## 1.0.11
 **Fixed**
 - **Sharper covers on the TV.** When you play on a TV, it now gets a big, clear version of the cover a moment after the song starts.

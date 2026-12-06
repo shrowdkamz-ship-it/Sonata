@@ -221,7 +221,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #npfav{width:44px;height:44px;color:var(--tx)}#npfav.on{color:#f472b6}#npfav.on svg{fill:currentColor}
 :root.dk #lycl{position:fixed;left:32px;top:20px;z-index:2}
 :root.dk #ly .lyh{grid-template-columns:minmax(0,1fr) auto auto}:root.dk #npmenu{position:fixed;right:32px;top:20px;z-index:2;width:44px;height:44px;border-radius:50%;background:var(--gb2,rgba(255,255,255,.14));color:var(--tx);display:grid;place-items:center}:root:not(.dk) #npmenu{display:none}#npsp{width:44px;height:44px;color:var(--tx)}
-.spx b{display:none;font-size:14px;font-weight:800}.fsk.spx b{font-size:12.5px}.spx.on svg{display:none}.spx.on b{display:block}.spx.on{color:var(--ac)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ac) 60%,transparent)}
+:root.casting .spx,:root.casting #spb{display:none!important}.spx b{display:none;font-size:14px;font-weight:800}.fsk.spx b{font-size:12.5px}.spx.on svg{display:none}.spx.on b{display:block}.spx.on{color:var(--ac)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ac) 60%,transparent)}
 .nph{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(0,0,0,.25)}
 .nph button{height:36px;padding:0 18px;border-radius:999px;font-weight:700;font-size:14px;color:#d0d1d7}.nph button[aria-pressed=true]{background:rgba(255,255,255,.16);color:#fff;font-weight:800}.nph button:hover{color:#fff}
 :root.dk .npc{container-type:inline-size;grid-column:1;grid-row:3;display:flex;flex-direction:column}
@@ -933,7 +933,7 @@ let cfg=JSON.parse(JSON.stringify(CF0)),pls=[],curPl=null,ppEdit=false,PI=new Ma
 let xfading=false,xfT=0,fails=0,sleepT=0,sleepAt=0,sleepEnd=false,actx=null,ans=new Map(),silT=0,quiet=0,silLast=0,tt=0;
 const saveCfg=()=>kv('cfg',cfg).catch(()=>{});
 const SPN=['Off','3D · music sits around you. Best with headphones','8D · music circles your head. Best with headphones'];
-function setSpace(v){cfg.space=v;saveCfg();if(NATIVE)SN.setSpace(v);else if(PC){castSpace();try{if(v)audioGraph();if(SPC)SPC.set(v);if(actx&&actx.state!=='running'&&!au.paused)actx.resume()}catch{}}spaceUI();toast(v?(v===1?'3D audio on':'8D audio on'):'Audio space off')}
+function setSpace(v){cfg.space=v;saveCfg();if(NATIVE)SN.setSpace(v);else if(PC){try{if(v)audioGraph();if(SPC)SPC.set(v);if(actx&&actx.state!=='running'&&!au.paused)actx.resume()}catch{}}spaceUI();toast(v?(v===1?'3D audio on':'8D audio on'):'Audio space off')}
 function spaceUI(){const v=cfg.space||0;$('#v-space').textContent=SPN[v];$('#seg-space').querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});{const e8=$('#plh .sp8');if(e8)e8.textContent=v?' · '+['','3D','8D'][v]:''}const sb=$('#spb');sb.classList.toggle('on',!!v);sb.querySelector('b').textContent=['','3D','8D'][v];sb.setAttribute('aria-label','Audio space: '+['off','3D','8D'][v]+'. Tap for '+['3D','8D','off'][v]);
  document.querySelectorAll('.spx').forEach(x=>{x.classList.toggle('on',!!v);x.querySelector('b').textContent=['','3D','8D'][v];x.title=['Audio space: off. Click for 3D','3D: music sits around you. Click for 8D','8D: music circles your head. Click to turn off'][v];x.setAttribute('aria-label',x.title)});
  const d=$('#dksp');if(d){d.classList.toggle('on',!!v);d.querySelector('b').textContent=['','3D','8D'][v];d.title=['Audio space: off. Click for 3D','3D: music sits around you. Click for 8D','8D: music circles your head. Click to turn off'][v];d.setAttribute('aria-label',d.title)}}
@@ -1243,7 +1243,7 @@ window.__nat=e=>{try{
  else if(e.t==='jam'){jamGot(e)}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
  else if(e.t==='cast'){castGot(e)}
- else if(e.t==='castinfo'){castInfo=e;if(e.space==='unsupported')toast("This TV can't do 3D/8D. It plays normally")}
+ else if(e.t==='castinfo'){castInfo=e}
  else if(e.t==='castmedia'){castMedia(e)}
  else if(e.t==='jamend'){jamEnded(e)}
  else if(e.t==='jamfail'){jamFail(e)}
@@ -1349,7 +1349,6 @@ function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(
    in the song all go to the TV. If someone pauses with the TV's own remote, the PC pauses too. */
 const leadTxt=v=>{v=Math.round((+v||0)*10)/10;return !v?'In time':Math.abs(v)+' s '+(v>0?'earlier':'later')};
 function castLead(){if(CAST&&CAST.st==='on')PC.cast.custom({t:'lead',o:+cfg.tvLead||0})}
-function castSpace(){if(CAST&&CAST.st==='on')PC.cast.custom({t:'space',v:+cfg.space||0})}
 var CAST=null,castL=[],castWant='',castLooked=false,castSince=0,castNoneT=0,castCT=0,castInfo=null,castKey='',castQuiet=0,castSent={},castT=0;
 const TVI='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
 const castOk=()=>!!(PC&&PC.cast);
@@ -1390,7 +1389,7 @@ function castGot(e){const was=CAST;
  CAST=null;castKey='';A.forEach(x=>x.muted=false);castHead();
  if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet();
  const m=e.st==='fail'?`Couldn't connect to ${e.n||castWant||'the TV'}. Check it's on and on the same Wi-Fi`:was&&was.st==='on'?'Stopped playing on '+(was.n||'the TV'):'';if(m)toast(m)}
-function castHead(){if(!(CAST&&CAST.st==='on'))A.forEach(x=>{if(x.playbackRate!==(+cfg.speed||1)&&!JAM)x.playbackRate=+cfg.speed||1});const on=!!(CAST&&CAST.st==='on'),b=$('#dktv');if(b){b.hidden=!on;b.querySelector('span').textContent=on?CAST.n||'TV':''}
+function castHead(){document.documentElement.classList.toggle('casting',!!(CAST&&CAST.st==='on'));if(!(CAST&&CAST.st==='on'))A.forEach(x=>{if(x.playbackRate!==(+cfg.speed||1)&&!JAM)x.playbackRate=+cfg.speed||1});const on=!!(CAST&&CAST.st==='on'),b=$('#dktv');if(b){b.hidden=!on;b.querySelector('span').textContent=on?CAST.n||'TV':''}
  if(JAM)return;$('#plh').innerHTML=on?`<span class="plcast" id="plcast" role="button" tabindex="0" title="Playing on ${esc(CAST.n)}. Click for TV volume or to stop">${TVI.replace(/22/g,'15')}<span>${esc(CAST.n)}</span></span>`:'Now playing<span class="sp8"></span>'}
 $('#dktv').onclick=()=>castSheet();document.addEventListener('click',e=>{if(e.target.closest('#plcast')){e.stopPropagation();castSheet()}},true);
 /* the song the PC is playing goes to the TV */
@@ -1404,7 +1403,7 @@ async function castLoadCur(force){if(!CAST||CAST.st!=='on')return;const s=cs();i
 /* colours, lyrics and the cover for the TV page */
 function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(async()=>{const s=cs();if(!s||castKey!==s.path)return;const st=document.documentElement.style,cols=['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean),ly=cfg.tvly===false?null:(LY[s.path]||null),key=cols.join()+'|'+(ly?JSON.stringify(ly).length:0)+'|'+(cfg.tvly!==false);
  if(castSent.k===key&&castSent.p===s.path)return;const artToo=castSent.p!==s.path;castSent={k:key,p:s.path};
- castLead();castSpace();if(cols.length)PC.cast.custom({t:'colors',colors:cols});const m={t:'lyrics',lyrics:ly};if(JSON.stringify(m).length<60000)PC.cast.custom(m);
+ castLead();if(cols.length)PC.cast.custom({t:'colors',colors:cols});const m={t:'lyrics',lyrics:ly};if(JSON.stringify(m).length<60000)PC.cast.custom(m);
  if(artToo){const d=await castArtData(s);if(cs()===s)PC.cast.custom({t:'art',data:d});
   // then a sharp cover (up to 900 px) in pieces: one message to the TV can't be bigger than 64 KB
   const big=await castArtData(s,900,400000);if(big&&big.length>d.length&&cs()===s){const k=s.path+'#'+Date.now(),n=Math.ceil(big.length/50000);for(let i=0;i<n;i++)PC.cast.custom({t:'artp',k,i,n,d:big.slice(i*50000,(i+1)*50000)})}}},400)}

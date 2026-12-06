@@ -60,7 +60,7 @@ cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-event
 </style>
 </head>
 <body>
-<audio id="aud" crossorigin="anonymous" style="display:none"></audio>
+<cast-media-player></cast-media-player>
 <div id="stage">
  <div id="bg"></div><div id="shade"></div>
  <div class="brand"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="#fff"/><path d="M50.5 70V22" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>Sonata</div>
@@ -104,30 +104,6 @@ addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventL
 {let n=0;const early=setInterval(()=>{fit();if(++n>20)clearInterval(early)},250);setInterval(fit,3000)}
 
 /* ---------- what is showing ---------- */
-/* ================= 3D and 8D sound on the TV (made for headphones and good speakers) =================
-   The same as Sonata for PC: 3D puts the music on two virtual speakers in front of you with a soft room;
-   8D slowly circles the music around you. The bass stays centred and a limiter keeps loud songs clean. */
-let actx=null,SPC=null,spaceNow=0;
-function roomIR(c){const len=Math.floor(c.sampleRate*1.2),b=c.createBuffer(2,len,c.sampleRate),pre=Math.floor(c.sampleRate*.012);
- for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let lp=0,e=0;for(let i=0;i<len;i++){lp+=((Math.random()*2-1)-lp)*.3;d[i]=i<pre?0:lp*Math.pow(1-i/len,4);e+=d[i]*d[i]}const k=1/Math.sqrt(e||1);for(let i=0;i<len;i++)d[i]*=k}return b}
-function spaceChain(c,bus){const G=v=>{const g=c.createGain();g.gain.value=v;return g},out=c.createDynamicsCompressor();
- out.knee.value=2;out.attack.value=.003;out.release.value=.25;out.threshold.value=0;out.ratio.value=1;out.connect(c.destination);
- const dry=G(1);bus.connect(dry);dry.connect(out);
- const lp=c.createBiquadFilter(),hp=c.createBiquadFilter();lp.type='lowpass';hp.type='highpass';lp.frequency.value=hp.frequency.value=150;lp.Q.value=hp.Q.value=.6;
- bus.connect(lp);bus.connect(hp);const bass=G(0);lp.connect(bass);bass.connect(out);
- const pan=(x,z)=>{const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='linear';p.rolloffFactor=0;p.positionX.value=x;p.positionY.value=0;p.positionZ.value=z;return p};
- const wet=G(1),room=c.createConvolver(),roomG=G(0);room.buffer=roomIR(c);wet.connect(out);wet.connect(room);room.connect(roomG);roomG.connect(out);
- const w3=G(0);w3.channelCount=2;w3.channelCountMode='explicit';w3.channelInterpretation='speakers';const sp=c.createChannelSplitter(2),pL=pan(-1,-1),pR=pan(1,-1),m3=G(.62);hp.connect(w3);w3.connect(sp);sp.connect(pL,0);sp.connect(pR,1);pL.connect(m3);pR.connect(m3);m3.connect(wet);
- const w8=G(0),mono=G(.75),muff=c.createBiquadFilter(),p8=pan(0,-1.3),m8=G(1.35);mono.channelCount=1;mono.channelCountMode='explicit';muff.type='lowpass';muff.frequency.value=20000;
- hp.connect(w8);w8.connect(mono);mono.connect(muff);muff.connect(p8);p8.connect(m8);m8.connect(wet);
- let t8=0;
- return{set(m){const t=c.currentTime,T=.1;dry.gain.setTargetAtTime(m?0:1,t,T);bass.gain.setTargetAtTime(m?1:0,t,T);w3.gain.setTargetAtTime(m===1?1:0,t,T);w8.gain.setTargetAtTime(m===2?1:0,t,T);roomG.gain.setTargetAtTime(m===2?.3:m===1?.22:0,t,T);
-  out.threshold.setTargetAtTime(m?-1.5:0,t,.05);out.ratio.setTargetAtTime(m?20:1,t,.05);
-  clearInterval(t8);t8=0;if(m===2){const t0=performance.now();t8=setInterval(()=>{const a=(performance.now()-t0)/12000*2*Math.PI,x=Math.sin(a)*1.3,z=-Math.cos(a)*1.3,n=c.currentTime;
-   p8.positionX.setTargetAtTime(x,n,.06);p8.positionZ.setTargetAtTime(z,n,.06);muff.frequency.setTargetAtTime(z>0?20000-z/1.3*13000:20000,n,.12)},50)}}}}
-function spaceSet(v){if(v===spaceNow&&(v===0||SPC))return;const el=window.__aud;
- if(v&&!SPC){try{if(!el)throw 0;actx=new(window.AudioContext||window.webkitAudioContext)();const bus=actx.createGain();SPC=spaceChain(actx,bus);actx.createMediaElementSource(el).connect(bus)}catch(e){SPC=null;window.__tell&&window.__tell({t:'tvinfo',space:'unsupported'});return}}
- spaceNow=v;if(SPC){if(actx.state!=='running')actx.resume();SPC.set(v)}window.__tell&&window.__tell({t:'tvinfo',space:v})}
 let song=null,ly=null,clock=()=>({t:0,d:0,playing:false}),artParts={};
 /* "Lyrics timing on TV" from the phone or PC: seconds the lyrics run early (+) or late (-), remembered by this TV */
 let lead=0;try{lead=Math.max(-2,Math.min(2,+localStorage.getItem('sonataLead')||0))}catch(e){}
@@ -189,11 +165,8 @@ if(!DEMO){
   /* the sharp cover comes in pieces (one message can't be bigger than 64 KB) */
   else if(d.t==='artp'&&typeof d.d==='string'){const P=artParts[d.k]||(artParts[d.k]={n:+d.n||1,got:0,a:[]});if(P.a[d.i]==null){P.a[d.i]=d.d;P.got++}
    if(P.got>=P.n){const full=P.a.join('');delete artParts[d.k];if(/^data:image\/(jpeg|png);base64,/.test(full)){const im=new Image();im.onload=()=>{song.art=full;song.sharp=true;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${full}")`)};im.src=full}}}
-  else if(d.t==='space'){spaceSet(Math.max(0,Math.min(2,d.v|0)))}
   else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
  ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
- // our own <audio>, so 3D/8D can reach the sound; if that's refused, the Cast player makes its own as before
- try{const el=document.getElementById('aud');el.crossOrigin='anonymous';pm.setMediaElement(el);window.__aud=el}catch(e){window.__aud=null;document.body.appendChild(document.createElement('cast-media-player'))}
  const opts=new cast.framework.CastReceiverOptions();opts.maxInactivity=3600;opts.disableIdleTimeout=false;opts.supportedCommands=cast.framework.messages.Command.ALL_BASIC_MEDIA;
  ctx.start(opts);
 }else{

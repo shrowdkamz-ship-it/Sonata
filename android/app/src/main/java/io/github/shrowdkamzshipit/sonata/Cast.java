@@ -66,6 +66,10 @@ final class Cast {
     private ExoPlayer local;
     private String loadedId = null;
     private long quietUntil = 0; // ignore TV updates right after we told the TV what to do
+    // a song the TV says failed is sent again at most twice, and never more than once every 8 seconds
+    private String retryId = null;
+    private int reloads = 0;
+    private long lastReload = 0;
     // play/pause: your tap always goes to the TV (never held back); a change the TV asked for isn't sent back
     private Boolean echoPwr = null;
     private long echoUntil = 0, cmdUntil = 0;
@@ -419,12 +423,27 @@ final class Cast {
                 .setCurrentTime(Math.max(0, local.getCurrentPosition()))
                 .build();
         loadedId = id;
+        if (!id.equals(retryId)) {
+            retryId = id;
+            reloads = 0;
+        }
         quietUntil = System.currentTimeMillis() + 2500;
+        final String title = m.title == null ? "" : m.title.toString();
         rmc.load(req).setResultCallback(r -> {
             if (r.getStatus().isSuccess()) {
                 sendArt(id);
                 sendLyrics(id);
-            } else state("songfail", m.title == null ? "" : m.title.toString());
+                return;
+            }
+            // Some TVs report a problem even though the song plays fine. Look again a moment later,
+            // and only say it failed if the TV really isn't playing it.
+            main.postDelayed(() -> {
+                if (rmc == null || !id.equals(loadedId)) return;
+                if (tvHasSong()) {
+                    sendArt(id);
+                    sendLyrics(id);
+                } else state("songfail", title);
+            }, 2500);
         });
     }
 
@@ -527,6 +546,18 @@ final class Cast {
         }
     }
 
+    /** True if the TV is playing (or getting ready to play) a song right now. */
+    private boolean tvHasSong() {
+        try {
+            MediaStatus ms = rmc == null ? null : rmc.getMediaStatus();
+            if (ms == null) return false;
+            int st = ms.getPlayerState();
+            return st == MediaStatus.PLAYER_STATE_PLAYING || st == MediaStatus.PLAYER_STATE_BUFFERING || st == MediaStatus.PLAYER_STATE_PAUSED;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     // ---------- the phone follows the TV (TV remote, Google Home, drift) ----------
 
     private final RemoteMediaClient.Callback remote = new RemoteMediaClient.Callback() {
@@ -580,7 +611,11 @@ final class Cast {
                             nudge = want;
                             local.setPlaybackParameters(new PlaybackParameters(want));
                         }
-                    } else if (ms != null && ms.getPlayerState() == MediaStatus.PLAYER_STATE_IDLE && ms.getIdleReason() == MediaStatus.IDLE_REASON_ERROR) {
+                    } else if (ms != null && ms.getPlayerState() == MediaStatus.PLAYER_STATE_IDLE && ms.getIdleReason() == MediaStatus.IDLE_REASON_ERROR
+                            && mi != null && loadedId.equals(mi.mediaId) && reloads < 2 && System.currentTimeMillis() - lastReload > 8000) {
+                        // the TV stopped with an error: try the song once or twice more, never in a quick loop
+                        reloads++;
+                        lastReload = System.currentTimeMillis();
                         loadCurrent();
                     }
                     if (local.getVolume() != 0f) local.setVolume(0f);
