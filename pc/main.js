@@ -1,5 +1,5 @@
 // Sonata for PC: the window, the app files, and a few things the page can't do by itself.
-const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog, Notification } = require('electron');
+const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog, Notification, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -167,6 +167,14 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   win.on('close', saveState);
   win.on('focus', () => win.flashFrame(false));
+  // the floating bubble: shown while Sonata is minimised and music plays, gone when Sonata is back
+  win.on('minimize', () => bubbleMaybe());
+  win.on('hide', () => bubbleMaybe());
+  win.on('restore', bubbleHide);
+  win.on('show', bubbleHide);
+  win.on('focus', bubbleHide);
+  // closing Sonata closes its small windows too (the bubble, the floating mini player)
+  win.on('closed', () => BrowserWindow.getAllWindows().forEach((w) => w.destroy()));
 
   // The window's expand (maximize) button fills the whole screen, over the taskbar too.
   // Moving the mouse to the top edge shows Sonata's own minimize / expand / close buttons (pc/app/index.html, #wbar).
@@ -271,6 +279,7 @@ app.whenReady().then(() => {
   });
 
   wifi();
+  bubbleWire();
 
   ipcMain.on('sonata:winMin', () => win && win.minimize());
   ipcMain.on('sonata:winFull', (_e, on) => win && win.setFullScreen(!!on));
@@ -296,6 +305,126 @@ app.whenReady().then(() => {
 
   createWindow();
 });
+
+/* ---------- the floating bubble and its mini bar (app/bubble.html) ----------
+   While Sonata is minimised and music plays, a small round Sonata bubble floats on top of other windows.
+   Drag it anywhere (it snaps to the nearest side and remembers where it was); click it for the mini bar. */
+let bub = null, bubSt = { has: false }, bubMode = 'bubble', bubDrag = null, bubAt = null;
+const BUBF = () => path.join(app.getPath('userData'), 'bubble.json');
+const BUB = { w: 84, h: 84 }, BAR = { w: 600, h: 104 };
+function bubArea(x, y) {
+  return screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) }).workArea;
+}
+function bubHome() {
+  if (bubAt) return bubAt;
+  try {
+    const p = JSON.parse(fs.readFileSync(BUBF(), 'utf8'));
+    const a = bubArea(p.x, p.y);
+    if (p.x >= a.x - 20 && p.x <= a.x + a.width && p.y >= a.y - 20 && p.y <= a.y + a.height) return (bubAt = p);
+  } catch {}
+  const a = screen.getPrimaryDisplay().workArea;
+  return (bubAt = { x: a.x + a.width - BUB.w - 12, y: a.y + Math.round(a.height * 0.4) });
+}
+function bubSide() {
+  const p = bubHome(), a = bubArea(p.x, p.y);
+  return p.x + BUB.w / 2 < a.x + a.width / 2 ? 'left' : 'right';
+}
+function bubSend() {
+  if (bub && !bub.isDestroyed()) bub.webContents.send('bub:state', { ...bubSt, mode: bubMode, side: bubSide() });
+}
+function bubPlace() {
+  if (!bub || bub.isDestroyed()) return;
+  const p = bubHome();
+  if (bubMode === 'bubble') bub.setBounds({ x: p.x, y: p.y, width: BUB.w, height: BUB.h });
+  else {
+    const a = bubArea(p.x, p.y);
+    // the bar opens from the bubble towards the middle of the screen
+    let x = bubSide() === 'left' ? p.x : p.x + BUB.w - BAR.w;
+    x = Math.max(a.x + 4, Math.min(x, a.x + a.width - BAR.w - 4));
+    const y = Math.max(a.y + 4, Math.min(p.y - (BAR.h - BUB.h) / 2, a.y + a.height - BAR.h - 4));
+    bub.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
+  }
+}
+function bubbleMaybe() {
+  if (!bubSt.has || !bubSt.playing || bubSt.off) return;
+  if (!win || win.isDestroyed() || !(win.isMinimized() || !win.isVisible())) return;
+  if (!bub || bub.isDestroyed()) {
+    bub = new BrowserWindow({
+      width: BUB.w, height: BUB.h, frame: false, transparent: true, resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
+      skipTaskbar: true, alwaysOnTop: true, focusable: false, hasShadow: false, show: false, title: 'Sonata',
+      webPreferences: { preload: path.join(__dirname, 'bubble-preload.js'), contextIsolation: true, sandbox: true, spellcheck: false },
+    });
+    bub.setAlwaysOnTop(true, 'floating');
+    bub.setVisibleOnAllWorkspaces(true);
+    bub.loadURL('app://sonata/bubble.html');
+    bub.webContents.on('did-finish-load', bubSend);
+    bub.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    bub.webContents.on('will-navigate', (e) => e.preventDefault());
+    bub.on('closed', () => (bub = null));
+  }
+  bubMode = 'bubble';
+  bubPlace();
+  bubSend();
+  bub.showInactive();
+}
+function bubbleHide() {
+  if (bub && !bub.isDestroyed()) bub.hide();
+  bubMode = 'bubble';
+}
+function bubbleWire() {
+  // what's playing, from the page (only sent while it changes)
+  ipcMain.on('sonata:bubState', (_e, st) => {
+    if (!st || typeof st !== 'object') return;
+    const clean = {};
+    for (const k of ['title', 'artist', 'line', 'ac']) if (k in st) clean[k] = String(st[k] || '').slice(0, 300);
+    if ('cover' in st) clean.cover = typeof st.cover === 'string' && /^data:image\/(jpeg|png);base64,/.test(st.cover) && st.cover.length < 200000 ? st.cover : '';
+    for (const k of ['has', 'playing', 'liked', 'off']) if (k in st) clean[k] = !!st[k];
+    for (const k of ['pos', 'dur']) if (k in st) clean[k] = Math.max(0, +st[k] || 0);
+    bubSt = { ...bubSt, ...clean };
+    if (bub && !bub.isDestroyed() && bub.isVisible()) {
+      if (!bubSt.has || bubSt.off) bubbleHide();
+      else bubSend();
+    } else bubbleMaybe();
+  });
+  ipcMain.on('bub:cmd', (_e, c) => {
+    if (c === 'bar' || c === 'bubble') {
+      bubMode = c;
+      bubPlace();
+      bubSend();
+    } else if (c === 'open') {
+      bubbleHide();
+      if (win && !win.isDestroyed()) {
+        if (win.isMinimized()) win.restore();
+        win.show();
+        win.focus();
+      }
+    } else if (['toggle', 'next', 'prev', 'like'].includes(c) && win && !win.isDestroyed()) win.webContents.send('sonata:bubCmd', c);
+  });
+  ipcMain.on('bub:drag', (_e, phase, x, y) => {
+    if (!bub || bub.isDestroyed()) return;
+    const b = bub.getBounds();
+    if (phase === 'start') bubDrag = { dx: x - b.x, dy: y - b.y, moved: false };
+    else if (phase === 'move' && bubDrag) {
+      bubDrag.moved = true;
+      bub.setPosition(Math.round(x - bubDrag.dx), Math.round(y - bubDrag.dy));
+    } else if (phase === 'end' && bubDrag) {
+      const moved = bubDrag.moved;
+      bubDrag = null;
+      if (!moved) return;
+      const nb = bub.getBounds(), a = bubArea(nb.x + nb.width / 2, nb.y + nb.height / 2);
+      // let go: it snaps to the nearest side of the screen and remembers the spot
+      let bx = bubMode === 'bubble' ? nb.x : bubSide() === 'left' ? nb.x : nb.x + nb.width - BUB.w;
+      const by = bubMode === 'bubble' ? nb.y : nb.y + (nb.height - BUB.h) / 2;
+      bx = bx + BUB.w / 2 < a.x + a.width / 2 ? a.x + 12 : a.x + a.width - BUB.w - 12;
+      bubAt = { x: Math.round(bx), y: Math.round(Math.max(a.y + 8, Math.min(by, a.y + a.height - BUB.h - 8))) };
+      try {
+        fs.writeFileSync(BUBF(), JSON.stringify(bubAt));
+      } catch {}
+      bubPlace();
+      bubSend();
+    }
+  });
+}
 
 /* ---------- Connect: friends and songs over the Wi-Fi (see net.js) ---------- */
 let near = null, tv = null, pageReady = false;

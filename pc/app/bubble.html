@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sonata</title>
+<style>
+/* The floating Sonata bubble and its mini bar (a small window that stays on top while Sonata is minimised) */
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;src:url(vendor/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}@font-face{font-family:"Plus Jakarta Sans";font-weight:700;src:url(vendor/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}@font-face{font-family:"Plus Jakarta Sans";font-weight:800;src:url(vendor/plus-jakarta-sans-latin-800-normal.woff2) format("woff2")}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{font-family:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;color:#f4f4f6;--ac:#c9c2ff}
+button{font:inherit;border:0;cursor:pointer;background:transparent;color:inherit;padding:0}
+#b{position:absolute;left:8px;top:8px;width:68px;height:68px;border-radius:50%;background:#15121f;box-shadow:0 8px 20px rgba(0,0,0,.45),0 0 0 3px rgba(201,194,255,.2);display:grid;place-items:center;cursor:grab;transition:transform .15s}
+#b:hover{transform:scale(1.05)}#b:active{cursor:grabbing}
+#b svg.r{position:absolute;inset:0}
+#b .n{color:var(--ac)}
+#b.paused .n{opacity:.55}
+#bar{position:absolute;left:8px;top:8px;right:8px;height:88px;box-sizing:border-box;border-radius:22px;background:#1b1826;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08);display:none;align-items:center;gap:12px;padding:12px;overflow:hidden;animation:op .18s ease-out}
+@keyframes op{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+body.bar #b{display:none}body.bar #bar{display:flex}
+#cv{width:64px;height:64px;flex:none;border-radius:14px;background:#2a2638 center/cover no-repeat;display:grid;place-items:center;color:var(--ac)}
+#cv.has svg{display:none}
+#tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:grab}
+#tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#t{font-size:15px;font-weight:800}#a{font-size:12.5px;font-weight:600;color:#a3a5ad}
+#l{font-size:13px;font-weight:700;color:var(--ac);transition:opacity .25s}#l.out{opacity:0}
+#ct{display:flex;align-items:center;gap:2px;flex:none}
+#ct button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+#ct button:hover{background:rgba(255,255,255,.1)}
+#ct #pp{width:44px;height:44px;background:#f4f4f6;color:#15121f}#ct #pp:hover{background:#fff}
+#lk.on{color:#f472b6}#lk.on svg{fill:currentColor}
+#fold{width:34px!important;border-radius:12px!important;color:#a3a5ad}
+#pg{position:absolute;left:22px;right:22px;bottom:0;height:3px;border-radius:2px;background:rgba(255,255,255,.1)}#pg i{display:block;height:3px;border-radius:2px;background:var(--ac);width:0}
+</style>
+</head>
+<body>
+<button id="b" aria-label="Sonata: click to open the mini player, drag to move">
+  <svg class="r" width="68" height="68" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="31" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle id="ring" cx="34" cy="34" r="31" fill="none" stroke="#c9c2ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="194.8" transform="rotate(-90 34 34)"/></svg>
+  <svg class="n" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+</button>
+<div id="bar">
+  <button id="cv" aria-label="Open Sonata" title="Open Sonata"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+  <div id="tx"><div id="t"></div><div id="a"></div><div id="l"></div></div>
+  <div id="ct">
+    <button id="lk" aria-label="Like"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>
+    <button id="pv" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h2v14H7zM20 5v14L10 12z"/></svg></button>
+    <button id="pp" aria-label="Play or pause"><svg id="pi" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <button id="nx" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 5h2v14h-2zM4 5v14l10-7z"/></svg></button>
+    <button id="fold" aria-label="Fold back into the bubble" title="Fold back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fa" d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="pg"><i></i></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let st={},lineNow='',art='';
+const PLAY='M8 5v14l11-7z',PAUSE='M6 5h4v14H6zM14 5h4v14h-4z';
+function frac(){if(!st.dur)return 0;const p=st.pos+(st.playing?(Date.now()-st.at)/1000:0);return Math.max(0,Math.min(1,p/st.dur))}
+function tick(){const f=frac();$('#ring').setAttribute('stroke-dashoffset',String(194.8*(1-f)));$('#pg i').style.width=(f*100)+'%';requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+Bub.on(s=>{st={...st,...s,at:s.pos!=null?Date.now():st.at};
+ document.body.classList.toggle('bar',st.mode==='bar');
+ if(st.ac)document.body.style.setProperty('--ac',st.ac);
+ $('#b').classList.toggle('paused',!st.playing);
+ $('#t').textContent=st.title||'';$('#a').textContent=st.artist||'';
+ const ln=st.line||'';if(ln!==lineNow){lineNow=ln;const l=$('#l');l.classList.add('out');setTimeout(()=>{l.textContent=ln;l.classList.remove('out')},180)}
+ if(st.cover!==undefined&&st.cover!==art){art=st.cover||'';$('#cv').style.backgroundImage=art?`url("${art}")`:'';$('#cv').classList.toggle('has',!!art)}
+ $('#lk').classList.toggle('on',!!st.liked);$('#lk').setAttribute('aria-label',st.liked?'Liked':'Like');
+ $('#pi').innerHTML=`<path d="${st.playing?PAUSE:PLAY}"/>`;$('#pp').setAttribute('aria-label',st.playing?'Pause':'Play');
+ // the bar opens towards the middle of the screen, so the fold arrow points back to the bubble's side
+ $('#fa').setAttribute('d',st.side==='left'?'M15 6l-6 6 6 6':'M9 6l6 6-6 6');
+});
+/* dragging: the bubble moves with the mouse; a press without moving is a click */
+function draggable(el,onClick){let down=null;
+ el.addEventListener('pointerdown',e=>{if(e.button!==0)return;down={x:e.screenX,y:e.screenY,moved:false};el.setPointerCapture(e.pointerId);Bub.drag('start',e.screenX,e.screenY)});
+ el.addEventListener('pointermove',e=>{if(!down)return;if(!down.moved&&Math.hypot(e.screenX-down.x,e.screenY-down.y)>4)down.moved=true;if(down.moved)Bub.drag('move',e.screenX,e.screenY)});
+ el.addEventListener('pointerup',e=>{if(!down)return;const m=down.moved;down=null;Bub.drag('end',e.screenX,e.screenY);if(!m&&onClick)onClick()});
+ el.addEventListener('pointercancel',()=>{if(down){down=null;Bub.drag('end',0,0)}})}
+draggable($('#b'),()=>Bub.cmd('bar'));
+draggable($('#tx'),null);
+$('#cv').onclick=()=>Bub.cmd('open');$('#lk').onclick=()=>Bub.cmd('like');$('#pv').onclick=()=>Bub.cmd('prev');
+$('#pp').onclick=()=>Bub.cmd('toggle');$('#nx').onclick=()=>Bub.cmd('next');$('#fold').onclick=()=>Bub.cmd('bubble');
+</script>
+</body>
+</html>

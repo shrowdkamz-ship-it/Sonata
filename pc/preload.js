@@ -11,6 +11,11 @@ contextBridge.exposeInMainWorld('SonataPC', {
   addFolder: () => ipcRenderer.invoke('sonata:addFolder'),
   removeFolder: (f) => ipcRenderer.invoke('sonata:removeFolder', String(f)),
   trash: (fp) => ipcRenderer.invoke('sonata:trash', String(fp)),
+  // the floating bubble: what's playing goes to it, its buttons come back here
+  bubble: {
+    state: (st) => ipcRenderer.send('sonata:bubState', st),
+    on: (cb) => ipcRenderer.on('sonata:bubCmd', (_e, c) => cb(String(c))),
+  },
   // Play on TV (cast.js); its events arrive with the Wi-Fi events
   cast: {
     scan: () => ipcRenderer.send('sonata:castScan'),

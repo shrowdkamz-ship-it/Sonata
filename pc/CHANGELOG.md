@@ -4,6 +4,16 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.10
+**Added**
+- **Floating bubble.** When Sonata is minimised and music is playing, a round Sonata bubble floats on top of your other windows (its ring fills up as the song plays). Drag it anywhere: it snaps to the nearest side of the screen and remembers the spot. Click it to open a small bar with the cover, the song, the current lyric line, like, previous, play/pause and next. The arrow folds it back; clicking the cover opens Sonata. You can turn it off in Settings → **Floating bubble**.
+- **⋮ song options at the top right** of the now-playing screen.
+
+**Fixed**
+- **Connect no longer flickers.** It only redraws when someone nearby arrives or leaves, and without sliding in again.
+- **Your QR code stays on screen** until you close it, and **friend requests show up** even while Connect is open (they used to be covered within seconds).
+- **No more silence when a Jam starts with 3D or 8D on** (or Skip silence). Switching 3D/8D during a Jam works too.
+
 ## 1.0.9
 - **Playing on TV: lyrics and the progress bar keep up.** Sonata checks where the TV is every second and quietly catches up, so the PC's lyrics and progress bar stay in step with what you hear from the TV.
 - **Smoother lyrics on the TV**, even on TVs that only report their position now and then.

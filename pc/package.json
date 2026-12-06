@@ -18,7 +18,7 @@
   "build": {
     "appId": "io.github.shrowdkamz.sonata.pc",
     "productName": "Sonata",
-    "files": ["main.js", "net.js", "cast.js", "preload.js", "app/**", "build/icon.png"],
+    "files": ["main.js", "net.js", "cast.js", "bubble-preload.js", "preload.js", "app/**", "build/icon.png"],
     "directories": { "output": "dist" },
     "win": { "target": "nsis", "icon": "build/icon.png" },
     "nsis": {

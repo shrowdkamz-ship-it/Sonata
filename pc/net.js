@@ -680,7 +680,7 @@ class Net {
       list.push({ i: txt.i, n: txt.n || '', c: txt.c || '', j: txt.j || '', jn: txt.jn || '', h, port: srv.port });
     }
     const sig = JSON.stringify(list);
-    if (sig === this.lastSig && this.reported && Date.now() - this.reported < 5000) return;
+    if (sig === this.lastSig) return; // only when someone arrives, leaves or changes
     this.lastSig = sig;
     this.reported = Date.now();
     this.send({ t: 'near', list });
