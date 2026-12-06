@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.5
+- **Flowing background.** The song's colours drift slowly behind Now Playing, stretching and melting into each other, and fade into the next song's colours. Turn it on or off in Settings → General → Flowing background.
+- **Smoother song changes.** The old cover stays until the new one is ready (no flash of plain colour), and the next and previous covers are loaded ahead of time.
+- **Shorter song menu.** Album and Artist moved into **Track details**, where you can click the artist or album name to open it.
+
 ## 1.0.4
 - **Choosing your music folder works now.** It opens the normal Windows folder window: pick the folder and click **Use this folder** (songs don't show in that window, only folders; that's normal). Sonata then finds every song inside, sub-folders too.
 - **No more "allow access" pop-ups.** Sonata remembers the folder and plays your songs straight away every time you open it.
