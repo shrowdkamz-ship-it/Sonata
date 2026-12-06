@@ -66,6 +66,11 @@ final class Cast {
     private ExoPlayer local;
     private String loadedId = null;
     private long quietUntil = 0; // ignore TV updates right after we told the TV what to do
+    // play/pause: your tap always goes to the TV (never held back); a change the TV asked for isn't sent back
+    private Boolean echoPwr = null;
+    private long echoUntil = 0, cmdUntil = 0;
+    private boolean wantPlay = true;
+    private int retries = 0;
     private Double lead = null; // "Lyrics timing on TV": seconds the TV's lyrics run early (+) or late (-)
     private float nudge = 1f; // the silent phone player's speed while it catches up with the TV
     private int ticks = 0;
@@ -280,6 +285,7 @@ final class Cast {
 
     private void detach() {
         main.removeCallbacks(tick);
+        main.removeCallbacks(confirm);
         if (local != null && nudge != 1f) {
             nudge = 1f;
             try {
@@ -307,14 +313,46 @@ final class Cast {
 
     // ---------- the TV follows the phone ----------
 
+    /** Tells the TV to play or pause, then checks a moment later that it did (and asks again if not). */
+    private void sendPlayPause() {
+        if (rmc == null || loadedId == null) return;
+        cmdUntil = System.currentTimeMillis() + 1800;
+        if (wantPlay) rmc.play();
+        else rmc.pause();
+        main.removeCallbacks(confirm);
+        main.postDelayed(confirm, 1600);
+    }
+
+    private final Runnable confirm = new Runnable() {
+        @Override public void run() {
+            if (rmc == null || loadedId == null || local == null) return;
+            MediaStatus ms = rmc.getMediaStatus();
+            if (ms == null) return;
+            int st = ms.getPlayerState();
+            boolean tvPlays = st == MediaStatus.PLAYER_STATE_PLAYING || st == MediaStatus.PLAYER_STATE_BUFFERING;
+            if (local.getPlayWhenReady() != wantPlay) return; // you changed your mind since
+            if (tvPlays != wantPlay && st != MediaStatus.PLAYER_STATE_IDLE && retries++ < 3) {
+                rmc.requestStatus();
+                sendPlayPause();
+            }
+        }
+    };
+
     private final Player.Listener follow = new Player.Listener() {
         @Override public void onMediaItemTransition(MediaItem item, int reason) { loadCurrent(); }
 
         @Override public void onPlayWhenReadyChanged(boolean pwr, int reason) {
-            if (rmc == null || loadedId == null || System.currentTimeMillis() < quietUntil) return;
-            quietUntil = System.currentTimeMillis() + 1500;
-            if (pwr) rmc.play();
-            else rmc.pause();
+            if (rmc == null || loadedId == null) return;
+            long now = System.currentTimeMillis();
+            // the phone only paused/played because the TV did: nothing to send
+            if (echoPwr != null && echoPwr == pwr && now < echoUntil) {
+                echoPwr = null;
+                return;
+            }
+            echoPwr = null;
+            wantPlay = pwr;
+            retries = 0;
+            sendPlayPause();
         }
 
         @Override public void onPositionDiscontinuity(Player.PositionInfo o, Player.PositionInfo n, int reason) {
@@ -395,6 +433,11 @@ final class Cast {
         main.post(() -> {
             try {
                 JSONObject o = new JSONObject(json);
+                // a message for the TV page itself (3D/8D on the TV)
+                if (o.has("tv")) {
+                    send(o.getJSONObject("tv"));
+                    if (o.length() == 1) return;
+                }
                 if (o.has("lead")) {
                     lead = Math.max(-2, Math.min(2, o.optDouble("lead", 0)));
                     send(new JSONObject().put("t", "lead").put("o", lead));
@@ -445,6 +488,33 @@ final class Cast {
                 main.post(() -> {
                     if (id.equals(loadedId)) send(msg);
                 });
+                // then the sharp one: up to 900 pixels, in pieces (one message to the TV can't be bigger than 64 KB)
+                if (b != null) {
+                    Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+                    if (bm != null && bm.getWidth() > 360) {
+                        int w = Math.min(900, bm.getWidth());
+                        Bitmap big = Bitmap.createScaledBitmap(bm, w, Math.max(1, bm.getHeight() * w / bm.getWidth()), true);
+                        String full = null;
+                        for (int q = 88; q >= 60 && full == null; q -= 10) {
+                            ByteArrayOutputStream out = new ByteArrayOutputStream();
+                            big.compress(Bitmap.CompressFormat.JPEG, q, out);
+                            String s2 = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                            if (s2.length() < 400000) full = s2;
+                        }
+                        if (full != null) {
+                            final String f = full;
+                            final int n = (f.length() + 49999) / 50000;
+                            main.post(() -> {
+                                if (!id.equals(loadedId)) return;
+                                try {
+                                    for (int i = 0; i < n; i++)
+                                        send(new JSONObject().put("t", "artp").put("k", id).put("i", i).put("n", n).put("d", f.substring(i * 50000, Math.min(f.length(), (i + 1) * 50000))));
+                                } catch (Exception ignored) {
+                                }
+                            });
+                        }
+                    }
+                }
             } catch (Exception ignored) {
             }
         }).start();
@@ -462,15 +532,22 @@ final class Cast {
     private final RemoteMediaClient.Callback remote = new RemoteMediaClient.Callback() {
         @Override public void onStatusUpdated() {
             if (rmc == null || local == null || loadedId == null) return;
-            if (System.currentTimeMillis() < quietUntil) return;
+            long now = System.currentTimeMillis();
+            // right after you pressed play/pause the TV may still report the old state: wait for it
+            if (now < quietUntil || now < cmdUntil) return;
             MediaStatus ms = rmc.getMediaStatus();
             if (ms == null) return;
             int st = ms.getPlayerState();
+            // someone used the TV's own remote: the phone follows (and doesn't send it back)
             if (st == MediaStatus.PLAYER_STATE_PAUSED && local.getPlayWhenReady()) {
-                quietUntil = System.currentTimeMillis() + 1500;
+                echoPwr = false;
+                echoUntil = now + 1500;
+                wantPlay = false;
                 local.pause();
             } else if (st == MediaStatus.PLAYER_STATE_PLAYING && !local.getPlayWhenReady()) {
-                quietUntil = System.currentTimeMillis() + 1500;
+                echoPwr = true;
+                echoUntil = now + 1500;
+                wantPlay = true;
                 local.play();
             }
         }

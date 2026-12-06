@@ -2,6 +2,19 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.27
+**Fixed**
+- **Pause and play reach the TV every time.** When you pause or play on your phone while casting, Sonata now checks that the TV really did it, and sends it again if it didn't. Pausing with the TV remote still pauses your phone too.
+- **Sharper covers on the TV.** The TV now gets a big, clear version of the cover a moment after the song starts, instead of a small blurry one.
+- **Long lyric lines fit on the TV.** Lines that are too long now wrap onto the next line instead of being cut off on the right.
+- **Lyrics for "slowed", "sped up" and "nightcore" versions.** Sonata now ignores words like *slowed + reverb*, *sped up*, *nightcore*, *8D* or *bass boosted* when it searches, finds the original song's lyrics, and stretches their timing to match your version's speed.
+- **Smoother lyrics with the flowing background.** The background is now drawn on its own, separate from the lyrics, so lyrics scroll smoothly while it moves.
+- **"Lyrics on TV" button shows if it's on.** It now reads **Lyrics on TV: On** or **Off**, so you can tell why the TV isn't showing lyrics.
+
+**Changed**
+- **More while casting.** The player now keeps the like button, add to playlist, 3D/8D and *Swipe up for lyrics* while you play on a TV. Lyrics you find on your phone are sent to the TV, and 3D/8D now plays on the TV too (if a TV can't do it, Sonata tells you and it plays normally).
+- **Livelier flowing background.** The song's colours now move more, without being distracting.
+
 ## 1.0.26
 **Fixed**
 - **Playing on TV: lyrics and the progress bar keep up.** Your phone now checks where the TV is every second and quietly catches up, so the progress bar and lyrics on your phone stay within a few hundredths of a second of what you hear from the TV (before, they could drift up to 1.5 seconds before correcting).

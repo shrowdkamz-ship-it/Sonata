@@ -4,6 +4,16 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.11
+**Fixed**
+- **Sharper covers on the TV.** When you play on a TV, it now gets a big, clear version of the cover a moment after the song starts.
+- **Lyrics for "slowed", "sped up" and "nightcore" versions.** Sonata now ignores words like *slowed + reverb*, *sped up*, *nightcore*, *8D* or *bass boosted* when it searches, finds the original song's lyrics, and stretches their timing to match your version's speed.
+- **Smoother lyrics with the flowing background.** The background is now drawn on its own, separate from the lyrics.
+
+**Changed**
+- **3D/8D on the TV.** Switching 3D or 8D while playing on a TV now changes the sound on the TV too (if a TV can't do it, Sonata tells you and it plays normally).
+- **Livelier flowing background.** The song's colours now move more, without being distracting.
+
 ## 1.0.10
 **Added**
 - **Floating bubble.** When Sonata is minimised and music is playing, a round Sonata bubble floats on top of your other windows (its ring fills up as the song plays). Drag it anywhere: it snaps to the nearest side of the screen and remembers the spot. Click it to open a small bar with the cover, the song, the current lyric line, like, previous, play/pause and next. The arrow folds it back; clicking the cover opens Sonata. You can turn it off in Settings → **Floating bubble**.
