@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.25
+**Fixed**
+- **Screen flickering (lyrics blinking, lines disappearing).** The flowing background in 1.0.24 was made of eight huge moving layers, which used up the phone's graphics memory, so parts of the screen dropped out. It's now painted into one tiny picture stretched to fill the screen: same soft look, a small fraction of the work. It also only runs behind the screen you're looking at, and stops completely when the player is closed.
+
 ## 1.0.24
 **Added**
 - **Flowing background.** The song's colours now drift slowly behind the player and lyrics, stretching and melting into each other, and fade into the next song's colours. Turn it on or off in Settings → General → Flowing background. It pauses by itself on Battery saver or low battery, and when your phone is set to reduce motion.
