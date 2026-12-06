@@ -4,6 +4,18 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.6
+**Connect is here: your PC and your phones on the same Wi-Fi**
+- **Connect** is in the sidebar. The first time, choose a name and colour so your friends know it's you.
+- **Find people nearby.** Your PC finds phones (and other PCs) that have Sonata open on the same Wi-Fi. Click **Add** to save them as friends.
+- **Add a phone with a QR code.** Click **My QR code**, then on the phone open Sonata → Connect → Find people nearby → Scan a QR code and point it at the screen.
+- **Send songs to your phone.** Click ⋮ next to a song → **Send to a friend**. If their phone doesn't answer straight away, Sonata keeps trying for about 20 seconds.
+- **Get songs from your phone.** When a friend sends you a song, click **Accept**. It's saved in a folder called **Sonata** inside your music folder, and shows up in your library straight away.
+- **Notifications.** If Sonata isn't the window in front, song offers and friend requests pop up as Windows notifications. Click one to open Sonata.
+- **Visible nearby** in Connect lets you hide your PC from people nearby.
+- The first time, Windows asks whether Sonata may use your network. Click **Allow**, or phones won't be able to reach your PC.
+- Jam, Duet and Play on TV are coming in the next update.
+
 ## 1.0.5
 - **Flowing background.** The song's colours drift slowly behind Now Playing, stretching and melting into each other, and fade into the next song's colours. Turn it on or off in Settings → General → Flowing background.
 - **Smoother song changes.** The old cover stays until the new one is ready (no flash of plain colour), and the next and previous covers are loaded ahead of time.
@@ -14,6 +26,7 @@ Windows may say "Windows protected your PC" the first time, because the app isn'
 - **No more "allow access" pop-ups.** Sonata remembers the folder and plays your songs straight away every time you open it.
 - **Rescan** in Settings picks up songs you've added to the folder since.
 
+## 1.0.3
 - The lyrics screen is no longer squished: the cover, buttons and text now resize to fit your window, on small laptops and big screens alike.
 
 ## 1.0.2

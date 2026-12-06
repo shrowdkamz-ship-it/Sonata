@@ -1,8 +1,9 @@
 // Sonata for PC: the window, the app files, and a few things the page can't do by itself.
-const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const { Net } = require('./net');
 
 // The app's own pages are served from app://sonata/, which behaves like a normal secure website
 // (saved data, folder access and online lyrics all work), but everything comes from inside the app.
@@ -136,6 +137,10 @@ function createWindow() {
   if (s.max) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.on('close', saveState);
+  win.on('focus', () => win.flashFrame(false));
+  win.webContents.on('did-start-loading', () => {
+    pageReady = false;
+  });
 
   // Links to websites open in the normal browser, never inside Sonata.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -186,6 +191,8 @@ app.whenReady().then(() => {
     return out;
   });
 
+  wifi();
+
   ipcMain.on('sonata:version', (e) => {
     e.returnValue = app.getVersion();
   });
@@ -196,4 +203,65 @@ app.whenReady().then(() => {
   createWindow();
 });
 
+/* ---------- Connect: friends and songs over the Wi-Fi (see net.js) ---------- */
+let near = null, pageReady = false;
+function bringForward() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+function wifi() {
+  near = new Net({
+    emit: (m) => {
+      if (!win || win.isDestroyed() || !pageReady) return false;
+      win.webContents.send('sonata:net', m);
+      return true;
+    },
+    // a Windows notification when Sonata isn't the window in front
+    notify: (m) => {
+      if (!win || win.isDestroyed() || win.isFocused() || !Notification.isSupported()) return;
+      const p = m.p || {}, who = String(p.n || 'Someone').slice(0, 20);
+      let title, body;
+      if (m.t === 'offer') {
+        const g = p.song || {};
+        title = `${who} wants to send you a song`;
+        body = `\u201c${String(g.t || g.n || 'A song').slice(0, 80)}\u201d \u00b7 Click to open Sonata and accept`;
+      } else if (m.t === 'friendreq') {
+        title = `${who} wants to add you as a friend`;
+        body = 'Click to open Sonata';
+      } else return;
+      try {
+        const n = new Notification({ title, body, icon: path.join(__dirname, 'build', 'icon.png') });
+        n.on('click', bringForward);
+        n.show();
+        win.flashFrame(true);
+      } catch {}
+    },
+    songAllowed: (fp) => typeof fp === 'string' && SONG.test(fp) && allowed(fp),
+    // songs friends send go into a "Sonata" folder inside your music folder, so they join your library
+    saveDir: () => (roots[0] ? { dir: path.join(roots[0], 'Sonata'), root: roots[0] } : { dir: path.join(app.getPath('music'), 'Sonata'), root: null }),
+  });
+  const str = (x, n = 300) => String(x == null ? '' : x).slice(0, n);
+  ipcMain.on('sonata:netReady', () => {
+    pageReady = true;
+  });
+  ipcMain.on('sonata:netStart', () => near.startLooking());
+  ipcMain.on('sonata:netStop', () => near.stopLooking());
+  ipcMain.on('sonata:netProfile', (_e, p) => {
+    if (p && typeof p === 'object') near.setProfile({ i: str(p.i, 16), n: str(p.n, 20), c: str(p.c, 9) });
+  });
+  ipcMain.on('sonata:netVisible', (_e, on) => near.setVisible(!!on));
+  ipcMain.on('sonata:netFriend', (_e, h, port) => near.sendFriend(str(h, 64), +port || 0));
+  ipcMain.on('sonata:netSendSong', (_e, fp, h, port, meta) => near.offerSong(str(fp, 2000), meta && typeof meta === 'object' ? meta : {}, str(h, 64), +port || 0));
+  ipcMain.on('sonata:netReceive', (_e, url, name, mime) => near.receiveSong(str(url, 300), str(name, 200), str(mime, 40)));
+  ipcMain.handle('sonata:netCard', () => near.card());
+  ipcMain.handle('sonata:netPending', () => near.takePending());
+}
+
+app.on('before-quit', () => {
+  try {
+    near && near.close();
+  } catch {}
+});
 app.on('window-all-closed', () => app.quit());
