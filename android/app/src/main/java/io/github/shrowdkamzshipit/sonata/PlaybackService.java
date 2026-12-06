@@ -63,6 +63,17 @@ public class PlaybackService extends MediaSessionService {
     final SpaceAudio space = new SpaceAudio();
     private MediaSession session;
     private final Handler main = new Handler(Looper.getMainLooper());
+
+    /** Paused for 5 minutes: put the player to sleep. It lets go of the sound decoder and the audio output
+     *  (which stay busy even while paused); the queue and the position stay, and the notification stays.
+     *  Pressing Play (notification, lock screen, headphones or the app) wakes it up exactly where it was. */
+    private static final long SLEEP_AFTER_MS = 5 * 60 * 1000;
+    private final Runnable hibernate = () -> {
+        if (player == null || player.getPlayWhenReady() || player.getMediaItemCount() == 0) return;
+        if (player.getPlaybackState() == Player.STATE_IDLE) return;
+        if (Jam.cur != null || (Cast.cur != null && Cast.cur.casting())) return; // those need the player ready
+        player.stop();
+    };
     private int errorsInARow = 0;
 
     // ---------- buttons on the media notification and lock screen ----------
@@ -148,6 +159,14 @@ public class PlaybackService extends MediaSessionService {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 if (isPlaying) errorsInARow = 0;
+            }
+
+            @Override
+            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                main.removeCallbacks(hibernate);
+                if (!playWhenReady) main.postDelayed(hibernate, SLEEP_AFTER_MS);
+                // waking up from the 5-minute sleep: get the song ready again, from the same spot
+                else if (player.getPlaybackState() == Player.STATE_IDLE && player.getMediaItemCount() > 0) player.prepare();
             }
 
             @Override
@@ -425,6 +444,7 @@ public class PlaybackService extends MediaSessionService {
     public void onDestroy() {
         instance = null;
         main.removeCallbacks(sleeper);
+        main.removeCallbacks(hibernate);
         main.removeCallbacks(tapsDone);
         if (session != null) session.release();
         if (player != null) player.release();

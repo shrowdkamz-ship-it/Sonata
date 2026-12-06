@@ -7,6 +7,7 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 - The lyrics glow and the flowing background redraw less often (30 and 20 times a second instead of 60 and 30). They look the same, but the phone does about half the work.
 - Sonata no longer searches the Wi-Fi nonstop. It looks for friends' Jams for 20 seconds when you open Home (at most every 2 minutes), and looks for TVs only while the Play on TV list is open.
 - The music player updates the screen once a second instead of twice. The progress bar and lyrics still move smoothly.
+- **Sleeps when paused.** If music stays paused for 5 minutes, the player goes to sleep and lets go of the parts of the phone it was holding on to. The notification stays: press Play there (or on the lock screen, your headphones or in Sonata) and it carries on exactly where it stopped.
 
 ## 1.0.25
 **Fixed**
