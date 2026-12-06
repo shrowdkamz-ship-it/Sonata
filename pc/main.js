@@ -3,7 +3,8 @@ const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog, Noti
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const { Net } = require('./net');
+const { Net, onLan } = require('./net');
+const { Cast } = require('./cast');
 
 // The app's own pages are served from app://sonata/, which behaves like a normal secure website
 // (saved data, folder access and online lyrics all work), but everything comes from inside the app.
@@ -37,7 +38,7 @@ const allowed = (p) => roots.some((r) => {
 });
 
 // Every song inside a folder (and its sub-folders), skipping hidden and system folders.
-async function walk(dir, out, root, depth = 0) {
+async function walk(dir, out, root, depth = 0, prefix = '') {
   if (depth > 12 || out.length > 50000) return;
   let ents;
   try {
@@ -48,19 +49,47 @@ async function walk(dir, out, root, depth = 0) {
   for (const e of ents) {
     if (e.name.startsWith('.') || e.name.startsWith('$')) continue;
     const p = path.join(dir, e.name);
-    if (e.isDirectory()) await walk(p, out, root, depth + 1);
+    if (e.isDirectory()) await walk(p, out, root, depth + 1, prefix);
     else if (e.isFile() && SONG.test(e.name)) {
       try {
         const st = await fs.promises.stat(p);
-        out.push({ fp: p, name: e.name, rel: path.relative(root, p).split(path.sep).join('/'), size: st.size, mtime: Math.round(st.mtimeMs) });
+        out.push({ fp: p, name: e.name, rel: prefix + path.relative(root, p).split(path.sep).join('/'), size: st.size, mtime: Math.round(st.mtimeMs) });
       } catch {}
     }
   }
 }
 
 // Serves a song file, including just a part of it (so tags and covers can be read without loading the whole file).
+// media://jam/<address>: a song or cover from a phone in the Jam (only /jam/file and /jam/art on the local network)
+function serveJam(req) {
+  const u = new URL(req.url);
+  const target = decodeURIComponent(u.pathname.replace(/^\//, ''));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-length,content-range,accept-ranges' };
+  let t;
+  try {
+    t = new URL(target);
+  } catch {
+    return new Response('Not found', { status: 404, headers: cors });
+  }
+  if (t.protocol !== 'http:' || !/^\/jam\/(file|art)\/[0-9a-f]{8,40}\/\d+$/.test(t.pathname) || !onLan(t.hostname))
+    return new Response('Not found', { status: 404, headers: cors });
+  return new Promise((ok) => {
+    const h = {};
+    const range = req.headers.get('range');
+    if (range) h.Range = range;
+    const r = require('http').get(t, { headers: h, timeout: 8000 }, (res) => {
+      const out = { ...cors };
+      for (const k of ['content-type', 'content-length', 'content-range', 'accept-ranges']) if (res.headers[k]) out[k] = res.headers[k];
+      ok(new Response(require('stream').Readable.toWeb(res), { status: res.statusCode || 502, headers: out }));
+    });
+    r.on('timeout', () => r.destroy());
+    r.on('error', () => ok(new Response('Not reachable', { status: 502, headers: cors })));
+  });
+}
+
 async function serveSong(req) {
   const u = new URL(req.url);
+  if (u.host === 'jam') return serveJam(req);
   const fp = decodeURIComponent(u.pathname.replace(/^\//, ''));
   const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-length,content-range,accept-ranges' };
   if (!fp || !allowed(fp) || !SONG.test(fp)) return new Response('Not found', { status: 404, headers: cors });
@@ -165,9 +194,20 @@ function createWindow() {
   });
 
   // Links to websites open in the normal browser, never inside Sonata.
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    // the floating mini player: a small window that stays on top of other windows
+    if (url === 'about:blank' && frameName === 'sonatamini')
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: { width: 440, height: 230, minWidth: 320, minHeight: 170, title: 'Sonata', alwaysOnTop: true, maximizable: false, fullscreenable: false, autoHideMenuBar: true, backgroundColor: '#15121f', icon: path.join(__dirname, 'build', 'icon.png') },
+      };
     if (/^https:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  win.webContents.on('did-create-window', (cw) => {
+    cw.removeMenu();
+    cw.setAlwaysOnTop(true, 'floating');
+    cw.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('app://sonata/')) {
@@ -207,9 +247,26 @@ app.whenReady().then(() => {
     return r.filePaths[0];
   });
   ipcMain.handle('sonata:folders', () => roots.slice());
+  // several music folders: the first one's songs keep their names; songs from the others start with the folder's name
+  ipcMain.handle('sonata:foldersInfo', () => roots.map((r) => ({ path: r, ok: fs.existsSync(r) })));
+  ipcMain.handle('sonata:addFolder', async () => {
+    const r = await dialog.showOpenDialog(win, { title: 'Add a music folder', buttonLabel: 'Add this folder', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    const f = r.filePaths[0];
+    if (allowed(f)) return { roots: roots.slice(), already: true };
+    const inside = (a, b) => norm(a).startsWith(norm(b).endsWith(path.sep) ? norm(b) : norm(b) + path.sep);
+    roots = roots.filter((x) => !inside(x, f)).concat(f);
+    saveRoots();
+    return { roots: roots.slice(), added: f };
+  });
+  ipcMain.handle('sonata:removeFolder', (_e, f) => {
+    roots = roots.filter((x) => x !== f);
+    saveRoots();
+    return roots.slice();
+  });
   ipcMain.handle('sonata:scan', async () => {
     const out = [];
-    for (const r of roots) await walk(r, out, r);
+    for (let i = 0; i < roots.length; i++) await walk(roots[i], out, roots[i], 0, i ? path.basename(roots[i]) + '/' : '');
     return out;
   });
 
@@ -241,7 +298,7 @@ app.whenReady().then(() => {
 });
 
 /* ---------- Connect: friends and songs over the Wi-Fi (see net.js) ---------- */
-let near = null, pageReady = false;
+let near = null, tv = null, pageReady = false;
 function bringForward() {
   if (!win) return;
   if (win.isMinimized()) win.restore();
@@ -264,6 +321,9 @@ function wifi() {
         const g = p.song || {};
         title = `${who} wants to send you a song`;
         body = `\u201c${String(g.t || g.n || 'A song').slice(0, 80)}\u201d \u00b7 Click to open Sonata and accept`;
+      } else if (m.t === 'jaminvite') {
+        title = `${who} invited you to a Jam`;
+        body = 'Click to open Sonata and join';
       } else if (m.t === 'friendreq') {
         title = `${who} wants to add you as a friend`;
         body = 'Click to open Sonata';
@@ -277,9 +337,25 @@ function wifi() {
     },
     songAllowed: (fp) => typeof fp === 'string' && SONG.test(fp) && allowed(fp),
     // songs friends send go into a "Sonata" folder inside your music folder, so they join your library
+    typeOf: (fp) => TYPES[path.extname(fp).slice(1).toLowerCase()] || 'application/octet-stream',
     saveDir: () => (roots[0] ? { dir: path.join(roots[0], 'Sonata'), root: roots[0] } : { dir: path.join(app.getPath('music'), 'Sonata'), root: null }),
   });
   const str = (x, n = 300) => String(x == null ? '' : x).slice(0, n);
+  // Play on TV (cast.js)
+  tv = new Cast({ net: near, emit: (m) => near.emit(m) });
+  ipcMain.on('sonata:castScan', () => tv.scan());
+  ipcMain.on('sonata:castSelect', (_e, id, name) => tv.select(str(id, 200), str(name, 60)));
+  ipcMain.on('sonata:castStop', () => tv.stop());
+  ipcMain.on('sonata:castVolume', (_e, v) => tv.volume(+v));
+  ipcMain.on('sonata:castLoad', (_e, o) => {
+    if (o && typeof o === 'object') tv.load({ ...o, fp: str(o.fp, 2000), art: o.art instanceof Uint8Array ? Buffer.from(o.art) : null });
+  });
+  ipcMain.on('sonata:castCmd', (_e, type, pos) => {
+    if (['PLAY', 'PAUSE', 'SEEK'].includes(type)) tv.cmd(type, +pos || 0);
+  });
+  ipcMain.on('sonata:castCustom', (_e, o) => {
+    if (o && typeof o === 'object' && JSON.stringify(o).length < 64000) tv.custom(o);
+  });
   ipcMain.on('sonata:netReady', () => {
     pageReady = true;
   });
@@ -293,11 +369,41 @@ function wifi() {
   ipcMain.on('sonata:netSendSong', (_e, fp, h, port, meta) => near.offerSong(str(fp, 2000), meta && typeof meta === 'object' ? meta : {}, str(h, 64), +port || 0));
   ipcMain.on('sonata:netReceive', (_e, url, name, mime) => near.receiveSong(str(url, 300), str(name, 200), str(mime, 40)));
   ipcMain.handle('sonata:netCard', () => near.card());
+
+  // Jam: the page runs the Jam; requests from phones are passed to it and its answers sent back
+  let jamSeq = 0;
+  const jamWait = new Map();
+  near.onJam = (method, pth, q, body, from) =>
+    new Promise((ok) => {
+      if (!win || win.isDestroyed() || !pageReady) return ok('{"ok":false,"ended":true}');
+      const id = ++jamSeq;
+      const t = setTimeout(() => {
+        jamWait.delete(id);
+        ok('{"ok":false}');
+      }, 3000);
+      jamWait.set(id, (txt) => {
+        clearTimeout(t);
+        jamWait.delete(id);
+        ok(txt);
+      });
+      win.webContents.send('sonata:jamReq', { id, method, path: pth, q, body, from });
+    });
+  ipcMain.on('sonata:jamRes', (_e, id, txt) => {
+    const f = jamWait.get(id);
+    if (f) f(String(txt || ''));
+  });
+  ipcMain.handle('sonata:jamShare', (_e, fp, art) => near.share(str(fp, 2000), art instanceof Uint8Array || art instanceof ArrayBuffer ? Buffer.from(art) : null));
+  ipcMain.on('sonata:jamTokens', (_e, list) => {
+    near.tokens = new Set((Array.isArray(list) ? list : []).map((x) => str(x, 64)).filter(Boolean));
+  });
+  ipcMain.on('sonata:jamHost', (_e, j) => near.setJam(j && typeof j === 'object' ? { tok: str(j.tok, 64), name: str(j.name, 40) } : null));
+  ipcMain.handle('sonata:jamAsk', (_e, method, url, body, ms) => near.ask(method === 'POST' ? 'POST' : 'GET', str(url, 400), body == null ? null : str(body, 200000), Math.min(8000, +ms || 4000)));
   ipcMain.handle('sonata:netPending', () => near.takePending());
 }
 
 app.on('before-quit', () => {
   try {
+    tv && tv.stop();
     near && near.close();
   } catch {}
 });

@@ -4,6 +4,18 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.8
+**Jam, Duet and Play on TV come to the computer**
+- **Jam.** Listen to the same songs at the same time with friends on the same Wi-Fi, each on their own phone or computer. Your PC can start a Jam (Connect → **Start a Jam**) or join one from a phone, from an invite or from the card on Home. Everyone can add songs from a song's ⋮ menu, vote to skip and send reactions. The PC stays in step with the others to within a few hundredths of a second.
+- **Duet karaoke.** In a Jam, the host can turn on Duet: each person sings a whole verse in turn, and everyone sings the chorus.
+- **Play on TV.** Connect → **Play on TV** sends your music to a Chromecast or Google TV on the same Wi-Fi, with the cover, colours and lyrics on the TV. Your computer becomes the remote: play, pause, skip and the progress bar control the TV, and a **TV** button in the player bar has the TV's volume, Lyrics on the TV and Stop.
+- **Headphones button next to the like button** in the lyrics view and in full screen, so you can switch between off, 3D and 8D from there too.
+- **Several music folders.** Settings → **Music folders** lets you add more folders (and take them out again).
+- **Sonata checks your folders when it opens**, so new songs show up by themselves and deleted ones leave the library. **Rescan** does the same without starting over.
+- **The floating mini player works** in the Windows app: a small window that stays on top of your other windows.
+- **Covers in the Windows media pop-up** (the box that appears when you press the volume or media keys).
+- Surround isn't on the computer (it's for phones placed around a room).
+
 ## 1.0.7
 - **New version message.** When a new Sonata for PC is out, a message appears at the top of the window. Click **See versions** to open the versions page and pick the one you want (or ✕ to hide it).
 - **Delete songs from your computer.** In a song's ⋮ menu, **Delete from computer** moves the song to the Recycle Bin, so you can still get it back. Selecting several songs works too.

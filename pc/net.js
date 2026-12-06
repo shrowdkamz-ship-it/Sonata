@@ -135,6 +135,12 @@ function sameNet(a, ip) {
   }
 }
 const clean = (ip) => String(ip || '').replace(/^::ffff:/, '');
+// an address on the same network as this PC (a phone or TV nearby), never somewhere on the internet
+const onLan = (ip) => {
+  ip = clean(ip).replace(/^\[|\]$/g, '');
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(ip)) return true;
+  return /^\d+\.\d+\.\d+\.\d+$/.test(ip) && addrs().some((a) => sameNet(a, ip));
+};
 
 class Net {
   constructor({ emit, notify, songAllowed, saveDir, typeOf }) {
@@ -149,7 +155,17 @@ class Net {
     this.found = new Map(); // instance name -> { p, seen }
     this.cache = { srv: new Map(), txt: new Map(), a: new Map() };
     this.offered = new Map(); // secret -> { fp, name }
+    // Jam and Play on TV: this PC's songs get a number (phones only understand numbers), and only someone
+    // who knows the Jam's (or the TV's) secret code can fetch them
+    this.shares = new Map(); // number -> { fp, art }
+    this.shareOf = new Map(); // file path -> number
+    this.nextShare = 100000 + Math.floor(Math.random() * 800000);
+    this.tokens = new Set(); // Jam codes this PC is part of
+    this.castTok = null;
+    this.jam = null; // { tok, name } while hosting (announced on the Wi-Fi)
+    this.onJam = null; // (method, path, query, body, from) => Promise<string>: the page answers Jam requests
     this.pending = [];
+    this.listeners = new Set(); // other mDNS users (Play on TV looks for Chromecasts)
     this.port = -1;
     this.server = null;
     this.sock = null;
@@ -191,6 +207,7 @@ class Net {
       res.end(b);
     };
     if (req.method === 'GET' && url.startsWith('/song/')) return this.serveSong(url.slice(6), res);
+    if (/^\/(jam|cast)\/(file|art)\//.test(url)) return this.serveShare(url.split('?')[0], req.headers.range, res);
     if (req.method === 'GET' && url.startsWith('/hello')) return json(this.me);
     const chunks = [];
     let size = 0;
@@ -214,9 +231,23 @@ class Net {
         this.send({ t: 'offer', p });
         return json({});
       }
-      // Jam isn't on the PC yet: say so politely, so a phone's invite fails straight away instead of hanging
-      if (url.startsWith('/jam/invite')) return json({ ok: false });
-      if (url.startsWith('/jam/')) return json({ ok: false, ended: true });
+      if (url.startsWith('/jam/invite') && req.method === 'POST') {
+        this.send({ t: 'jaminvite', p });
+        return json({ ok: true });
+      }
+      if (url.startsWith('/jam/')) {
+        if (!this.onJam) return json({ ok: false, ended: true });
+        const raw = Buffer.concat(chunks).toString('utf8');
+        const [pth, q = ''] = url.split('?');
+        return this.onJam(req.method, pth, q, raw, from).then(
+          (txt) => {
+            const b = Buffer.from(txt || '{"ok":false}');
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Length': b.length, Connection: 'close' });
+            res.end(b);
+          },
+          () => json({ ok: false })
+        );
+      }
       json({});
     });
   }
@@ -234,6 +265,89 @@ class Net {
     this.send({ t: 'sending', name: o.name || '' });
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': st.size, Connection: 'close' });
     fs.createReadStream(o.fp).on('error', () => res.destroy()).pipe(res);
+  }
+
+  /* ---------- songs for the Jam and the TV ---------- */
+  share(fp, art) {
+    if (!this.songAllowed(fp)) return 0;
+    let id = this.shareOf.get(fp);
+    if (!id) {
+      id = this.nextShare++;
+      this.shareOf.set(fp, id);
+    }
+    const old = this.shares.get(id);
+    this.shares.set(id, { fp, art: art && art.length ? Buffer.from(art) : old ? old.art : null });
+    return id;
+  }
+  serveShare(p, range, res) {
+    const [, kind, what, tok, idS] = p.split('/');
+    const ok = kind === 'cast' ? tok && tok === this.castTok : this.tokens.has(tok);
+    const sh = ok ? this.shares.get(Number(String(idS || '').replace(/\D/g, ''))) : null;
+    const no = () => {
+      res.writeHead(404, { 'Content-Length': 0, Connection: 'close' });
+      res.end();
+    };
+    if (!sh) return no();
+    const cors = { 'Access-Control-Allow-Origin': '*', Connection: 'close' };
+    if (what === 'art') {
+      if (!sh.art) return no();
+      res.writeHead(200, { ...cors, 'Content-Type': 'image/jpeg', 'Content-Length': sh.art.length });
+      return res.end(sh.art);
+    }
+    let st;
+    try {
+      if (!this.songAllowed(sh.fp)) return no();
+      st = fs.statSync(sh.fp);
+    } catch {
+      return no();
+    }
+    const type = this.typeOf ? this.typeOf(sh.fp) : 'audio/mpeg';
+    const m = /bytes=(\d*)-(\d*)/.exec(range || '');
+    let start = 0, end = st.size - 1, partial = false;
+    if (m && st.size > 0) {
+      partial = true;
+      if (m[1] === '') start = Math.max(0, st.size - Number(m[2]));
+      else {
+        start = Number(m[1]);
+        if (m[2] !== '') end = Math.min(Number(m[2]), st.size - 1);
+      }
+      if (start >= st.size || start > end) {
+        res.writeHead(416, { ...cors, 'Content-Range': `bytes */${st.size}`, 'Content-Length': 0 });
+        return res.end();
+      }
+    }
+    const h = { ...cors, 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 };
+    if (partial) h['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    res.writeHead(partial ? 206 : 200, h);
+    fs.createReadStream(sh.fp, { start, end }).on('error', () => res.destroy()).pipe(res);
+  }
+  // Asks another Sonata on the Wi-Fi something for the page (Jam). Only addresses on the local network.
+  ask(method, url, body, ms = 4000) {
+    return new Promise((ok) => {
+      let u;
+      try {
+        u = new URL(url);
+      } catch {
+        return ok({ ok: false });
+      }
+      if (u.protocol !== 'http:' || !/^\/jam\//.test(u.pathname) || !onLan(u.hostname)) return ok({ ok: false });
+      const b = body ? Buffer.from(body) : null;
+      const r = http.request(u, { method, timeout: ms, headers: b ? { 'Content-Type': 'application/json', 'Content-Length': b.length } : {} }, (res) => {
+        const c = [];
+        res.on('data', (d) => c.push(d));
+        res.on('end', () => ok({ ok: res.statusCode === 200, status: res.statusCode, text: Buffer.concat(c).toString('utf8') }));
+      });
+      r.on('timeout', () => r.destroy());
+      r.on('error', () => ok({ ok: false }));
+      r.end(b || undefined);
+    });
+  }
+  setJam(j) {
+    this.jam = j && j.tok ? { tok: String(j.tok), name: String(j.name || '') } : null;
+    if (this.me.i && this.port > 0) {
+      if (this.jam || this.visible) this.setVisible(this.visible, true);
+      else this.announce(false);
+    }
   }
 
   /* ---------- talking to other phones ---------- */
@@ -418,7 +532,7 @@ class Net {
   }
   records(ip, ttl) {
     const txt = Buffer.concat(
-      Object.entries({ i: this.me.i, n: this.me.n || 'Someone', c: this.me.c || '#c9c2ff' }).map(([k, v]) => {
+      Object.entries({ i: this.me.i, n: this.me.n || 'Someone', c: this.me.c || '#c9c2ff', ...(this.jam ? { j: this.jam.tok, jn: this.jam.name } : {}) }).map(([k, v]) => {
         const b = Buffer.from(`${k}=${v}`, 'utf8').subarray(0, 255);
         return Buffer.concat([Buffer.from([b.length]), b]);
       })
@@ -442,9 +556,10 @@ class Net {
       return msgOf({ resp: true, ans: [r.ptr, r.srv, r.txt, r.a] });
     });
   }
-  async setVisible(on) {
-    const was = this.visible && this.me.i;
-    this.visible = !!on;
+  async setVisible(on, keepChoice) {
+    const was = (this.visible || this.jam) && this.me.i;
+    if (!keepChoice) this.visible = !!on;
+    on = this.visible || !!this.jam;
     if (!on) {
       if (was && this.sock) await this.announce(false);
       return;
@@ -453,18 +568,24 @@ class Net {
     if (!(await this.mdns())) return;
     // say hello a few times, like phones do, so everyone on the Wi-Fi hears it
     this.announce(true);
-    setTimeout(() => this.visible && this.announce(true), 1000);
-    setTimeout(() => this.visible && this.announce(true), 3000);
+    setTimeout(() => (this.visible || this.jam) && this.announce(true), 1000);
+    setTimeout(() => (this.visible || this.jam) && this.announce(true), 3000);
   }
   setProfile(p) {
     const old = this.me.i;
-    if (old && old !== p.i && this.visible) this.announce(false);
+    if (old && old !== p.i && (this.visible || this.jam)) this.announce(false);
     this.me = { i: String(p.i || ''), n: String(p.n || ''), c: String(p.c || '') };
-    if (this.visible) this.setVisible(true);
+    if (this.visible || this.jam) this.setVisible(this.visible, true);
   }
 
   onPacket(m, ri) {
     if (!m.resp) return this.answer(m, ri);
+    this.lastFrom = clean(ri.address);
+    for (const f of this.listeners) {
+      try {
+        f(m, ri);
+      } catch {}
+    }
     // responses: remember what other Sonatas said about themselves
     const now = Date.now();
     for (const r of m.rrs) {
@@ -485,7 +606,7 @@ class Net {
     if (this.looking) this.report();
   }
   answer(m, ri) {
-    if (!this.visible || !this.me.i || this.port < 0) return;
+    if (!(this.visible || this.jam) || !this.me.i || this.port < 0) return;
     const inst = this.inst().toLowerCase(), host = this.hostName().toLowerCase();
     const want = new Set();
     let qu = false;
@@ -519,6 +640,9 @@ class Net {
     const src = { address: clean(ri.address), port: ri.port };
     if (legacy || qu) this.out(build, src);
     if (!legacy) this.out((ip) => (addrs().some((a) => a.ip === ip && sameNet(a, src.address)) ? build(ip) : null));
+  }
+  queryPacket(name) {
+    return msgOf({ qs: [[name, T.PTR]] });
   }
   query() {
     return this.out(() => msgOf({ qs: [[SVC, T.PTR]] }));
@@ -574,9 +698,9 @@ class Net {
         this.server && this.server.close();
       } catch {}
     };
-    if (this.visible && s) this.announce(false).then(done, done);
+    if ((this.visible || this.jam) && s) this.announce(false).then(done, done);
     else done();
   }
 }
 
-module.exports = { Net, parse, msgOf, rr, encName, T };
+module.exports = { Net, parse, msgOf, rr, encName, T, onLan };

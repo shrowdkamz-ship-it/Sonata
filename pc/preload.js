@@ -7,7 +7,35 @@ contextBridge.exposeInMainWorld('SonataPC', {
   pickFolder: () => ipcRenderer.invoke('sonata:pickFolder'),
   folders: () => ipcRenderer.invoke('sonata:folders'),
   scan: () => ipcRenderer.invoke('sonata:scan'),
+  foldersInfo: () => ipcRenderer.invoke('sonata:foldersInfo'),
+  addFolder: () => ipcRenderer.invoke('sonata:addFolder'),
+  removeFolder: (f) => ipcRenderer.invoke('sonata:removeFolder', String(f)),
   trash: (fp) => ipcRenderer.invoke('sonata:trash', String(fp)),
+  // Play on TV (cast.js); its events arrive with the Wi-Fi events
+  cast: {
+    scan: () => ipcRenderer.send('sonata:castScan'),
+    select: (id, name) => ipcRenderer.send('sonata:castSelect', String(id), String(name || '')),
+    stop: () => ipcRenderer.send('sonata:castStop'),
+    volume: (v) => ipcRenderer.send('sonata:castVolume', Number(v)),
+    load: (o) => ipcRenderer.send('sonata:castLoad', o),
+    cmd: (type, pos) => ipcRenderer.send('sonata:castCmd', String(type), Number(pos) || 0),
+    custom: (o) => ipcRenderer.send('sonata:castCustom', o),
+  },
+  // Jam: the page runs it; these pass messages to and from the other phones
+  jam: {
+    onRequest: (cb) =>
+      ipcRenderer.on('sonata:jamReq', async (_e, r) => {
+        let txt = '{"ok":false}';
+        try {
+          txt = await cb(r);
+        } catch {}
+        ipcRenderer.send('sonata:jamRes', r.id, String(txt));
+      }),
+    share: (fp, art) => ipcRenderer.invoke('sonata:jamShare', String(fp), art || null),
+    tokens: (list) => ipcRenderer.send('sonata:jamTokens', list),
+    host: (j) => ipcRenderer.send('sonata:jamHost', j || null),
+    ask: (method, url, body, ms) => ipcRenderer.invoke('sonata:jamAsk', method, String(url), body == null ? null : String(body), ms),
+  },
   // the window: full screen and Sonata's own minimize / expand / close buttons
   win: {
     on: (cb) => ipcRenderer.on('sonata:win', (_e, st) => cb(st)),
