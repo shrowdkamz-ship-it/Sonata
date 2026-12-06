@@ -4,6 +4,8 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 
 ## 1.0.25
 **Fixed**
+- **Skipping feels instant.** The player shows the next song the moment you tap Next or Previous, instead of waiting for the music to switch first.
+- **No more flash when skipping.** The old cover stays until the new one is ready, instead of blinking to a plain colour. The next and previous songs' covers are loaded ahead of time, so they usually appear straight away.
 - **Screen flickering (lyrics blinking, lines disappearing).** The flowing background in 1.0.24 was made of eight huge moving layers, which used up the phone's graphics memory, so parts of the screen dropped out. It's now painted into one tiny picture stretched to fill the screen: same soft look, a small fraction of the work. It also only runs behind the screen you're looking at, and stops completely when the player is closed.
 
 ## 1.0.24

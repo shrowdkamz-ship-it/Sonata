@@ -720,14 +720,23 @@ function paint(hs,sa){const L=[38,32,28],r=document.documentElement.style,w=h=>(
 let uiT=0,uiAt=0;
 /* Title and artist change instantly; the cover, colours and lyrics follow once skipping settles, so fast skips stay smooth. */
 function ui(s){setTimeout(dkUI,0);if(FS)setTimeout(fsUI,0);$('#t').textContent=$('#mt').textContent=s.title;$('#a').textContent=$('#ma').textContent=s.artist;$('#mini').hidden=$('#bar').hidden;$('#hb').classList.toggle('on',!!favs[s.path]);clearTimeout(uiT);const now=performance.now(),fast=now-uiAt<450;uiAt=now;uiT=setTimeout(()=>{if(cs()===s)uiArt(s)},fast?160:0)}
-function uiArt(s){const u=cu(s);document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));setGlow(s,u);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
+/* covers: keep the old cover until the new one is ready (no flash of plain colour), and load the
+   neighbouring songs' covers ahead of time so skipping swaps instantly */
+const artReady=new Map();
+function artLoad(u){if(!u)return Promise.resolve(false);let p=artReady.get(u);if(p)return p;
+ p=new Promise(ok=>{const im=new Image();im.decoding='async';im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(()=>ok(true),()=>ok(true))};im.onerror=()=>ok(false);im.src=u;artReady._keep=(artReady._keep||[]).concat(im).slice(-12)});
+ artReady.set(u,p);if(artReady.size>40)artReady.delete(artReady.keys().next().value);return p}
+function artAhead(){if(!q.length)return;[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
+function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));setGlow(s,u)};
+ if(!u)paint();else{let done=false;const go=()=>{if(!done){done=true;paint()}};artLoad(u).then(go);setTimeout(go,700)}
+ setTimeout(artAhead,300);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
 setMeta(s)}
 async function play(i,ql,o={}){const s=songs[i];if(!s)return;if(ql)q=ql;let pos=o.pos!=null&&q[o.pos]===i?o.pos:q.indexOf(i);if(pos<0){q=[i];pos=0}qi=pos;if(NATIVE){cur=i;NA.src='n';NA._t=0;NA._at=performance.now();NA._run=false;if(!ql&&o.pos!=null&&nSync)SN.skipTo(qi);else nQueue();SN.play();NA.paused=false;ui(s);NA._pp=false;playUI();return}if(cfg.sil)silOn();else if(actx&&actx.state!=='running')actx.resume();const fade=!!o.fade&&cfg.xf>0,el=fade?A.find(x=>x!==au):au;if(!fade){if(xfading)stopFade();A.forEach(x=>{if(x!==el)x.pause()})}
  let f;try{f=await s.h.getFile()}catch(e){if(!o.retry&&s.h.requestPermission){try{if(await s.h.requestPermission({mode:'read'})==='granted')return play(i,null,{...o,pos:qi,retry:1})}catch{}}if(fade)stopFade();cur=i;ui(s);return broken(null,s)}
  if(el._u)URL.revokeObjectURL(el._u);el._bad=false;el.src=el._u=URL.createObjectURL(f);el.defaultPlaybackRate=el.playbackRate=cfg.speed;const old=au;au=el;cur=i;ui(s);$('#td').textContent='0:00';if(fade){el.volume=0;startFade(old,el)}else el.volume=V();
  try{await el.play()}catch(e){if(e.name==='NotSupportedError')broken(el,s)}playUI()}
 function nextPos(d,auto){if(!q.length)return -1;if(shuf&&q.length>1){let n;do n=Math.floor(Math.random()*q.length);while(n===qi);return n}let n=qi+d;if(n>=q.length){if(!rep&&auto)return -1;n=0}if(n<0)n=q.length-1;return n}
-function nxt(d,auto){if(!q.length&&!(JAM&&NATIVE))return;if(NATIVE){if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
+function nxt(d,auto){if(!q.length&&!(JAM&&NATIVE))return;if(NATIVE){if(!JAM&&!auto&&!shuf&&q.length>1&&(d>0||(au.currentTime||0)<=3)){const k=qi+(d>0?1:-1);if(k>=0&&k<q.length&&songs[q[k]]){qi=k;cur=q[k];NA._t=0;NA._at=performance.now();ui(songs[cur]);tu()}}if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
 const tog=()=>(au.src||(JAM&&JAM.st))&&(au.paused?au.play():au.pause());
 $('#pb').onclick=$('#mb').onclick=tog;$('#pv').onclick=()=>{if(JAM&&JAM.role==='guest'){toast('Only the host can go back a song');return}prev()};$('#nx').onclick=()=>{if(JAM&&JAM.role==='guest'){jamVote();return}nxt(1)};
 /* Shuffle stays on (even after you leave the player) until you turn it off or tap a Play button. */
