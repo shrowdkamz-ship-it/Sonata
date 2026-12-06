@@ -105,6 +105,8 @@ addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventL
 
 /* ---------- what is showing ---------- */
 let song=null,ly=null,clock=()=>({t:0,d:0,playing:false});
+/* "Lyrics timing on TV" from the phone or PC: seconds the lyrics run early (+) or late (-), remembered by this TV */
+let lead=0;try{lead=Math.max(-2,Math.min(2,+localStorage.getItem('sonataLead')||0))}catch(e){}
 function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||!song.phone;
  const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
 function showSong(s){song=s;ly=s.lyrics||null;lyIdx=-1;lyCache={k:-1};
@@ -125,7 +127,7 @@ const words={split(raw){raw=raw||'';if(/<\d+:\d+(?:\.\d+)?>/.test(raw)){const ou
   if(ws[0].t!=null){const st=ws.map(x=>x.t);return{st,en:st.map((x,j)=>j+1<st.length&&st[j+1]>x?st[j+1]:Math.min(nx,x+.6))}}
   const chars=ws.reduce((n,x)=>n+x.w.length,0),sing=Math.max(.2,Math.min(nx-a-.05,Math.max(1.2,.28*ws.length+.05*chars))),wt=ws.map(x=>x.w.length+2),tot=wt.reduce((n,x)=>n+x,0),st=[],en=[];let c=a;wt.forEach(x=>{st.push(c);c+=sing*x/tot;en.push(c)});return{st,en}}};
 let lyIdx=-1,lyCache={k:-1};
-function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0);const L=ly.s,ps=$('#lyl').children;let li=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)li=k;else break}
+function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0)+lead;const L=ly.s,ps=$('#lyl').children;let li=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)li=k;else break}
  if(li!==lyIdx){lyIdx=li;for(let k=0;k<ps.length;k++){ps[k].classList.toggle('on',k===li);ps[k].classList.toggle('past',k<li)}
   const p=ps[Math.max(0,li)];if(p)$('#lyl').style.transform=`translateY(${Math.round(1080*.42-p.offsetTop-p.offsetHeight/2)}px)`}
  if(li<0)return;if(lyCache.k!==li)lyCache={k:li,T:words.times(li),f:[]};const T=lyCache.T;if(!T)return;const sp=ps[li].children;
@@ -139,7 +141,14 @@ requestAnimationFrame(frame);
 const DEMO=/[?&]demo/.test(location.search)||typeof cast==='undefined';
 if(!DEMO){
  const ctx=cast.framework.CastReceiverContext.getInstance(),pm=ctx.getPlayerManager(),E=cast.framework.events.EventType;
- clock=()=>({t:pm.getCurrentTimeSec()||0,d:pm.getDurationSec()||0,playing:pm.getPlayerState()==='PLAYING'});
+ /* Some TVs only update the song's position a few times a second (or less), which made the lyrics and the
+    progress bar move in steps and fall behind. Between updates the clock now runs on by itself, and small
+    corrections are eased in instead of jumping. */
+ const ck={raw:-1,base:0,at:0};
+ clock=()=>{const raw=pm.getCurrentTimeSec()||0,now=performance.now(),playing=pm.getPlayerState()==='PLAYING',run=()=>ck.base+(playing&&ck.at?Math.min(2,(now-ck.at)/1000):0);
+  if(raw!==ck.raw){const ext=run(),off=raw-ext;ck.raw=raw;ck.base=(playing&&ck.at&&Math.abs(off)<.35)?ext+off*.3:raw;ck.at=now}
+  else if(!playing){ck.base=raw;ck.at=now}
+  return{t:Math.max(0,run()),d:pm.getDurationSec()||0,playing}};
  const fromMedia=m=>{if(!m)return null;const md=m.metadata||{},cd=m.customData||{};return{title:md.title,artist:md.artist,album:md.albumName,art:md.images&&md.images[0]&&md.images[0].url,colors:cd.colors,lyrics:cd.lyrics,next:cd.next,phone:cd.phone}};
  pm.setMessageInterceptor(cast.framework.messages.MessageType.LOAD,req=>{const s=fromMedia(req.media);if(s)showSong(s);return req});
  pm.addEventListener(E.PLAYER_LOAD_COMPLETE,()=>{if(!song){const s=fromMedia(pm.getMediaInformation());if(s)showSong(s)}});
@@ -148,7 +157,7 @@ if(!DEMO){
  window.__tell=o=>{try{ctx.sendCustomMessage(NS,undefined,o)}catch(e){}};
  try{ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,()=>setTimeout(tellSize,800))}catch(e){}
  // the phone sends lyrics found later, timing nudges and the next song here
- ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(!song)return;
+ ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};view();renderLy()}
   else if(d.t==='next'){song.next=d.next;showSong(song)}
   else if(d.t==='offset'&&ly){ly.o=+d.o||0}

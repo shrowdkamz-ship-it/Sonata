@@ -2,6 +2,14 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.26
+**Fixed**
+- **Playing on TV: lyrics and the progress bar keep up.** Your phone now checks where the TV is every second and quietly catches up, so the progress bar and lyrics on your phone stay within a few hundredths of a second of what you hear from the TV (before, they could drift up to 1.5 seconds before correcting).
+- **Smoother lyrics on the TV.** Some TVs only report where they are in the song once in a while, which made the TV's lyrics and progress bar move in steps and lag behind. The TV screen now keeps time smoothly between those reports.
+
+**Added**
+- **Lyrics timing on TV.** Tap the TV name in the player while casting: if the TV's lyrics come after the singing, slide towards **Earlier** (or **Later** if they come too soon). Sonata remembers it.
+
 ## 1.0.25
 **Fixed**
 - **Skipping feels instant.** The player shows the next song the moment you tap Next or Previous, instead of waiting for the music to switch first.

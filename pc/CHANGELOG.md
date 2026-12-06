@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.9
+- **Playing on TV: lyrics and the progress bar keep up.** Sonata checks where the TV is every second and quietly catches up, so the PC's lyrics and progress bar stay in step with what you hear from the TV.
+- **Smoother lyrics on the TV**, even on TVs that only report their position now and then.
+- **Lyrics timing on TV.** Click the **TV** button in the player bar while casting: if the TV's lyrics come after the singing, slide towards **Earlier**. Sonata remembers it.
+
 ## 1.0.8
 **Jam, Duet and Play on TV come to the computer**
 - **Jam.** Listen to the same songs at the same time with friends on the same Wi-Fi, each on their own phone or computer. Your PC can start a Jam (Connect → **Start a Jam**) or join one from a phone, from an invite or from the card on Home. Everyone can add songs from a song's ⋮ menu, vote to skip and send reactions. The PC stays in step with the others to within a few hundredths of a second.

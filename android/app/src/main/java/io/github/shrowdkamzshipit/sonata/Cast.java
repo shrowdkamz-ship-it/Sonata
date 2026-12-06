@@ -66,6 +66,9 @@ final class Cast {
     private ExoPlayer local;
     private String loadedId = null;
     private long quietUntil = 0; // ignore TV updates right after we told the TV what to do
+    private Double lead = null; // "Lyrics timing on TV": seconds the TV's lyrics run early (+) or late (-)
+    private float nudge = 1f; // the silent phone player's speed while it catches up with the TV
+    private int ticks = 0;
     private boolean scanning = false, active = false;
     String phoneName = "";
 
@@ -277,6 +280,13 @@ final class Cast {
 
     private void detach() {
         main.removeCallbacks(tick);
+        if (local != null && nudge != 1f) {
+            nudge = 1f;
+            try {
+                local.setPlaybackParameters(PlaybackParameters.DEFAULT);
+            } catch (Exception ignored) {
+            }
+        }
         if (rmc != null) {
             try {
                 rmc.unregisterCallback(remote);
@@ -385,6 +395,11 @@ final class Cast {
         main.post(() -> {
             try {
                 JSONObject o = new JSONObject(json);
+                if (o.has("lead")) {
+                    lead = Math.max(-2, Math.min(2, o.optDouble("lead", 0)));
+                    send(new JSONObject().put("t", "lead").put("o", lead));
+                    if (o.length() == 1) return;
+                }
                 extras.put(id, o);
                 if (extras.size() > 60) extras.remove(extras.keySet().iterator().next());
                 if (id.equals(loadedId)) {
@@ -402,6 +417,7 @@ final class Cast {
             Object ly = ex == null ? null : ex.opt("ly");
             JSONObject msg = new JSONObject().put("t", "lyrics").put("lyrics", ly == null ? JSONObject.NULL : ly);
             if (msg.toString().length() < 60000) send(msg);
+            if (lead != null) send(new JSONObject().put("t", "lead").put("o", lead));
         } catch (Exception ignored) {
         }
     }
@@ -468,12 +484,24 @@ final class Cast {
                 else if (rmc != null && loadedId != null && System.currentTimeMillis() > quietUntil) {
                     MediaStatus ms = rmc.getMediaStatus();
                     MediaItem mi = local.getCurrentMediaItem();
+                    // ask the TV where it is every few seconds, so its position stays fresh between its own updates
+                    if (++ticks % 3 == 0) rmc.requestStatus();
                     if (ms != null && mi != null && loadedId.equals(mi.mediaId) && ms.getPlayerState() == MediaStatus.PLAYER_STATE_PLAYING && local.isPlaying()) {
                         long d = rmc.getApproximateStreamPosition() - local.getCurrentPosition();
-                        // keep the phone's clock (lyrics, progress bar) in step with what you hear from the TV
-                        if (Math.abs(d) > 1500) {
-                            quietUntil = System.currentTimeMillis() + 1500;
-                            local.seekTo(rmc.getApproximateStreamPosition());
+                        // keep the phone's clock (lyrics, progress bar) in step with what you hear from the TV:
+                        // a big gap jumps, a small one is closed smoothly by playing the silent phone a little faster or slower
+                        float want;
+                        // (the phone is silent while casting, so a big speed change can't be heard)
+                        if (Math.abs(d) > 500) {
+                            quietUntil = System.currentTimeMillis() + 900;
+                            local.seekTo(rmc.getApproximateStreamPosition() + 150);
+                            want = 1f;
+                        } else if (Math.abs(d) > 150) want = d > 0 ? 1.25f : 0.8f;
+                        else if (Math.abs(d) > 60) want = d > 0 ? 1.08f : 0.92f;
+                        else want = 1f;
+                        if (want != nudge) {
+                            nudge = want;
+                            local.setPlaybackParameters(new PlaybackParameters(want));
                         }
                     } else if (ms != null && ms.getPlayerState() == MediaStatus.PLAYER_STATE_IDLE && ms.getIdleReason() == MediaStatus.IDLE_REASON_ERROR) {
                         loadCurrent();
@@ -482,7 +510,7 @@ final class Cast {
                 }
             } catch (Exception ignored) {
             }
-            main.postDelayed(this, 3000);
+            main.postDelayed(this, 1000);
         }
     };
 }

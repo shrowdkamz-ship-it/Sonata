@@ -1235,6 +1235,9 @@ function friendReq(p){if(!p||!p.i||(me&&p.i===me.i))return;const o=friends.find(
  sheet({title:`${String(p.n||'Someone').slice(0,20)} added you`,sub:'They\u2019re on the same Wi-Fi. Add them back to save them as your friend too.',items:[['Add back',()=>{addFriend(p)}],['Not now',()=>{}]]})}
 
 /* ================= Play on TV (Google Cast) ================= */
+const leadTxt=v=>{v=Math.round((+v||0)*10)/10;return !v?'In time':Math.abs(v)+' s '+(v>0?'earlier':'later')};
+/* "Lyrics timing on TV": the TV remembers it; sent again when casting starts */
+function castLead(){try{const s=cs();if(CAST&&CAST.st==='on'&&SN.castExtra)SN.castExtra(String(s&&s.nid||0),JSON.stringify({lead:+cfg.tvLead||0}))}catch{}}
 var CAST=null,castL=[],castWant='',castLooked=false,castSince=0,castNoneT=0,castCT=0,castInfo=null;
 /* what the phone side really says: fixes a TV list stuck on "Connecting…" */
 function castCheck(){if(!castOk())return;try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on')castGot({st:'on',n:st.n,vol:st.vol});else if(CAST&&CAST.st==='connecting')castGot({st:'fail',n:CAST.n})}catch{}}
@@ -1249,8 +1252,12 @@ function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android
  if(!refresh){SN.castScan(true);castLooked=true;castSince=Date.now();clearTimeout(castNoneT);castNoneT=setTimeout(()=>{if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)},9000)}
  if(CAST&&CAST.st==='on'){sheet({title:'Playing on TV',html:`<div class="tvs"><span class="ti">${TVI}</span><span class="tx"><b>${esc(CAST.n||'Your TV')}</b></span></div><p class="mu" style="font-size:13px;margin:4px 4px 0">Your phone is the remote. The volume buttons change the TV's volume.</p>${castInfo?`<p class="mu" style="font-size:11px;margin:6px 4px 0;opacity:.6">TV screen ${castInfo.w}×${castInfo.h} (reported ${castInfo.iw}×${castInfo.ih}, ×${castInfo.dpr}) · shown at ${Math.round(castInfo.k*100)}%</p>`:''}
   <div class="tvv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><input type="range" id="tvvol" min="0" max="1" step="0.02" value="${+CAST.vol||0.5}" aria-label="TV volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
+
+  <div class="tvlead"><div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 2px"><b style="font-size:14px">Lyrics timing on TV</b><span class="mu" id="tvldv" style="font-size:12.5px">${leadTxt(cfg.tvLead)}</span></div>
+  <div class="tvv" style="margin-top:4px"><span class="mu" style="font-size:12px">Later</span><input type="range" id="tvld" min="-1.5" max="1.5" step="0.1" value="${+cfg.tvLead||0}" aria-label="Lyrics timing on TV"><span class="mu" style="font-size:12px">Earlier</span></div>
+  <p class="mu" style="font-size:12px;margin:2px 4px 0">If the TV's lyrics come after the singing, slide towards Earlier. Sonata remembers it.</p></div>
   <div class="row2 stick"><button class="bt" id="tvc">Close</button><button class="bt dgb" id="tvx">Stop playing on TV</button></div>`,
-  init:el=>{let vt=0;el.querySelector('#tvvol').oninput=e=>{const v=+e.target.value;CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)};el.querySelector('#tvc').onclick=closeSheet;el.querySelector('#tvx').onclick=()=>{SN.castStop();closeSheet()}}});
+  init:el=>{el.querySelector('#tvld').oninput=e=>{cfg.tvLead=Math.round(+e.target.value*10)/10;$('#tvldv').textContent=leadTxt(cfg.tvLead);clearTimeout(window.__ldT);window.__ldT=setTimeout(()=>{saveCfg();castLead()},120)};let vt=0;el.querySelector('#tvvol').oninput=e=>{const v=+e.target.value;CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)};el.querySelector('#tvc').onclick=closeSheet;el.querySelector('#tvx').onclick=()=>{SN.castStop();closeSheet()}}});
   $('#sheet').dataset.k='tvon';return}
  const busy=CAST&&CAST.st==='connecting',long=Date.now()-castSince>8500,ready=castL.filter(d=>d.ready!==false),notYet=castL.filter(d=>d.ready===false);
  const tips=!castL.length&&long?`<div class="tvhelp"><b>No TVs found on this Wi-Fi</b><ul><li>Check the TV is on and on the same Wi-Fi as this phone (not a guest network).</li><li>Turn off VPN on the phone.</li><li>Some routers stop devices from seeing each other ("AP isolation" or "client isolation"). Turning it off in the router settings fixes this.</li><li>Test: try casting from another app, like Google Photos. If that can't see the TV either, it's the Wi-Fi, not Sonata.</li></ul></div>`:'';
@@ -1265,7 +1272,7 @@ function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android
 function castGot(e){const was=CAST;
  if(e.st==='connecting'){if(CAST&&CAST.st==='on')return;CAST={...(CAST||{}),st:'connecting',n:e.n||castWant};clearTimeout(castCT);castCT=setTimeout(castCheck,25000);if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true);castBtn();return}
  if(e.st==='on'){clearTimeout(castCT);const first=!was||was.st!=='on';CAST={st:'on',n:e.n||(was&&was.n)||'TV',vol:e.vol};castBtn();castHead();
-  if(first){SN.setSkipSilence(false);toast('Playing on '+CAST.n);castSent={};castExtras();if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet()}
+  if(first){SN.setSkipSilence(false);toast('Playing on '+CAST.n);castSent={};castExtras();castLead();if(!$('#sheet').hidden&&/^tv/.test($('#sheet').dataset.k||''))closeSheet()}
   else{if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tvon'){const v=$('#tvvol');if(v&&document.activeElement!==v)v.value=+e.vol||0}const v2=$('#tvv');if(v2&&document.activeElement!==v2)v2.value=+e.vol||0}
   return}
  if(e.st==='nowifi'){toast('Connect to Wi-Fi to play on a TV');return}
