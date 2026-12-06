@@ -4,6 +4,14 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.7
+- **New version message.** When a new Sonata for PC is out, a message appears at the top of the window. Click **See versions** to open the versions page and pick the one you want (or ✕ to hide it).
+- **Delete songs from your computer.** In a song's ⋮ menu, **Delete from computer** moves the song to the Recycle Bin, so you can still get it back. Selecting several songs works too.
+- **Shuffle follows one order.** Turning on shuffle mixes the songs once. **Next** and **Previous** follow that order, so going back gives you the song you just heard, and **Up next** shows exactly what plays next.
+- **Real full screen.** The window's expand button now fills the whole screen, over the taskbar too (F11 works as well). Move the mouse to the very top of the screen to show the minimize, expand and close buttons.
+- **3D and 8D sound on PC.** The new headphones button in the player bar switches between off, 3D (the music sits around you) and 8D (the music circles your head). Best with headphones. It's in Settings too.
+- The GitHub page's download buttons now open the versions page, so you can choose which version to download.
+
 ## 1.0.6
 **Connect is here: your PC and your phones on the same Wi-Fi**
 - **Connect** is in the sidebar. The first time, choose a name and colour so your friends know it's you.

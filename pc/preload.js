@@ -7,6 +7,14 @@ contextBridge.exposeInMainWorld('SonataPC', {
   pickFolder: () => ipcRenderer.invoke('sonata:pickFolder'),
   folders: () => ipcRenderer.invoke('sonata:folders'),
   scan: () => ipcRenderer.invoke('sonata:scan'),
+  trash: (fp) => ipcRenderer.invoke('sonata:trash', String(fp)),
+  // the window: full screen and Sonata's own minimize / expand / close buttons
+  win: {
+    on: (cb) => ipcRenderer.on('sonata:win', (_e, st) => cb(st)),
+    minimize: () => ipcRenderer.send('sonata:winMin'),
+    full: (on) => ipcRenderer.send('sonata:winFull', !!on),
+    close: () => ipcRenderer.send('sonata:winClose'),
+  },
   // Connect: friends and songs over the Wi-Fi
   net: {
     on: (cb) => {

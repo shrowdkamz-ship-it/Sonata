@@ -10,8 +10,8 @@
 </p>
 
 <table align="center"><tr>
-<td align="center" width="260"><b>📱 On Android</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases/latest"><b>Download the app (APK)</b></a></td>
-<td align="center" width="260"><b>💻 On a computer</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe"><b>Download for Windows</b></a><br><sub>Sonata for PC · install and open from the Start menu</sub></td>
+<td align="center" width="260"><b>📱 On Android</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases"><b>Download the app (APK)</b></a><br><sub>Pick a version, then download its <code>.apk</code></sub></td>
+<td align="center" width="260"><b>💻 On a computer</b><br><br><a href="https://github.com/shrowdkamz-ship-it/Sonata/releases?q=%22Sonata+for+PC%22&expanded=true"><b>Download for Windows</b></a><br><sub>Pick a version, then download its <code>.exe</code></sub></td>
 </tr></table>
 
 <p align="center">
@@ -23,7 +23,7 @@
 
 ## On a computer
 
-[Download Sonata for PC](https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe) (Windows), run the installer, then choose your music folder. Sonata opens in its own window from the Start menu or desktop and works offline. It has its own updates, separate from the phone app, and tells you when a new PC version is out.
+Open the [Sonata for PC versions](https://github.com/shrowdkamz-ship-it/Sonata/releases?q=%22Sonata+for+PC%22&expanded=true) (Windows), pick one (the newest is at the top) and download its `Sonata-PC-Setup-….exe`, run it, then choose your music folder. Sonata opens in its own window from the Start menu or desktop and works offline. It has its own updates, separate from the phone app, and tells you when a new PC version is out.
 
 The first time, Windows may say "Windows protected your PC" because the app isn't signed yet. Click **More info → Run anyway**.
 
@@ -54,14 +54,14 @@ The first time, Windows may say "Windows protected your PC" because the app isn'
 
 **Android app**
 
-1. Open the [latest release](https://github.com/shrowdkamz-ship-it/Sonata/releases/latest) on your phone and download the `.apk` file. Prefer an older version? [All versions](https://github.com/shrowdkamz-ship-it/Sonata/releases) stay available, and [CHANGELOG.md](CHANGELOG.md) says what changed in each one.
+1. Open the [versions page](https://github.com/shrowdkamz-ship-it/Sonata/releases) on your phone, pick a version (phone versions are called "Sonata 1.0.x"; "Sonata for PC" is the Windows app) and download its `.apk` file. Every version stays available, and [CHANGELOG.md](CHANGELOG.md) says what changed in each one.
 2. Open it to install. If Android asks, allow installs from your browser or file manager.
 3. Open Sonata and tap **Allow access to your music**. Allowing notifications too gives you the playback controls.
 4. When an update is out, Sonata shows a banner. Tap it, download the new APK and install it over the old one. Your playlists, favourites and lyrics stay.
 
 **Web app**
 
-For a laptop or desktop, [download Sonata for PC](https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe) (Windows).
+For a laptop or desktop, get [Sonata for PC](https://github.com/shrowdkamz-ship-it/Sonata/releases?q=%22Sonata+for+PC%22&expanded=true) (Windows): pick a version and download its `.exe`.
 
 ## Privacy
 

@@ -108,7 +108,7 @@ function saveState() {
   if (!win || win.isDestroyed()) return;
   try {
     const b = win.getNormalBounds();
-    fs.writeFileSync(STATE(), JSON.stringify({ ...b, max: win.isMaximized() }));
+    fs.writeFileSync(STATE(), JSON.stringify({ ...b, max: win.isMaximized() || win.isFullScreen() }));
   } catch {}
 }
 
@@ -134,10 +134,32 @@ function createWindow() {
     },
   });
   win.removeMenu();
-  if (s.max) win.maximize();
+  if (s.max) win.setFullScreen(true);
   win.once('ready-to-show', () => win.show());
   win.on('close', saveState);
   win.on('focus', () => win.flashFrame(false));
+
+  // The window's expand (maximize) button fills the whole screen, over the taskbar too.
+  // Moving the mouse to the top edge shows Sonata's own minimize / expand / close buttons (pc/app/index.html, #wbar).
+  win.on('maximize', () => {
+    win.setFullScreen(true);
+  });
+  const fsTell = () => {
+    if (!win.isDestroyed()) win.webContents.send('sonata:win', { full: win.isFullScreen() });
+  };
+  win.on('enter-full-screen', fsTell);
+  win.on('leave-full-screen', () => {
+    // coming back from full screen lands on a normal window, not a maximized one (that would go full screen again)
+    if (win.isMaximized()) win.unmaximize();
+    fsTell();
+  });
+  win.webContents.on('did-finish-load', fsTell);
+  win.webContents.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && i.key === 'F11') {
+      e.preventDefault();
+      win.setFullScreen(!win.isFullScreen());
+    }
+  });
   win.webContents.on('did-start-loading', () => {
     pageReady = false;
   });
@@ -192,6 +214,21 @@ app.whenReady().then(() => {
   });
 
   wifi();
+
+  ipcMain.on('sonata:winMin', () => win && win.minimize());
+  ipcMain.on('sonata:winFull', (_e, on) => win && win.setFullScreen(!!on));
+  ipcMain.on('sonata:winClose', () => win && win.close());
+
+  // Deleting a song moves it to the Recycle Bin (only songs inside your music folder)
+  ipcMain.handle('sonata:trash', async (_e, fp) => {
+    if (typeof fp !== 'string' || !SONG.test(fp) || !allowed(fp)) return false;
+    try {
+      await shell.trashItem(path.resolve(fp));
+      return true;
+    } catch {
+      return false;
+    }
+  });
 
   ipcMain.on('sonata:version', (e) => {
     e.returnValue = app.getVersion();
