@@ -183,6 +183,7 @@ function createWindow() {
   win.on('hide', () => bubbleMaybe(true));
   const back = () => {
     bubbleHide();
+    bubGone = false; // the next time Sonata is minimised, the bubble is back
     if (win.isDestroyed() || win.isMinimized()) return;
     win.setOpacity(1);
     if (fullAtMin && !win.isFullScreen()) win.setFullScreen(true);
@@ -337,7 +338,7 @@ app.whenReady().then(() => {
 /* ---------- the floating bubble and its mini bar (app/bubble.html) ----------
    While Sonata is minimised and music plays, a small round Sonata bubble floats on top of other windows.
    Drag it anywhere (it snaps to the nearest side and remembers where it was); click it for the mini bar. */
-let bub = null, bubSt = { has: false }, bubMode = 'bubble', bubDrag = null, bubAt = null;
+let bub = null, bubSt = { has: false }, bubMode = 'bubble', bubDrag = null, bubAt = null, bubGone = false; // bubGone: its x was clicked
 const BUBF = () => path.join(app.getPath('userData'), 'bubble.json');
 const BUB = { w: 84, h: 84 }, BAR = { w: 600, h: 122 };
 function bubArea(x, y) {
@@ -376,7 +377,7 @@ function bubPlace() {
 // force: Sonata was just minimised (Windows doesn't always say "minimised" yet at that moment)
 // pop: 'pop' bounces the bubble in, 'land' is the softer landing after Sonata shrank into it
 function bubbleMaybe(force, pop = 'pop') {
-  if (!bubSt.has || !bubSt.playing || bubSt.off) return;
+  if (!bubSt.has || !bubSt.playing || bubSt.off || bubGone) return;
   if (!win || win.isDestroyed() || shr) return;
   if (!force && !(win.isMinimized() || !win.isVisible())) return;
   if (win.isFocused()) return;
@@ -493,7 +494,10 @@ function bubbleWire() {
     } else bubbleMaybe();
   });
   ipcMain.on('bub:cmd', (_e, c) => {
-    if (c === 'bar' || c === 'bubble') {
+    if (c === 'dismiss') {
+      bubGone = true;
+      bubbleHide();
+    } else if (c === 'bar' || c === 'bubble') {
       bubMode = c;
       bubPlace();
       bubSend();

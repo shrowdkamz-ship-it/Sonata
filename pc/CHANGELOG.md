@@ -4,6 +4,12 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.14
+**Added**
+- **Play on TV button** right before the headphones button: in the bottom bar, on the now-playing screen and in full screen. It lights up while you're playing on a TV; click it then for the TV's volume or to stop.
+- **Escape leaves full screen.** If a menu or popup is open, Escape closes that first.
+- **An x on the floating bubble** (hover over it). It hides the bubble until the next time you minimise Sonata. To turn the bubble off for good, use Settings → **Floating bubble**.
+
 ## 1.0.13
 **Added**
 - **Sonata shrinks into the bubble.** With music playing, the **–** button at the top now shrinks Sonata smoothly into the floating bubble. Without music, it minimises as usual.
