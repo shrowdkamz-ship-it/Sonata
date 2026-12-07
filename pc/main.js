@@ -141,6 +141,12 @@ function saveState() {
   } catch {}
 }
 
+// full screen, kept track of so Sonata comes back from the taskbar or the bubble the way it was
+let fullOn = false, fullLeftAt = 0, fullAtMin = false;
+function fsTell() {
+  if (win && !win.isDestroyed()) win.webContents.send('sonata:win', { full: win.isFullScreen() });
+}
+
 function createWindow() {
   const s = readState();
   win = new BrowserWindow({
@@ -168,11 +174,25 @@ function createWindow() {
   win.on('close', saveState);
   win.on('focus', () => win.flashFrame(false));
   // the floating bubble: shown while Sonata is minimised and music plays, gone when Sonata is back
-  win.on('minimize', () => bubbleMaybe());
-  win.on('hide', () => bubbleMaybe());
-  win.on('restore', bubbleHide);
-  win.on('show', bubbleHide);
-  win.on('focus', bubbleHide);
+  win.on('minimize', () => {
+    // remember full screen: Windows can drop it while minimised, and Sonata should come back the way it was
+    fullAtMin = fullOn || win.isFullScreen() || Date.now() - fullLeftAt < 600;
+    bubbleMaybe(true);
+    setTimeout(() => bubbleMaybe(), 400);
+  });
+  win.on('hide', () => bubbleMaybe(true));
+  const back = () => {
+    bubbleHide();
+    if (win.isDestroyed() || win.isMinimized()) return;
+    win.setOpacity(1);
+    if (fullAtMin && !win.isFullScreen()) win.setFullScreen(true);
+    fullAtMin = false;
+    fsTell();
+    setTimeout(fsTell, 300);
+  };
+  win.on('restore', back);
+  win.on('show', back);
+  win.on('focus', back);
   // closing Sonata closes its small windows too (the bubble, the floating mini player)
   win.on('closed', () => BrowserWindow.getAllWindows().forEach((w) => w.destroy()));
 
@@ -181,11 +201,15 @@ function createWindow() {
   win.on('maximize', () => {
     win.setFullScreen(true);
   });
-  const fsTell = () => {
-    if (!win.isDestroyed()) win.webContents.send('sonata:win', { full: win.isFullScreen() });
-  };
-  win.on('enter-full-screen', fsTell);
+  win.on('enter-full-screen', () => {
+    fullOn = true;
+    fsTell();
+  });
   win.on('leave-full-screen', () => {
+    // (Windows may leave full screen on its own while minimising: that doesn't count)
+    if (win.isMinimized()) return;
+    fullOn = false;
+    fullLeftAt = Date.now();
     // coming back from full screen lands on a normal window, not a maximized one (that would go full screen again)
     if (win.isMaximized()) win.unmaximize();
     fsTell();
@@ -278,12 +302,16 @@ app.whenReady().then(() => {
     return out;
   });
 
-  wifi();
+  // the bubble and the window buttons first, so a Wi-Fi problem can never take them down
   bubbleWire();
-
-  ipcMain.on('sonata:winMin', () => win && win.minimize());
+  ipcMain.on('sonata:winMin', () => minToBubble());
   ipcMain.on('sonata:winFull', (_e, on) => win && win.setFullScreen(!!on));
   ipcMain.on('sonata:winClose', () => win && win.close());
+  try {
+    wifi();
+  } catch (e) {
+    console.error('Wi-Fi features could not start', e);
+  }
 
   // Deleting a song moves it to the Recycle Bin (only songs inside your music folder)
   ipcMain.handle('sonata:trash', async (_e, fp) => {
@@ -311,7 +339,7 @@ app.whenReady().then(() => {
    Drag it anywhere (it snaps to the nearest side and remembers where it was); click it for the mini bar. */
 let bub = null, bubSt = { has: false }, bubMode = 'bubble', bubDrag = null, bubAt = null;
 const BUBF = () => path.join(app.getPath('userData'), 'bubble.json');
-const BUB = { w: 84, h: 84 }, BAR = { w: 600, h: 104 };
+const BUB = { w: 84, h: 84 }, BAR = { w: 600, h: 122 };
 function bubArea(x, y) {
   return screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) }).workArea;
 }
@@ -329,8 +357,8 @@ function bubSide() {
   const p = bubHome(), a = bubArea(p.x, p.y);
   return p.x + BUB.w / 2 < a.x + a.width / 2 ? 'left' : 'right';
 }
-function bubSend() {
-  if (bub && !bub.isDestroyed()) bub.webContents.send('bub:state', { ...bubSt, mode: bubMode, side: bubSide() });
+function bubSend(extra) {
+  if (bub && !bub.isDestroyed()) bub.webContents.send('bub:state', { ...bubSt, mode: bubMode, side: bubSide(), ...(extra || {}) });
 }
 function bubPlace() {
   if (!bub || bub.isDestroyed()) return;
@@ -345,9 +373,14 @@ function bubPlace() {
     bub.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
   }
 }
-function bubbleMaybe() {
+// force: Sonata was just minimised (Windows doesn't always say "minimised" yet at that moment)
+// pop: 'pop' bounces the bubble in, 'land' is the softer landing after Sonata shrank into it
+function bubbleMaybe(force, pop = 'pop') {
   if (!bubSt.has || !bubSt.playing || bubSt.off) return;
-  if (!win || win.isDestroyed() || !(win.isMinimized() || !win.isVisible())) return;
+  if (!win || win.isDestroyed() || shr) return;
+  if (!force && !(win.isMinimized() || !win.isVisible())) return;
+  if (win.isFocused()) return;
+  const was = !!(bub && !bub.isDestroyed() && bub.isVisible());
   if (!bub || bub.isDestroyed()) {
     bub = new BrowserWindow({
       width: BUB.w, height: BUB.h, frame: false, transparent: true, resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
@@ -364,8 +397,81 @@ function bubbleMaybe() {
   }
   bubMode = 'bubble';
   bubPlace();
-  bubSend();
+  const popNow = was ? null : { pop };
+  if (bub.webContents.isLoading()) bub.webContents.once('did-finish-load', () => bubSend(popNow));
+  else bubSend(popNow);
   bub.showInactive();
+}
+
+/* The – button: Sonata shrinks into the floating bubble (when the bubble is going to show).
+   A see-through window above everything plays it: a picture of Sonata shrinks into a circle where the bubble sits.
+   Without music playing (no bubble), Sonata simply minimises. */
+let shr = null;
+async function minToBubble() {
+  if (!win || win.isDestroyed()) return;
+  if (!(bubSt.has && bubSt.playing && !bubSt.off) || shr) {
+    win.minimize();
+    return;
+  }
+  const from = win.getContentBounds(), d = screen.getDisplayMatching(from).bounds, to = bubHome();
+  let shot = '';
+  try {
+    const img = await win.webContents.capturePage();
+    const w = img.getSize().width;
+    shot = 'data:image/jpeg;base64,' + (w > 1280 ? img.resize({ width: 1280 }) : img).toJPEG(75).toString('base64');
+  } catch {}
+  const o = new BrowserWindow({
+    x: d.x, y: d.y, width: d.width, height: d.height, frame: false, transparent: true, resizable: false, movable: false, focusable: false,
+    skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, enableLargerThanScreen: true, title: 'Sonata',
+    webPreferences: { preload: path.join(__dirname, 'bubble-preload.js'), contextIsolation: true, sandbox: true, spellcheck: false },
+  });
+  shr = o;
+  o.setAlwaysOnTop(true, 'screen-saver');
+  o.setIgnoreMouseEvents(true);
+  o.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  o.webContents.on('will-navigate', (e) => e.preventDefault());
+  let ended = false;
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    if (!o.isDestroyed()) o.destroy();
+    shr = null;
+    if (win && !win.isDestroyed()) {
+      if (win.isVisible() && !win.isMinimized()) win.minimize();
+      win.setOpacity(1); // (it's minimised by now, so this can't be seen; it comes back normally)
+    }
+    bubbleMaybe(true, 'land');
+  };
+  const guard = setTimeout(end, 3000);
+  o.on('closed', () => {
+    if (shr === o) shr = null;
+  });
+  // the picture is on screen at Sonata's size: hide the real window and start shrinking
+  o.webContents.ipc.on('shr:ready', () => {
+    if (ended || o.isDestroyed()) return;
+    o.showInactive();
+    setTimeout(() => {
+      if (ended || o.isDestroyed()) return;
+      if (win && !win.isDestroyed()) {
+        win.setOpacity(0);
+        win.minimize();
+      }
+      o.webContents.send('shr:run');
+    }, 40);
+  });
+  o.webContents.ipc.on('shr:done', () => {
+    clearTimeout(guard);
+    end();
+  });
+  o.webContents.once('did-finish-load', () => {
+    o.webContents.send('shr:go', {
+      shot,
+      from: { x: from.x - d.x, y: from.y - d.y, w: from.width, h: from.height },
+      to: { x: to.x - d.x + 8, y: to.y - d.y + 8, w: 68, h: 68 },
+      ac: bubSt.ac || '',
+    });
+  });
+  o.loadURL('app://sonata/shrink.html');
 }
 function bubbleHide() {
   if (bub && !bub.isDestroyed()) bub.hide();
@@ -394,6 +500,7 @@ function bubbleWire() {
     } else if (c === 'open') {
       bubbleHide();
       if (win && !win.isDestroyed()) {
+        win.setOpacity(1);
         if (win.isMinimized()) win.restore();
         win.show();
         win.focus();

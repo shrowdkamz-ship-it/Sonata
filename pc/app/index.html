@@ -2028,6 +2028,8 @@ var winFull=false,fsWin=false,wbT=0;
 function wbShow(on){clearTimeout(wbT);$('#wbar').classList.toggle('on',on&&winFull)}
 if(PC&&PC.win){PC.win.on(st=>{winFull=!!(st&&st.full);document.documentElement.classList.toggle('wfull',winFull);$('#wzone').hidden=!winFull;if(!winFull){wbShow(false);if(FS&&fsWin){fsWin=false;fsClose()}}});
  $('#wzone').addEventListener('mouseenter',()=>wbShow(true));
+ // (also when the mouse is already up there, e.g. right after coming back from the taskbar or the bubble)
+ document.addEventListener('mousemove',e=>{if(winFull&&e.clientY<=6&&!$('#wbar').classList.contains('on'))wbShow(true)},{passive:true});
  $('#wbar').addEventListener('mouseenter',()=>clearTimeout(wbT));$('#wbar').addEventListener('mouseleave',()=>{wbT=setTimeout(()=>wbShow(false),500)});
  $('#wmin').onclick=()=>{wbShow(false);PC.win.minimize()};$('#wres').onclick=()=>{wbShow(false);if(FS)fsClose();PC.win.full(false)};$('#wcls').onclick=()=>PC.win.close()}
 

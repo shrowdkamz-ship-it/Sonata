@@ -4,6 +4,17 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.13
+**Added**
+- **Sonata shrinks into the bubble.** With music playing, the **–** button at the top now shrinks Sonata smoothly into the floating bubble. Without music, it minimises as usual.
+- **The bubble bounces in** when it appears, so you notice it.
+
+**Fixed**
+- **The bubble shows after minimising from full screen**, not only with Win+D.
+- **Coming back from the bubble or the taskbar** returns to full screen if that's how you left, and the window buttons appear again when you move the mouse to the top.
+- **Long lyric lines in the mini bar** now use two lines instead of being cut off.
+- **Safer start-up:** the bubble and the window buttons are set up before Wi-Fi features, so a Wi-Fi problem can't break them.
+
 ## 1.0.12
 **Fixed**
 - **Play on TV is back to normal.** The TV plays songs the normal way again, which fixes stuttering sound and lost control on some TVs.

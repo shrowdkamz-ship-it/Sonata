@@ -9,3 +9,13 @@ contextBridge.exposeInMainWorld('Bub', {
   // dragging the bubble around the screen
   drag: (phase, x, y) => ipcRenderer.send('bub:drag', String(phase), Number(x), Number(y)),
 });
+
+// The shrink into the bubble (pc/app/shrink.html): the picture of Sonata and where it shrinks to
+contextBridge.exposeInMainWorld('Shr', {
+  on: (cb) => {
+    ipcRenderer.on('shr:go', (_e, d) => cb('go', d));
+    ipcRenderer.on('shr:run', () => cb('run'));
+  },
+  ready: () => ipcRenderer.send('shr:ready'),
+  done: () => ipcRenderer.send('shr:done'),
+});
