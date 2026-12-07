@@ -842,7 +842,10 @@ public class MainActivity extends Activity {
         Notify.clear(this);
         main.removeCallbacks(tick);
         main.post(tick);
-        if (web != null) web.evaluateJavascript("window.__resume&&__resume()", null);
+        if (web != null) {
+            web.onResume();
+            web.evaluateJavascript("window.__resume&&__resume()", null);
+        }
         SonataHce.onTap = card -> emit("{\"t\":\"tap\",\"p\":" + card + "}");
         if (tapping) main.post(tapCycle);
         if (Cast.cur != null) Cast.cur.scan(false);
@@ -868,6 +871,11 @@ public class MainActivity extends Activity {
         readerOff();
         if (near != null) near.stopLooking();
         if (Cast.cur != null && !Cast.cur.casting()) Cast.cur.stopScan();
+        // tell the page Sonata is in the background: its animations stop (the music plays on natively)
+        if (web != null) {
+            web.evaluateJavascript("window.__pause&&__pause()", null);
+            web.onPause();
+        }
         super.onPause();
     }
 

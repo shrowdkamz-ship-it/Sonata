@@ -2,6 +2,14 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.29
+**Fixed**
+- **Less heat and battery use.** The moving background now draws half as often (it moves slowly, so it looks the same), and the lyrics do half the work while they glide. Neither makes any difference to how it looks.
+- **Your phone stays fast after you leave Sonata.** When you switch to another app, Sonata now fully stops its background and lyrics animations (your music keeps playing) and starts them again when you come back. Before, they could keep running out of sight and slow down other apps and the keyboard.
+
+**Changed**
+- **The background rests while the music is paused** and starts moving again when you press play.
+
 ## 1.0.28
 **Fixed**
 - **Casting works smoothly again.** In 1.0.27 the TV played songs in a new way (for 3D/8D), and some TVs then told the phone the song had failed even though it was playing. That showed "The TV couldn't play…", broke pause and play from the phone, and made the sound stutter. The TV is back to playing songs the normal way.
