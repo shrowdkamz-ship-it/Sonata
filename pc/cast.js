@@ -222,7 +222,7 @@ class Cast {
     this.state('on');
     this.statusT = setInterval(() => {
       if (this.tid && this.mediaSid) this.send(this.tid, NS.media, { type: 'GET_STATUS', requestId: this.reqId++, mediaSessionId: this.mediaSid });
-    }, 1000); // every second, so the PC's lyrics and progress bar stay close to the TV
+    }, 2000); // every 2 seconds: enough to keep the PC's lyrics and progress bar close to the TV, and lighter for the TV
   }
   onMsg(m) {
     let o = null;

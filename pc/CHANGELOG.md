@@ -4,6 +4,14 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.0.15
+**Added**
+- **Back to top button in the Library.** Once you've scrolled down, a round arrow button appears at the bottom right. Click it to glide back to the top.
+
+**Fixed**
+- **Lyrics sync reaches the TV.** When you adjust a song's lyrics sync while playing on a TV, the TV now follows straight away.
+- **Smoother lyrics on the TV.** Sonata no longer resets the TV's own "Lyrics timing on TV" to zero when you start casting from the PC. Until you move the slider on your PC, it keeps the timing the TV already had. The TV also moves from line to line more smoothly, and the PC checks the TV's position every 2 seconds instead of every second, which is lighter for the TV.
+
 ## 1.0.14
 **Added**
 - **Play on TV button** right before the headphones button: in the bottom bar, on the now-playing screen and in full screen. It lights up while you're playing on a TV; click it then for the TV's volume or to stop.
