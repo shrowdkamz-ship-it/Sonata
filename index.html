@@ -651,7 +651,7 @@ const A=NATIVE?[NA]:[$('#au'),new Audio()];let au=A[0];if(!NATIVE)A[1].preload='
 let DK=false;
 let songs=[],dir=null,cur=-1,shuf=false,rep=0,drag=false;
 let tab='home',q=[],qi=0,stats={},qs={};const S=['welcome','home','search','folders','settings','pp','rap'];
-function show(id){if(SEL)selEnd();if(id==='pl'){$('#pl').hidden=false;return}$('#pl').hidden=true;$('#ly').hidden=true;$('#qp').hidden=true;closeSheet();S.forEach(x=>$('#'+x).hidden=x!==id);if(id!=='welcome')tab=id;$('#bar').hidden=id==='welcome';$('#mini').hidden=cur<0||id==='welcome';const hl=id==='pp'?'search':id==='rap'?'home':id;document.querySelectorAll('#bar [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===hl));if(id==='folders')folders();if(id==='home')requestAnimationFrame(crate);if(DK){dkPls();if(id==='home')renderStats()}if(id==='settings'){$('#sc').textContent=songs.length+' songs';setUI()}fabSync();setTimeout(azSync,0);bttSync();if(id==='home'&&NATIVE&&me&&!nearOn&&SN.nearStart){nearOn=true;SN.nearStart()}}
+function show(id){if(SEL)selEnd();if(id==='pl'){$('#pl').hidden=false;return}$('#pl').hidden=true;$('#ly').hidden=true;$('#qp').hidden=true;closeSheet();S.forEach(x=>$('#'+x).hidden=x!==id);if(id!=='welcome')tab=id;$('#bar').hidden=id==='welcome';$('#mini').hidden=cur<0||id==='welcome';const hl=id==='pp'?'search':id==='rap'?'home':id;document.querySelectorAll('#bar [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===hl));if(id==='folders')folders();if(id==='home')requestAnimationFrame(crate);if(DK){dkPls();if(id==='home')renderStats()}if(id==='settings'){$('#sc').textContent=songs.length+' songs';setUI()}fabSync();setTimeout(azSync,0);bttSync();if(id==='home')homeLook()}
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const grad=s=>{const h=hue(s);return `linear-gradient(145deg,hsl(${h} 80% 62%),hsl(${(h+50)%360} 75% 45%))`};
 var covs={};
@@ -901,7 +901,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.toggle('top',!
 /* ---------- sheets ---------- */
 function sheet(o){const el=$('#sheet');el.dataset.k='';el.innerHTML=`<div class="sp" role="dialog" aria-modal="true" aria-label="${esc(o.title||'Options')}"><div class="grab"></div>${o.title?`<h4>${esc(o.title)}</h4>`:''}${o.sub?`<div class="sub2">${esc(o.sub)}</div>`:''}${o.html||''}${(o.items||[]).map((x,k)=>`<button class="it${x[2]?' '+x[2]:''}" data-k="${k}">${esc(x[0])}</button>`).join('')}</div>`;el.hidden=false;
  el.onclick=e=>{if(e.target===el){closeSheet();return}const b=e.target.closest('.it');if(b&&o.items){const f=o.items[+b.dataset.k][1];closeSheet();f()}};if(o.init)o.init(el)}
-function closeSheet(){const el=$('#sheet');el.hidden=true;el.innerHTML='';el.onclick=null;el.dataset.k='';if(typeof cnStop==='function'&&cnOn)setTimeout(()=>{if($('#sheet').hidden&&cnOn)cnStop()},0)}
+function closeSheet(){const el=$('#sheet');if(/^tv/.test(el.dataset.k||'')&&NATIVE&&SN.castScanStop)SN.castScanStop();el.hidden=true;el.innerHTML='';el.onclick=null;el.dataset.k='';if(typeof cnStop==='function'&&cnOn)setTimeout(()=>{if($('#sheet').hidden&&cnOn)cnStop()},0)}
 function ask(title,val,ok,label){sheet({title,html:`<input type="text" id="askv" maxlength="60" value="${esc(val||'')}" aria-label="${esc(title)}"><div class="row2"><button class="bt" id="askc">Cancel</button><button class="bt m" id="asko">${label||'Save'}</button></div>`,init:el=>{const i=el.querySelector('#askv');setTimeout(()=>{i.focus();i.select()},60);const go=()=>{const v=i.value.trim();if(!v){i.focus();return}closeSheet();ok(v)};el.querySelector('#asko').onclick=go;el.querySelector('#askc').onclick=closeSheet;i.onkeydown=e=>{if(e.key==='Enter')go()}}})}
 function confirmS(title,sub,label,ok){sheet({title,sub,html:`<div class="row2"><button class="bt" id="cfc">Cancel</button><button class="bt m dgb" id="cfo">${esc(label)}</button></div>`,init:el=>{el.querySelector('#cfc').onclick=closeSheet;el.querySelector('#cfo').onclick=()=>{closeSheet();ok()}}})}
 /* ---------- drag to reorder ---------- */
@@ -1225,7 +1225,11 @@ function profileSheet(then){let col=(me&&me.c)||COLS[Math.floor(Math.random()*CO
   init:el=>{const N=el.querySelector('#pfn');setTimeout(()=>{try{N.focus()}catch{}},250);el.querySelector('#pfc').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;el.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b))};
    el.querySelector('#pfx').onclick=closeSheet;el.querySelector('#pfo').onclick=()=>{const n=N.value.trim().slice(0,20);if(!n){toast('Type your name first');return}me={i:(me&&me.i)||[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,'0')).join(''),n,c:col};kv('me',me);meSync();closeSheet();if(then)then()}}})}
 function cnOpen(){if(!me){profileSheet(cnOpen);return}cnOn=true;if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnRender()}
-function cnStop(){cnOn=false;if(NATIVE&&nearOn&&$('#home').hidden){nearOn=false;SN.nearStop()}}
+function cnStop(){cnOn=false;if(NATIVE&&nearOn&&!homeLookT){nearOn=false;SN.nearStop()}}
+/* friends' Jams on Home: a short look when Home opens, then stop (constant Wi-Fi searching warms the phone) */
+let homeLookT=0,homeLookAt=0;
+function homeLook(){if(!NATIVE||!me||!SN.nearStart||nearOn||Date.now()-homeLookAt<120000)return;homeLookAt=Date.now();nearOn=true;SN.nearStart();clearTimeout(homeLookT);
+ homeLookT=setTimeout(()=>{homeLookT=0;const busy=cnOn||(typeof sendJob!=='undefined'&&sendJob)||JAM||(!$('#sheet').hidden&&/^(jam|tv)/.test($('#sheet').dataset.k||''));if(!busy&&nearOn){nearOn=false;SN.nearStop()}},20000)}
 function cnRender(){const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i)).length,nfc=NATIVE?SN.nfcState():'none';
  const fr=[...friends].sort((a,b)=>(nearBy(b.i)?1:0)-(nearBy(a.i)?1:0)||a.n.localeCompare(b.n));
  sheet({title:'',html:`<div class="cnh"><h4 style="margin:0">Connect</h4><button class="cvis${vis?'':' off'}" id="cnv">${vis?EYE+' Visible nearby':'Hidden'}</button></div>

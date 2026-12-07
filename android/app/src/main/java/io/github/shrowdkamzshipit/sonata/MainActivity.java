@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (player != null && player.isPlaying()) pushState();
-            main.postDelayed(this, 500);
+            main.postDelayed(this, 1000);
         }
     };
 
@@ -848,7 +848,6 @@ public class MainActivity extends Activity {
         }
         SonataHce.onTap = card -> emit("{\"t\":\"tap\",\"p\":" + card + "}");
         if (tapping) main.post(tapCycle);
-        if (Cast.cur != null) Cast.cur.scan(false);
     }
 
     // While casting, the volume buttons change the TV's volume.
@@ -965,6 +964,7 @@ public class MainActivity extends Activity {
         // ---------- Play on TV ----------
         @JavascriptInterface public boolean castAvailable() { return Cast.cur != null; }
         @JavascriptInterface public void castScan(boolean hard) { if (Cast.cur != null) Cast.cur.scan(hard); }
+        @JavascriptInterface public void castScanStop() { if (Cast.cur != null && !Cast.cur.casting()) Cast.cur.stopScan(); }
         @JavascriptInterface public void castSelect(String id, String phoneName) {
             Cast c = Cast.cur;
             if (c == null) return;

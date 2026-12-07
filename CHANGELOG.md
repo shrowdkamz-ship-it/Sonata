@@ -2,6 +2,12 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.0.30
+**Runs cooler and lighter on battery**
+- Sonata no longer searches the Wi-Fi nonstop. It looks for friends' Jams for 20 seconds when you open Home (at most every 2 minutes), and looks for TVs only while the Play on TV list is open.
+- The music player updates the screen once a second instead of twice. The progress bar and lyrics still move smoothly.
+- **Sleeps when paused.** If music stays paused for 5 minutes, the player goes to sleep and lets go of the parts of the phone it was holding on to. The notification stays: press Play there (or on the lock screen, your headphones or in Sonata) and it carries on exactly where it stopped. Not during a Jam or while playing on a TV.
+
 ## 1.0.29
 **Fixed**
 - **Less heat and battery use.** The moving background now draws half as often (it moves slowly, so it looks the same), and the lyrics do half the work while they glide. Neither makes any difference to how it looks.
