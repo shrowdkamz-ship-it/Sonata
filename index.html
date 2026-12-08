@@ -293,6 +293,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 @keyframes xwave{to{transform:translateX(-24px)}}
 #xf .xb{grid-column:1/-1;margin-top:8px;padding:11px;border:0;border-radius:14px;background:var(--xc,#c9c2ff);color:#15161a;font-weight:800;font-size:14px;cursor:pointer}
 #xf.on~#toast{bottom:calc(300px + env(safe-area-inset-bottom,0px))}
+.qmore{display:block;width:100%;margin:10px 0 4px;padding:13px;border:1px dashed var(--line,rgba(255,255,255,.2));border-radius:14px;background:none;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.qmore i{display:block;font-style:normal;font-weight:400;font-size:12.5px;color:var(--mu);margin-top:2px}
 .ofl{display:grid;gap:6px;margin:2px 0 6px;max-height:40vh;overflow:auto}.ofl div{padding:8px 12px;border-radius:12px;background:var(--gb2)}.ofl b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ofl i{font-style:normal;font-size:12.5px;color:var(--mu)}
 #toast{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);z-index:70;background:#2a2b33;color:#f4f4f6;padding:12px 18px;border-radius:18px;font-size:14px;font-weight:600;width:max-content;max-width:86vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -638,7 +639,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <section id="qp" class="scr" hidden>
 <div class="lyh"><div style="flex:1"><b style="font-size:22px">Up next</b><div class="mu" id="qcnt" style="font-size:13.5px"></div></div><button class="g" id="qcl" aria-label="Close queue" style="width:44px;height:44px"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
 <div class="mu" id="qhint" style="font-size:13px;margin-top:6px">Drag the handle to change the order. Swipe a song sideways to take it out.</div>
-<div id="qlist" style="margin-top:10px"></div>
+<div id="qlist" style="margin-top:10px"></div><button id="qmore" class="qmore" hidden></button>
 </section>
 <div id="sheet" hidden></div>
 <div id="xf" role="status" aria-live="polite"><div class="xav"></div><div class="xt"><div class="xh"></div><div class="xs"></div></div><button class="xx" aria-label="Hide">×</button><span class="xp"></span><div class="xw"><svg width="1500" height="16"><path class="bg wv" d="M-24 8 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0" fill="none" stroke-width="3" stroke-linecap="round"/></svg><div class="clip"><svg width="1500" height="16"><path class="fg wv" d="M-24 8 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0" fill="none" stroke-width="4" stroke-linecap="round"/></svg></div></div><button class="xb" hidden>Play them</button></div>
@@ -720,7 +721,7 @@ function crate(){const c=$('#rac');if(c.hidden)return;const r=c.getBoundingClien
  if(best!==crateMid){crateMid=best;const i=best&&best.dataset.r;if(i!=null){const s=songs[+i];$('#racap b').textContent=s.title;$('#racap span').textContent=s.artist+' · '+addedAgo(s.added)}else{$('#racap b').textContent='Everything, newest first';$('#racap span').textContent=qs.raAll.length+' songs'}}}
 let crateRaf=0;$('#rac').addEventListener('scroll',()=>{if(!crateRaf)crateRaf=requestAnimationFrame(()=>{crateRaf=0;crate()})},{passive:true});
 $('#rac').addEventListener('click',e=>{const b=e.target.closest('.rv');if(!b)return;if(!b.classList.contains('mid')){b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});return}
- if(b.dataset.ra){openRecent();return}const i=+b.dataset.r;play(i,cfg.qm==='one'?[i]:qf(qs.raAll,i))});
+ if(b.dataset.ra){openRecent();return}const i=+b.dataset.r;qShelf=false;play(i,cfg.qm==='one'?[i]:qf(qs.raAll,i))});
 function openRecent(){qs.raAll=recentAll();const now=Date.now(),D=864e5,lab=t=>{const d=(now-t)/D;if(d<1)return'Today';if(d<2)return'Yesterday';if(d<7)return'This week';if(d<30)return'This month';return new Date(t).toLocaleDateString(undefined,{month:'long',year:'numeric'})};
  let last='',h='';qs.raAll.forEach(i=>{const g=lab(songs[i].added);if(g!==last){h+=`<div class="rag">${esc(g)}</div>`;last=g}h+=rowH(i)});
  $('#ral').innerHTML=h;$('#rai').textContent=qs.raAll.length+' songs, newest first';show('rap');$('#rap').scrollTop=0}
@@ -744,7 +745,7 @@ $('#q').oninput=()=>{const v=$('#q').value.trim();$('#qx').hidden=!v;$('#sres').
 $('#qx').onclick=()=>{$('#q').value='';$('#q').oninput();$('#q').focus()};
 function folders(open){const m={};songs.forEach((s,i)=>{const f=s.path.includes('/')?s.path.slice(0,s.path.lastIndexOf('/')):(dir?dir.name:'Songs');(m[f]||(m[f]=[])).push(i)});const names=Object.keys(m).sort();if(open!=null&&m[open]){qs.fl=m[open];$('#fh').textContent=open.split('/').pop();$('#fc').innerHTML='<button class="bk" id="fb">&lsaquo; All folders</button>';$('#fl').dataset.q='fl';$('#fl').innerHTML=qs.fl.map(i=>rowH(i)).join('');$('#fb').onclick=()=>folders();return}$('#fh').textContent='Folders';$('#fc').textContent=names.length+' folders';$('#fl').dataset.q='';$('#fl').innerHTML=names.map(n=>`<button class="r" data-f="${esc(n)}"><span class="cv fi"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="tx"><b>${esc(n.split('/').pop())}</b><i>${m[n].length} songs</i></span></button>`).join('')}
 $('#fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b)folders(b.dataset.f)};
-document.addEventListener('click',e=>{if(lpEat){lpEat=false;e.preventDefault();e.stopPropagation();return}if(SEL&&!e.target.closest('#sheet,#selbar,#selact')){const r=e.target.closest('.r[data-i]');if(r){selToggle(+r.dataset.i,r);return}}const m=e.target.closest('[data-m]');if(m){songMenu(+m.dataset.m,(m.closest('[data-ctx]')||{dataset:{}}).dataset.ctx);return}const pm=e.target.closest('[data-pm]');if(pm){plMenu(pm.dataset.pm);return}const pp=e.target.closest('[data-p]');if(pp){openPl(pp.dataset.p);return}if(e.target.closest('#sheet,#qp'))return;const b=e.target.closest('[data-i]');if(!b)return;const c=b.closest('[data-q]'),i=+b.dataset.i;if(JAM&&JAM.st){jamAddSong(i,false);return}if(cfg.qm==='one'){play(i,[i]);return}const L=(c&&c.dataset.q&&qs[c.dataset.q])||songs.map((_,k)=>k);play(i,c&&c.dataset.ctx==='pl'?L:qf(L,i))},true);
+document.addEventListener('click',e=>{if(lpEat){lpEat=false;e.preventDefault();e.stopPropagation();return}if(SEL&&!e.target.closest('#sheet,#selbar,#selact')){const r=e.target.closest('.r[data-i]');if(r){selToggle(+r.dataset.i,r);return}}const m=e.target.closest('[data-m]');if(m){songMenu(+m.dataset.m,(m.closest('[data-ctx]')||{dataset:{}}).dataset.ctx);return}const pm=e.target.closest('[data-pm]');if(pm){plMenu(pm.dataset.pm);return}const pp=e.target.closest('[data-p]');if(pp){openPl(pp.dataset.p);return}if(e.target.closest('#sheet,#qp'))return;const b=e.target.closest('[data-i]');if(!b)return;const c=b.closest('[data-q]'),i=+b.dataset.i;if(JAM&&JAM.st){jamAddSong(i,false);return}qShelf=false;if(cfg.qm==='one'){play(i,[i]);return}const L=(c&&c.dataset.q&&qs[c.dataset.q])||songs.map((_,k)=>k);play(i,c&&c.dataset.ctx==='pl'?L:qf(L,i))},true);
 $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)};
 $('#chg').onclick=pickDir;
 $('#rs').onclick=async()=>{if(NATIVE){if(rescanning)return;rescanning=songs.length;$('#rs b').textContent='Looking for new songs…';SN.rescan();return}if(!dir){say('Choose a folder first.');return}try{if(await dir.requestPermission({mode:'read'})!=='granted'){say('Folder access was not allowed.');return}say('Looking for songs…');const hs=[];await walk(dir,hs);await readAll(hs,true)}catch(e){say('Rescan failed: '+e.message)}};
@@ -779,8 +780,18 @@ function setRep(m){rep=m;if(NATIVE)SN.setRepeat(m);cfg.rep=m;saveCfg();repUI()}
 $('#sh').onclick=()=>{setShuf(!shuf);toast(shuf?'Shuffle on':'Shuffle off. Songs play in order')};
 $('#rp').onclick=()=>setRep((rep+1)%3);
 /* play a list shuffled (starting from a random song) or in order; both buttons also set the shuffle mode */
-function shufPlay(L){if(!L||!L.length)return;setShuf(true,true);play(L[Math.floor(Math.random()*L.length)],L)}
-function orderPlay(L){if(!L||!L.length)return;setShuf(false,true);play(L[0],L)}
+/* qShelf: the music came from playing or shuffling a whole shelf (not from tapping one song). A Jam uses it:
+   a shelf brings its songs into the Jam, one tapped song brings only itself */
+var qShelf=false,jamMore=null;
+const JX=()=>window.JN||SN;
+function jamSongs(L){return JSON.stringify(L.map(i=>({...JSON.parse(jamSongJson(i)),sh:true})))}
+/* the host plays or shuffles a shelf during a Jam: its songs take the place of the shelf songs still waiting
+   (songs friends added stay, and the song playing carries on). 50 at a time; the rest come with "Load more" */
+function jamShelfFrom(L,shuf){if(!JAM)return;if(JAM.role!=='host'){toast('Only the host can bring a whole shelf into the Jam. Add songs from their ⋮ menu');return}
+ const o=shuf?shuffled(L):L.slice();jamMore=o.length>50?{rest:o.slice(50)}:null;JX().jamShelf(jamSongs(o.slice(0,50)),true);toast(`${Math.min(50,o.length)} songs from this shelf are up next in the Jam, after friends' songs`);if(!$('#qp').hidden)setTimeout(jamQ,300)}
+function jamLoadMore(){if(!JAM||JAM.role!=='host'||!jamMore||!jamMore.rest.length)return;const n=jamMore.rest.splice(0,50);if(!jamMore.rest.length)jamMore=null;JX().jamShelf(jamSongs(n),false);toast(`Added ${n.length} more songs to the Jam`);setTimeout(jamQ,300)}
+function shufPlay(L){if(!L||!L.length)return;if(JAM){jamShelfFrom(L,true);return}setShuf(true,true);play(L[Math.floor(Math.random()*L.length)],L);qShelf=true}
+function orderPlay(L){if(!L||!L.length)return;if(JAM){jamShelfFrom(L,false);return}setShuf(false,true);play(L[0],L);qShelf=true}
 $('#mtx').onclick=()=>DK?openLy():show('pl');$('#cl').onclick=()=>show(tab);
 function playUI(){try{flowKick()}catch{}const p=au.paused;if(FS)$('#fspb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');$('#pb').innerHTML=p?PLAY:PAUSE;$('#mb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'20');$('#pb2').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');if(DK)$('#nppb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'28');lyLoop()}
 function tu(){logListen();if(FS)fsProg();dkProg();if(!drag)wave(au.duration?au.currentTime/au.duration:0);$('#tc').textContent=fmt(au.currentTime);lyTick();xfCheck();countPlay()}
@@ -952,7 +963,7 @@ function sortable(box,done){box.addEventListener('pointerdown',e=>{const h=e.tar
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}
 /* ---------- song menu ---------- */
 const artistsOf=a=>[...new Set(String(a).split(/\s*[\/,&;]\s*|\s+(?:feat\.?|ft\.?|featuring|x)\s+/i).map(x=>x.trim()).filter(Boolean))];
-function songMenu(i,ctx){const s=songs[i];if(!s)return;const it=[['Add to playlist',()=>pickPl([s.path])],...(JAM?[['Add to the Jam',()=>jamAddSong(i,false)],['Play next in the Jam',()=>jamAddSong(i,true)]]:[['Play next',()=>enqueue(i,true)],['Add to queue',()=>enqueue(i,false)]]),[solo[s.path]?'Play it in queues again':'Play only when I pick it',()=>setSolo([i],!solo[s.path])]];
+function songMenu(i,ctx){const s=songs[i];if(!s)return;const it=[['Add to playlist',()=>pickPl([s.path])],...(JAM?[['Add to the Jam',()=>jamAddSong(i,false)],...(JAM.role==='host'?[['Play next in the Jam',()=>jamAddSong(i,true)]]:[])]:[['Play next',()=>enqueue(i,true)],['Add to queue',()=>enqueue(i,false)]]),[solo[s.path]?'Play it in queues again':'Play only when I pick it',()=>setSolo([i],!solo[s.path])]];
  if(ctx!=='player'){const r=visRow(i);if(r)it.push(['Select songs',()=>selStart(r.parentElement,i)])}
  if(ctx==='pl'&&curPl)it.push(['Remove from this playlist',()=>{curPl.ids=curPl.ids.filter(x=>x!==s.path);savePls();renderPl();shelfR();toast('Removed from '+curPl.name)}]);
  if(ctx==='player'&&NATIVE)it.unshift(['Audio space: '+['Off','3D','8D'][cfg.space||0],()=>sheet({title:'Audio space',sub:'Best with headphones',items:[0,1,2].map(v=>[(v===(cfg.space||0)?'✓  ':'')+['Off','3D: music sits around you','8D: music circles your head'][v],()=>setSpace(v)])})]);
@@ -985,10 +996,11 @@ const openAlbum=n=>openGroup(n,groupIds(s=>s.album===n));
 const goAlbum=n=>{show('search');openAlbum(n)};
 const goArtist=a=>{const k=a.toLowerCase();show('search');openGroup(a,groupIds(s=>artistsOf(s.artist).some(x=>x.toLowerCase()===k)))};
 /* ---------- queue ---------- */
-function renderQ(){if(JAM){jamQ();return}const so=shuf&&NATIVE&&qOrd.length===q.length,ks=so?qOrd:q.map((_,k)=>k);$('#qcnt').textContent=q.length+(q.length===1?' song':' songs')+(so?' · shuffled':'');$('#qlist').classList.toggle('shuf',so);$('#qhint').textContent=so?'Shuffled: songs play in this order. Drag the handle to move a song, or swipe it sideways to take it out.':'Drag the handle to change the order. Swipe a song sideways to take it out.';$('#qlist').innerHTML=ks.map(k=>{const i=q[k];const s=songs[i];if(!s)return'';const u=cu(s),c=k===qi;return `<div class="si${c?' cur':''}" data-k="${k}"><button class="qrb" data-qp="${k}"><span class="cv" style="background:${grad(s.title)}">${u?'<img alt="" loading="lazy" src="'+u+'" onerror="this.remove()">':''}</span><span class="tx"><b>${esc(s.title)}</b><i>${c?'Now playing':esc(s.artist)}</i></span></button>${c?'':`<button class="x" data-qx="${k}" aria-label="Remove ${esc(s.title)} from the queue">✕</button>`}<span class="hd2" aria-hidden="true">${GRIP}</span></div>`}).join('')}
+function renderQ(){if(JAM){jamQ();return}$('#qmore').hidden=true;const so=shuf&&NATIVE&&qOrd.length===q.length,ks=so?qOrd:q.map((_,k)=>k);$('#qcnt').textContent=q.length+(q.length===1?' song':' songs')+(so?' · shuffled':'');$('#qlist').classList.toggle('shuf',so);$('#qhint').textContent=so?'Shuffled: songs play in this order. Drag the handle to move a song, or swipe it sideways to take it out.':'Drag the handle to change the order. Swipe a song sideways to take it out.';$('#qlist').innerHTML=ks.map(k=>{const i=q[k];const s=songs[i];if(!s)return'';const u=cu(s),c=k===qi;return `<div class="si${c?' cur':''}" data-k="${k}"><button class="qrb" data-qp="${k}"><span class="cv" style="background:${grad(s.title)}">${u?'<img alt="" loading="lazy" src="'+u+'" onerror="this.remove()">':''}</span><span class="tx"><b>${esc(s.title)}</b><i>${c?'Now playing':esc(s.artist)}</i></span></button>${c?'':`<button class="x" data-qx="${k}" aria-label="Remove ${esc(s.title)} from the queue">✕</button>`}<span class="hd2" aria-hidden="true">${GRIP}</span></div>`}).join('')}
 $('#qb').onclick=()=>{if(cur<0&&!JAM)return;if(shuf&&NATIVE)qOrdFetch();renderQ();$('#qp').hidden=false;const c=$('#qlist .cur');if(c)c.scrollIntoView({block:'center'})};
 $('#qcl').onclick=()=>$('#qp').hidden=true;
 function qRemove(k){if(JAM){const it=JAM.st&&JAM.st.items[k];if(it)SN.jamRemove(it.k);return}if(k===qi||k<0||k>=q.length)return;q.splice(k,1);if(NATIVE)SN.remove(k);if(k<qi)qi--;renderQ()}
+$('#qmore').onclick=jamLoadMore;
 $('#qlist').addEventListener('click',e=>{if(JAM){const x=e.target.closest('[data-qx]');if(x){qRemove(+x.dataset.qx);return}const p=e.target.closest('[data-qp]');if(p&&JAM.role==='host')SN.skipTo(+p.dataset.qp);return}const x=e.target.closest('[data-qx]');if(x){qRemove(+x.dataset.qx);return}const p=e.target.closest('[data-qp]');if(p){const k=+p.dataset.qp;play(q[k],null,{pos:k})}});
 sortable($('#qlist'),ord=>{if(JAM){jamDrop(ord);return}if($('#qlist').classList.contains('shuf')&&NATIVE){qOrd=ord.map(Number);SN.setOrder(JSON.stringify(qOrd));renderQ();return}const old=q,oi=qi;q=ord.map(k=>old[+k]);qi=Math.max(0,ord.findIndex(k=>+k===oi));if(NATIVE){const mv=oneMove(ord.map(Number));if(mv&&mv.length)SN.move(mv[0],mv[1]);else if(!mv)nResync()}renderQ()});
 $('#ab2').onclick=()=>{const s=cs();if(s)pickPl([s.path])};
@@ -1220,7 +1232,7 @@ window.__nat=e=>{try{
  else if(e.t==='offered'){sendResult(!!e.ok)}
  else if(e.t==='sending'){sendingGot(e)}
  else if(e.t==='recv'){recvGot(e)}
- else if(e.t==='jam'){jamGot(e)}
+ else if(e.t==='jam'){jamGot(e)}else if(e.t==='jampromote'){if(e.ok){jamMore=null;toast(`${e.n||'Your friend'} is the host now`)}else toast("Couldn't hand over the Jam. Check you're both on the same Wi-Fi and try again")}
  else if(e.t==='jamend'){jamEnded(e)}
  else if(e.t==='jamfail'){jamFail(e)}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
@@ -1405,9 +1417,10 @@ const jamWho=id=>(JAM&&JAM.st&&(JAM.st.members||[]).find(m=>m.i===id))||(me&&me.
 const jamSongJson=i=>{const s=songs[i];return JSON.stringify({id:String(s.nid),t:s.title,a:s.artist,al:s.album||'',d:s.dur||0,ly:LY[s.path]?JSON.stringify(LY[s.path]):''})};
 /* start hosting: the Jam begins with what you're playing now (or today's mix) */
 function jamStart(){if(!NATIVE||!SN.jamStart){toast('Jam works in the Android app');return}if(CAST){toast('Stop playing on the TV first, then start a Jam');return}if(!me){profileSheet(jamStart);return}
- let L,k,pos=0,pl=true;if(cur>=0&&q.length){L=q.slice(qi);k=0;pos=Math.round((au.currentTime||0)*1000);pl=!au.paused}else{L=(qs.dm&&qs.dm.length?qs.dm:songs.map((_,i)=>i)).slice(0,30);k=0}
+ // one song tapped: the Jam starts with just that song. A shelf played or shuffled: its songs come too (50 now, the rest with "Load more")
+ let L,k=0,pos=0,pl=true,sh=true,more=[];if(cur>=0&&q.length){pos=Math.round((au.currentTime||0)*1000);pl=!au.paused;if(qShelf){let rest=shuf?shuffled(q.filter((_,n)=>n!==qi)):q.slice(qi+1);L=[q[qi],...rest.slice(0,49)];more=rest.slice(49)}else{L=[cur];sh=false}}else{L=(qs.dm&&qs.dm.length?qs.dm:songs.map((_,i)=>i)).slice(0,30)}
  if(JAM){jamSheet();return}jamPending({role:'host'});
- SN.jamStart(JSON.stringify({songs:L.map(i=>JSON.parse(jamSongJson(i))),idx:k,pos,play:pl}));closeSheet();toast('Starting your Jam…')}
+ jamMore=more.length?{rest:more}:null;SN.jamStart(JSON.stringify({songs:L.map(i=>({...JSON.parse(jamSongJson(i)),...(sh?{sh:true}:{})})),idx:k,pos,play:pl}));closeSheet();toast('Starting your Jam…')}
 /* waiting for a Jam to start or to join: if nothing happens, give up and say so (and allow trying again) */
 function jamPending(o){clearTimeout(jamPend&&jamPend.to);jamPend={...o,saved:{q:[...q],qi,cur}};jamPend.to=setTimeout(()=>{if(jamPend&&!JAM){SN.jamLeave&&SN.jamLeave();jamFail({why:o.role==='host'?'start':'reach'})}},9000)}
 function jamFail(e){const pd=jamPend;if(pd)clearTimeout(pd.to);jamPend=null;if(JAM)return;
@@ -1423,7 +1436,7 @@ function jamVote(){if(!JAM)return;SN.jamVote();toast('You voted to skip')}
 function jamSongFor(it,st){if(me&&it.by===me.i){const i=songs.findIndex(s=>String(s.nid)===String(it.id));if(i>=0)return songs[i]}
  const sg={title:it.t||'Song',artist:it.a||'',album:it.al||'',path:'jam:'+it.k,dur:it.d||0,art:/^[0-9a-fA-F.:]+$/.test(it.oh||'')?`https://appassets.androidplatform.net/rart/${it.oh}/${+it.op}/${st.tok}/${String(it.id).replace(/\D/g,'')}`:null,jam:it};
  if(st.ly)try{LY[sg.path]=JSON.parse(st.ly)}catch{}return sg}
-function jamGot(e){const st=e.st;if(!st||!st.ok)return;const first=!JAM;if(first&&!jamPend&&Date.now()-jamLeftAt<20000){SN.jamLeave();return}if(first){const pd=jamPend;if(pd)clearTimeout(pd.to);jamPend=null;JAM={role:e.role,saved:pd?pd.saved:{q:[...q],qi,cur},key:'',song:null,lastReact:0};jamInv={}}JAM.role=e.role;JAM.st=st;
+function jamGot(e){const st=e.st;if(!st||!st.ok)return;const first=!JAM;if(first&&!jamPend&&Date.now()-jamLeftAt<20000){SN.jamLeave();return}if(first){const pd=jamPend;if(pd)clearTimeout(pd.to);jamPend=null;JAM={role:e.role,saved:pd?pd.saved:{q:[...q],qi,cur},key:'',song:null,lastReact:0};jamInv={}}if(!first&&JAM.role!==e.role){if(e.role==='host')toast('You’re the host of this Jam now');else jamMore=null;if(!$('#sheet').hidden&&$('#sheet').dataset.k==='jam')setTimeout(jamSheetRefresh,50)}JAM.role=e.role;JAM.st=st;
  const it=(st.items||[]).find(x=>x.k===st.key);if(it&&it.k!==JAM.key){JAM.key=it.k;JAM.song=jamSongFor(it,st);if(cur<0)cur=0;ui(JAM.song);lyr()}
  if(first){if(e.role==='guest'){toast(`You joined ${st.name}’s Jam`);show('pl')}else{toast('Your Jam has started');setTimeout(jamSheet,400)}jamCards()}
  jamUI()}
@@ -1438,13 +1451,13 @@ function jamUI(){const st=JAM&&JAM.st;if(!st)return;const ms=st.members||[],it=(
  const dk=(st.duet?1:0)+':'+ms.map(m=>m.i).join(',');if(dk!==JAM.dk){JAM.dk=dk;duetDeco()}
  const sg=JSON.stringify([ms.map(m=>[m.i,m.n,m.c,!!m.host,m.spot||0]),!!st.duet,jamInvL().map(p=>p.i+(p.near?1:0)),jamInv]);if(sg!==JAM.sg){JAM.sg=sg;if(!$('#sheet').hidden&&$('#sheet').dataset.k==='jam')jamSheet();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='spot')spotSheet()}}
 document.addEventListener('click',e=>{if(e.target.closest('#jpill')){e.stopPropagation();jamSheet()}},true);
-function jamEnded(e){const was=JAM;if(!was)return;JAM=null;jamLeftAt=Date.now();jamPend=null;jamInv={};$('#plh').innerHTML='Now playing<span class="sp8"></span>';delete $('#nx').dataset.v;$('#jrt').hidden=true;$('#lyl').classList.remove('duet');
+function jamEnded(e){const was=JAM;if(!was)return;JAM=null;jamMore=null;jamLeftAt=Date.now();jamPend=null;jamInv={};$('#plh').innerHTML='Now playing<span class="sp8"></span>';delete $('#nx').dataset.v;$('#jrt').hidden=true;$('#lyl').classList.remove('duet');
  if(SN.setSpeed)SN.setSpeed(+cfg.speed||1);if(SN.setSkipSilence)SN.setSkipSilence(!!cfg.sil);if(SN.jamSpot)SN.jamSpot(0);
  toast(e.why==='ended'?`${was&&was.st?was.st.name:'The host'} ended the Jam`:e.why==='lost'?'Lost the Jam. Are you still on the same Wi-Fi?':e.host?'You ended the Jam':'You left the Jam');
  if(was&&was.saved){q=was.saved.q;qi=was.saved.qi;cur=was.saved.cur;setTimeout(()=>{if(q.length&&cur>=0&&songs[cur]){SN.setQueue(JSON.stringify(q.map(nItem)),qi,0,false);nSync=true;ui(songs[cur]);lyr()}else{SN.setQueue('[]',0,0,false);nNone()}},150)}
  if(!$('#sheet').hidden)closeSheet();jamCards();if(!$('#qp').hidden)renderQ()}
 /* Up next during a Jam: everyone's songs, with a dot for who added them */
-function jamQ(){const st=JAM.st;if(!st)return;const L=st.items||[],ci=st.idx,host=JAM.role==='host';$('#qcnt').textContent=L.length+(L.length===1?' song':' songs')+' · Jam';$('#qlist').classList.remove('shuf');
+function jamQ(){const st=JAM.st;if(!st)return;{const mb=$('#qmore'),n=JAM.role==='host'&&jamMore?jamMore.rest.length:0;mb.hidden=!n;if(n)mb.innerHTML=`Load ${Math.min(50,n)} more songs <i>${n} waiting from the shelf</i>`}const L=st.items||[],ci=st.idx,host=JAM.role==='host';$('#qcnt').textContent=L.length+(L.length===1?' song':' songs')+' · Jam';$('#qlist').classList.remove('shuf');
  $('#qhint').textContent=host?'Everyone in the Jam adds songs here. Drag the handle to change the order.':'Add songs from any song’s ⋮ menu → Add to the Jam. You can take out songs you added.';
  $('#qlist').innerHTML=L.map((it,k)=>{if(k<ci)return'';const s=jamSongFor(it,st),u=cu(s),c=k===ci,w=jamWho(it.by),mine=me&&it.by===me.i;return `<div class="si${c?' cur':''}" data-k="${k}"><button class="qrb" data-qp="${k}"><span class="cv" style="background:${grad(it.t||'')}">${u?'<img alt="" loading="lazy" src="'+u+'" onerror="this.remove()">':''}<span class="qdot" style="background:${esc(w.c||'#888')}"></span></span><span class="tx"><b>${esc(it.t||'Song')}</b><i>${c?'Now playing':esc(it.a||'')} · ${mine?'you':esc(w.n||'')}</i></span></button>${!c&&(host||mine)?`<button class="x" data-qx="${k}" aria-label="Remove ${esc(it.t||'song')}">✕</button>`:''}${host&&!c?`<span class="hd2" aria-hidden="true">${GRIP}</span>`:''}</div>`}).join('')}
 /* the Jam queue only lists the songs from the current one on, so positions are counted from there.
@@ -1474,7 +1487,7 @@ function duetDeco(){const L=$('#lyl'),st=JAM&&JAM.st,on=!!(st&&st.duet&&cl&&cl.s
 {const _rl=renderLy;renderLy=function(){_rl.apply(this,arguments);if(JAM)duetDeco()}}
 /* the Jam sheet: who's here, inviting, Duet, Surround, leaving */
 function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');return}const st=JAM.st,host=JAM.role==='host',ms=st.members||[],inv=host?jamInvL():[];
- sheet({title:host?'Your Jam':`${st.name}’s Jam`,sub:`${ms.length} ${ms.length===1?'person':'people'} listening together on this Wi-Fi.`,html:`<div class="jml">${ms.map(m=>`<div class="nrow">${avH(m)}<span class="tx"><b>${esc(m.n)}${me&&m.i===me.i?' (you)':''}</b><i>${m.host?'Host':'Listening'}${m.spot?' · '+SPOTS[m.spot]:''}</i></span></div>`).join('')}</div>
+ sheet({title:host?'Your Jam':`${st.name}’s Jam`,sub:`${ms.length} ${ms.length===1?'person':'people'} listening together on this Wi-Fi.`,html:`<div class="jml">${ms.map(m=>`<div class="nrow">${avH(m)}<span class="tx"><b>${esc(m.n)}${me&&m.i===me.i?' (you)':''}</b><i>${m.host?'Host':'Listening'}${m.spot?' · '+SPOTS[m.spot]:''}</i></span>${host&&!m.host?`<button class="nadd" data-jh="${esc(m.i)}">Make host</button>`:''}</div>`).join('')}</div>
  ${host?`<div class="sub2" style="margin-top:4px">${inv.length?'INVITE':'Friends on this Wi-Fi appear here to invite. You can also tap phones together.'}</div>${inv.length?`<div class="jml">${inv.map(p=>{const v=jamInv[p.i];return `<div class="nrow">${avH(p)}<span class="tx"><b>${esc(p.n)}</b><i>${v==='send'?'Sending…':v==='ok'?'Invite sent':v==='bad'?'Didn’t get through':p.near?'On this Wi-Fi':'Last seen nearby'}</i></span><button class="nadd${v==='ok'?' on':''}" data-ji="${esc(p.i)}">${v==='send'?'…':v==='bad'?'Try again':v==='ok'?'Resend':'Invite'}</button></div>`}).join('')}</div>`:''}`:''}
  <div class="sr jsr"><span><b>Sound on this phone</b><i>${mySpot?'Surround is on: pick 3D or 8D to switch':'Only changes how it sounds for you'}</i></span><div class="seg" id="jss" role="radiogroup" aria-label="Sound on this phone">${['Off','3D','8D'].map((l,v)=>`<button data-v="${v}" role="radio" aria-checked="${!mySpot&&(cfg.space|0)===v}" class="${!mySpot&&(cfg.space|0)===v?'on':''}">${l}</button>`).join('')}</div></div>
  <div class="cnl">
@@ -1484,7 +1497,7 @@ function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');r
  </div><div class="row2 stick"><button class="bt" id="jcl">Close</button><button class="bt dgb" id="jlv">${host?'End Jam':'Leave Jam'}</button></div>`,
  init:el=>{el.querySelectorAll('[data-ji]').forEach(b=>b.onclick=()=>jamInviteTo(inv.find(p=>p.i===b.dataset.ji)));
   el.querySelector('#jdu').onclick=()=>{if(!host){toast('Only the host can change Duet');return}SN.jamDuet(!st.duet);toast(st.duet?'Duet off':'Duet on: lyric lines take turns')};
-  el.querySelector('#jsp').onclick=spotSheet;el.querySelectorAll('#jss [data-v]').forEach(x=>x.onclick=()=>{const v=+x.dataset.v;if(mySpot){mySpot=0;SN.jamSpot(0)}setSpace(v);jamSheetRefresh()});el.querySelector('#jtp').onclick=()=>{if(host)tapOpen();else{closeSheet();show('pl');$('#qb').click()}};
+  el.querySelector('#jsp').onclick=spotSheet;el.querySelectorAll('[data-jh]').forEach(x=>x.onclick=()=>jamPromoteAsk(x.dataset.jh));el.querySelectorAll('#jss [data-v]').forEach(x=>x.onclick=()=>{const v=+x.dataset.v;if(mySpot){mySpot=0;SN.jamSpot(0)}setSpace(v);jamSheetRefresh()});el.querySelector('#jtp').onclick=()=>{if(host)tapOpen();else{closeSheet();show('pl');$('#qb').click()}};
   el.querySelector('#jcl').onclick=closeSheet;el.querySelector('#jlv').onclick=()=>{closeSheet();jamLeave()}}});
  $('#sheet').dataset.k='jam';if(host&&NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true}
 /* who the host can invite: people nearby now, then saved friends at their last known address */
@@ -1493,6 +1506,10 @@ function jamInvL(){if(!JAM||!JAM.st)return[];const ms=JAM.st.members||[],out=[],
  for(const f of friends)if(!seen.has(f.i)&&f.h&&f.port){seen.add(f.i);out.push({...f,near:false})}return out}
 function jamInviteTo(p){if(!p||!JAM||JAM.role!=='host')return;jamInv[p.i]='send';jamInv['@'+p.h+':'+p.port]=p.i;SN.jamInvite(p.h,+p.port);jamSheetRefresh()}
 function jamInvRes(e){const id=jamInv['@'+e.h+':'+e.port];if(!id){if(!e.ok)toast("The invite didn't get through. Try again");return}jamInv[id]=e.ok?'ok':'bad';if(!e.ok){const p=jamInvL().find(x=>x.i===id);toast(`The invite didn't reach ${p?p.n:'them'}. Check Sonata is open on their phone, then try again`)}jamSheetRefresh()}
+/* handing the Jam to someone else: only who's hosting changes */
+function jamPromoteAsk(id){const m=JAM&&JAM.st&&(JAM.st.members||[]).find(x=>x.i===id);if(!m)return;
+ sheet({title:`Make ${m.n} the host?`,sub:`${m.n} will control the Jam: the order of songs, skipping, Duet and invites. The songs, the queue and everyone in the Jam stay the same, and you keep listening.`,
+  items:[[`Make ${m.n} host`,()=>{JX().jamPromote(id);toast(`Handing the Jam to ${m.n}…`)}],['Cancel',()=>{}]]})}
 function jamSheetRefresh(){if(JAM&&!$('#sheet').hidden&&$('#sheet').dataset.k==='jam'){JAM.sg='';jamSheet()}}
 /* Surround: choose where this phone stands in the room */
 let mySpot=0;
@@ -1746,7 +1763,7 @@ function nOpen(){if(!NATIVE)return;if(!openQ){let r='';try{r=SN.takeOpen()}catch
  if(o.kind==='pl'){const r=importPl(o.name||'Playlist',o.text||'');shelfR();setUI();openPl(r.p.id);toast(impMsg(r));return}
  let i=o.id?songs.findIndex(s=>s.nid===o.id):-1;if(i<0&&o.id){nScan.sig='';nScan();i=songs.findIndex(s=>s.nid===o.id)}
  if(i<0){toast(`Couldn't find "${o.name||'that song'}" in your music. Try Rescan in Settings.`);return}
- const dirOf=p=>p.slice(0,p.lastIndexOf('/')+1),d=dirOf(songs[i].path),L=qf(songs.map((_,k)=>k).filter(k=>dirOf(songs[k].path)===d),i);play(i,L);show('pl')}
+ const dirOf=p=>p.slice(0,p.lastIndexOf('/')+1),d=dirOf(songs[i].path),L=qf(songs.map((_,k)=>k).filter(k=>dirOf(songs[k].path)===d),i);qShelf=false;play(i,L);show('pl')}
 
 /* ================= Sonata on a computer ================= */
 const V=()=>cfg.vol==null?1:cfg.vol;

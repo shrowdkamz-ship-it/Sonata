@@ -638,7 +638,7 @@ function wifi() {
     near.tokens = new Set((Array.isArray(list) ? list : []).map((x) => str(x, 64)).filter(Boolean));
   });
   ipcMain.on('sonata:jamHost', (_e, j) => near.setJam(j && typeof j === 'object' ? { tok: str(j.tok, 64), name: str(j.name, 40) } : null));
-  ipcMain.handle('sonata:jamAsk', (_e, method, url, body, ms) => near.ask(method === 'POST' ? 'POST' : 'GET', str(url, 400), body == null ? null : str(body, 200000), Math.min(8000, +ms || 4000)));
+  ipcMain.handle('sonata:jamAsk', (_e, method, url, body, ms) => near.ask(method === 'POST' ? 'POST' : 'GET', str(url, 400), body == null ? null : str(body, 2000000), Math.min(8000, +ms || 4000)));
   ipcMain.handle('sonata:netPending', () => near.takePending());
 }
 

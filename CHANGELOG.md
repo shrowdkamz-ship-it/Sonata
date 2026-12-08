@@ -5,6 +5,11 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 ## 1.1.2
 - **Fixed: the host couldn't reorder the Jam queue.** Dragging a song by its handle now works. Before, it only worked until the first song finished, and the queue's updates kept cancelling the drag. A song can't be dropped above the one that's playing; it goes next instead.
 - Laptops can now join Surround in a Jam too.
+- **Jam: the queue now follows how you started.** Tap one song and start a Jam: the queue starts with just that song and fills up as everyone adds theirs. Play or shuffle a shelf or playlist: its songs come into the queue, 50 at a time, with a **Load more** button for the rest (so big shelves don't slow things down).
+- **Jam: fair turns.** Songs people add line up in the order they were added, ahead of the host's shelf songs. Only the host can put a song next or change the order; everyone can still vote to skip.
+- **Jam: shelves mid-Jam.** If the host plays another shelf during a Jam, its songs take the place of the shelf songs still waiting. Songs friends added stay, and the song playing carries on.
+- **Make someone else the host.** In the Jam screen, the host can tap **Make host** next to anyone. Only the host changes: same songs, same order, same people, and the music doesn't stop.
+- **Fixed: a Jam stopping after a few minutes in another app.** Android was letting the phone's Wi-Fi nap, so the Jam lost touch and stopped. Sonata now keeps the Wi-Fi awake while you're in a Jam.
 
 ## 1.1.1
 - **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.

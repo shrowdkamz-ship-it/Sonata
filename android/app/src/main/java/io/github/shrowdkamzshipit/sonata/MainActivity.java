@@ -1308,6 +1308,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void jamRemove(String key) { Jam j = Jam.cur; if (j != null) j.remove(cardId(), key); }
         @JavascriptInterface public void jamMove(int from, int to) { Jam j = Jam.cur; if (j != null) j.move(from, to); }
+        @JavascriptInterface public void jamShelf(String songsJson, boolean replace) {
+            Jam j = Jam.cur;
+            if (j == null) return;
+            try {
+                j.shelf(new org.json.JSONArray(songsJson), replace);
+            } catch (Exception ignored) {
+            }
+        }
+        @JavascriptInterface public void jamPromote(String memberId) {
+            runOnUiThread(() -> { Jam j = Jam.cur; if (j != null) j.promote(memberId); });
+        }
         @JavascriptInterface public void jamVote() { Jam j = Jam.cur; if (j != null) j.vote(cardId()); }
         @JavascriptInterface public void jamReact(String e, int line) { Jam j = Jam.cur; if (j != null) j.react(cardId(), e, line); }
         @JavascriptInterface public void jamDuet(boolean on) { Jam j = Jam.cur; if (j != null) j.setDuet(on); }

@@ -165,7 +165,7 @@ class Nearby {
                 if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
                 if (line.toLowerCase().startsWith("range:")) range = line.substring(6).trim();
             }
-            char[] body = new char[Math.min(len, 65536)]; // room for a batch of songs
+            char[] body = new char[Math.min(len, 1_000_000)]; // room for a batch of songs or a Jam handover (with lyrics)
             int got = 0;
             while (got < body.length) {
                 int n = r.read(body, got, body.length - got);

@@ -3,11 +3,13 @@ package io.github.shrowdkamzshipit.sonata;
 import android.content.ContentUris;
 import android.content.Context;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackParameters;
@@ -69,8 +71,11 @@ final class Jam {
     private volatile int snapIdx = -1;
 
     // guest
-    private String hostAddr;
-    private int hostPort;
+    private volatile String hostAddr;
+    private volatile int hostPort;
+    // after handing the Jam to someone else: where it went (told to friends who still ask us)
+    private volatile String movedH;
+    private volatile int movedP;
     private volatile long offset;
     private long bestRtt = Long.MAX_VALUE;
     private volatile JSONObject state;
@@ -89,6 +94,33 @@ final class Jam {
         this.me = me;
         this.host = host;
         this.token = token;
+    }
+
+    // While in a Jam, the phone's Wi-Fi stays fully awake (even with Sonata in the background and the music paused):
+    // otherwise Android lets it nap, the Jam loses touch with the host and stops.
+    private static android.net.wifi.WifiManager.WifiLock wifiLock;
+
+    @SuppressWarnings("deprecation")
+    private static synchronized void keepAwake(Context ctx, boolean on) {
+        try {
+            if (on) {
+                if (wifiLock == null) {
+                    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                    if (wm != null) {
+                        wifiLock = wm.createWifiLock(Build.VERSION.SDK_INT >= 29 ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                                : android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "sonata:jam");
+                        wifiLock.setReferenceCounted(false);
+                    }
+                }
+                if (wifiLock != null && !wifiLock.isHeld()) wifiLock.acquire();
+            } else if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
+        } catch (Exception ignored) {
+        }
+        try {
+            ExoPlayer p = player();
+            if (p != null) p.setWakeMode(on ? C.WAKE_MODE_NETWORK : C.WAKE_MODE_LOCAL);
+        } catch (Exception ignored) {
+        }
     }
 
     private static ExoPlayer player() {
@@ -129,6 +161,7 @@ final class Jam {
         } catch (Exception ignored) {
         }
         cur = j;
+        keepAwake(ctx, true);
         ExoPlayer p = player();
         if (p != null) {
             List<MediaItem> list = new ArrayList<>();
@@ -162,6 +195,7 @@ final class Jam {
         it.put("by", me.optString("i"));
         it.put("oh", near.host());
         it.put("op", near.port());
+        if (s.optBoolean("sh")) it.put("sh", true); // from a shelf the host played: friends' songs go before these
         return it;
     }
 
@@ -292,13 +326,19 @@ final class Jam {
                 ExoPlayer p = player();
                 if (p == null) return;
                 int at;
+                // only the host can put a song next; everyone else's songs line up in the order they were added,
+                // ahead of the shelf songs the host played
+                boolean nextOk = next && by.equals(me.optString("i"));
                 synchronized (this) {
-                    if (next) {
+                    if (nextOk) {
                         // after the song playing and any other "play next" songs already waiting
                         at = Math.max(0, p.getCurrentMediaItemIndex() + 1);
                         while (at < items.size() && items.get(at).optBoolean("nx")) at++;
                         it.put("nx", true);
-                    } else at = items.size();
+                    } else {
+                        at = Math.max(0, p.getCurrentMediaItemIndex() + 1);
+                        while (at < items.size() && !items.get(at).optBoolean("sh")) at++;
+                    }
                     items.add(at, it);
                     seq++;
                 }
@@ -306,6 +346,47 @@ final class Jam {
                 if (p.getPlaybackState() == Player.STATE_IDLE || p.getPlaybackState() == Player.STATE_ENDED) {
                     p.prepare();
                     if (p.getPlaybackState() == Player.STATE_ENDED) p.seekTo(at, 0);
+                    p.play();
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    /**
+     * Host only: songs from a shelf the host played or shuffled. With replace, the shelf songs still waiting
+     * make way for these (songs friends added stay); without, they go on the end ("Load more").
+     */
+    void shelf(JSONArray songs, boolean replace) {
+        if (!host) return;
+        main.post(() -> {
+            ExoPlayer p = player();
+            if (p == null) return;
+            try {
+                List<JSONObject> add = new ArrayList<>();
+                for (int i = 0; i < songs.length(); i++) {
+                    JSONObject s = songs.getJSONObject(i);
+                    s.put("sh", true);
+                    add.add(ownItem(s));
+                }
+                int at;
+                synchronized (this) {
+                    int ci = p.getCurrentMediaItemIndex();
+                    if (replace) for (int i = items.size() - 1; i > ci; i--) {
+                        if (!items.get(i).optBoolean("sh")) continue;
+                        items.remove(i);
+                        p.removeMediaItem(i);
+                    }
+                    at = items.size();
+                    items.addAll(add);
+                    seq++;
+                }
+                List<MediaItem> mi = new ArrayList<>();
+                for (JSONObject it : add) mi.add(mediaItem(it));
+                p.addMediaItems(at, mi);
+                if (p.getPlaybackState() == Player.STATE_IDLE || p.getPlaybackState() == Player.STATE_ENDED) {
+                    p.prepare();
+                    if (p.getPlaybackState() == Player.STATE_ENDED || p.getMediaItemCount() == mi.size()) p.seekTo(at, 0);
                     p.play();
                 }
             } catch (Exception ignored) {
@@ -430,6 +511,157 @@ final class Jam {
         }).start();
     }
 
+    // ----- handing the Jam to someone else -----
+
+    /** Host only: makes a friend in the Jam the host. Nothing else changes: same songs, same order, same people. Main thread. */
+    void promote(String mid) {
+        if (!host || !running) return;
+        JSONObject m;
+        synchronized (this) {
+            m = members.get(mid);
+        }
+        if (m == null || m.optBoolean("host") || m.optString("h").isEmpty() || m.optInt("port") <= 0) {
+            emit.accept("{\"t\":\"jampromote\",\"ok\":false}");
+            return;
+        }
+        String h = m.optString("h");
+        int port = m.optInt("port");
+        JSONObject b;
+        try {
+            ExoPlayer p = player();
+            synchronized (this) {
+                b = obj("tok", token, "i", me.optString("i"), "port", near.port(), "duet", duet,
+                        "idx", p == null ? snapIdx : p.getCurrentMediaItemIndex(),
+                        "pos", p == null ? snapPos : p.getCurrentPosition(),
+                        "playing", p != null && p.getPlayWhenReady());
+                JSONArray a = new JSONArray();
+                for (JSONObject it : items) a.put(new JSONObject(it.toString()));
+                b.put("items", a);
+                JSONArray ms = new JSONArray();
+                for (JSONObject x : members.values()) ms.put(new JSONObject(x.toString()));
+                b.put("members", ms);
+            }
+        } catch (Exception e) {
+            emit.accept("{\"t\":\"jampromote\",\"ok\":false}");
+            return;
+        }
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                ok = new JSONObject(httpPost("http://" + h + ":" + port + "/jam/takeover", b.toString())).optBoolean("ok");
+            } catch (Exception ignored) {
+            }
+            boolean done = ok;
+            main.post(() -> {
+                if (done) becomeGuest(h, port);
+                emit.accept("{\"t\":\"jampromote\",\"ok\":" + done + ",\"n\":" + JSONObject.quote(m.optString("n")) + "}");
+            });
+        }).start();
+    }
+
+    /** The old host carries on as a guest of the new one, without a gap in the music. Main thread. */
+    private void becomeGuest(String h, int port) {
+        if (cur != this || !running) return;
+        running = false;
+        main.removeCallbacks(hostTick);
+        near.jamTxt(null, null);
+        Jam j = new Jam(ctx, near, emit, me, false, token);
+        j.hostAddr = h;
+        j.hostPort = port;
+        j.name = name;
+        j.movedH = h;
+        j.movedP = port;
+        ExoPlayer p = player();
+        if (p != null) {
+            int ci = p.getCurrentMediaItemIndex(), n = p.getMediaItemCount();
+            MediaItem now = p.getCurrentMediaItem();
+            if (now != null && ci >= 0 && ci < n && now.mediaId.startsWith("jam:")) {
+                // keep the song that's playing; a guest only holds the current song
+                if (ci + 1 < n) p.removeMediaItems(ci + 1, n);
+                if (ci > 0) p.removeMediaItems(0, ci);
+                j.loadedKey = now.mediaId.substring(4);
+            }
+        }
+        cur = j;
+        j.main.postDelayed(j.correct, 300);
+        Thread poll = new Thread(j::pollLoop, "jam-poll");
+        poll.setDaemon(true);
+        poll.start();
+    }
+
+    /** This phone was a guest and is now the host: it takes the list, the people and the place in the song. Main thread. */
+    private void becomeHost(JSONObject b, String from) {
+        if (cur != this || !running || host) return;
+        Jam j = new Jam(ctx, near, emit, me, true, token);
+        j.name = me.optString("n", "Someone");
+        j.duet = b.optBoolean("duet");
+        j.keySeq = 5000;
+        String myId = me.optString("i"), oldId = b.optString("i");
+        try {
+            JSONArray a = b.getJSONArray("items");
+            for (int i = 0; i < a.length(); i++) j.items.add(a.getJSONObject(i));
+            JSONArray ms = b.optJSONArray("members");
+            long now = SystemClock.elapsedRealtime();
+            if (ms != null) for (int i = 0; i < ms.length(); i++) {
+                JSONObject m = ms.getJSONObject(i);
+                String id = m.optString("i");
+                if (id.isEmpty()) continue;
+                m.put("seen", now);
+                if (id.equals(myId)) {
+                    m.put("host", true);
+                    m.remove("h");
+                } else {
+                    m.remove("host");
+                    if (id.equals(oldId)) {
+                        m.put("h", from);
+                        m.put("port", b.optInt("port"));
+                    }
+                }
+                j.members.put(id, m);
+            }
+            if (!j.members.containsKey(myId)) {
+                JSONObject m = new JSONObject(me.toString());
+                m.put("seen", now);
+                m.put("host", true);
+                j.members.put(myId, m);
+            }
+        } catch (Exception e) {
+            return; // stay a guest
+        }
+        running = false;
+        main.removeCallbacks(correct);
+        int idx = Math.max(0, Math.min(b.optInt("idx"), j.items.size() - 1));
+        boolean playing = b.optBoolean("playing");
+        long pos = Math.max(0, b.optLong("pos") + (playing ? 200 : 0));
+        cur = j;
+        ExoPlayer p = player();
+        if (p != null) {
+            p.setPlaybackParameters(new PlaybackParameters(1f));
+            if (!j.items.isEmpty()) {
+                MediaItem now = p.getCurrentMediaItem();
+                String want = "jam:" + j.items.get(idx).optString("k");
+                if (p.getMediaItemCount() == 1 && now != null && want.equals(now.mediaId)) {
+                    // the song is already playing here: just put the rest of the list around it
+                    List<MediaItem> before = new ArrayList<>(), after = new ArrayList<>();
+                    for (int i = 0; i < j.items.size(); i++) {
+                        if (i < idx) before.add(j.mediaItem(j.items.get(i)));
+                        else if (i > idx) after.add(j.mediaItem(j.items.get(i)));
+                    }
+                    if (!before.isEmpty()) p.addMediaItems(0, before);
+                    if (!after.isEmpty()) p.addMediaItems(after);
+                } else {
+                    List<MediaItem> list = new ArrayList<>();
+                    for (JSONObject it : j.items) list.add(j.mediaItem(it));
+                    p.setMediaItems(list, idx, pos);
+                    p.prepare();
+                }
+                p.setPlayWhenReady(playing);
+            }
+        }
+        near.jamTxt(j.token, j.name);
+        j.main.post(j.hostTick);
+    }
+
     // ----- the host's web server side -----
 
     /** Answers a guest's request. Runs on the server thread. */
@@ -438,7 +670,17 @@ final class Jam {
             String tok = param(query, "tok");
             JSONObject b = body == null || body.isEmpty() ? new JSONObject() : new JSONObject(body);
             if (tok.isEmpty()) tok = b.optString("tok");
-            if (!host || !token.equals(tok)) return "{\"ok\":false,\"ended\":true}";
+            if (!token.equals(tok)) return "{\"ok\":false,\"ended\":true}";
+            if (!host) {
+                // the host is handing the Jam to this phone (only the real host can)
+                if (path.startsWith("/jam/takeover") && running && from.equals(hostAddr)) {
+                    JSONObject hb = b;
+                    main.post(() -> becomeHost(hb, from));
+                    return "{\"ok\":true}";
+                }
+                if (movedH != null) return obj("ok", false, "moved", obj("h", movedH, "port", movedP)).toString();
+                return "{\"ok\":false,\"ended\":true}";
+            }
             String mid = param(query, "m");
             if (mid.isEmpty()) mid = b.optString("i");
             if (path.startsWith("/jam/join")) {
@@ -486,6 +728,11 @@ final class Jam {
                 String r = httpPost("http://" + host + ":" + port + "/jam/join", b.toString());
                 long t1 = SystemClock.elapsedRealtime();
                 JSONObject st = new JSONObject(r);
+                JSONObject mv = st.optJSONObject("moved");
+                if (mv != null && !mv.optString("h").isEmpty() && !(mv.optString("h").equals(host) && mv.optInt("port") == port)) {
+                    join(ctx, near, emit, me, mv.optString("h"), mv.optInt("port"), tok); // the Jam has a new host
+                    return;
+                }
                 if (!st.optBoolean("ok")) {
                     emit.accept("{\"t\":\"jamfail\",\"why\":\"ended\"}");
                     return;
@@ -499,6 +746,7 @@ final class Jam {
                     j.offset = st.optLong("now") - (t0 + t1) / 2;
                     j.bestRtt = t1 - t0;
                     cur = j;
+                    keepAwake(ctx, true);
                     ExoPlayer p = player();
                     if (p != null) {
                         p.setShuffleModeEnabled(false);
@@ -524,6 +772,16 @@ final class Jam {
                 String r = httpGet("http://" + hostAddr + ":" + hostPort + "/jam/state?tok=" + token + "&m=" + me.optString("i") + "&t=" + t0);
                 long t1 = SystemClock.elapsedRealtime();
                 JSONObject st = new JSONObject(r);
+                JSONObject mv = st.optJSONObject("moved");
+                if (mv != null && !mv.optString("h").isEmpty()) {
+                    // someone else is the host now: ask them from here on
+                    hostAddr = mv.optString("h");
+                    hostPort = mv.optInt("port");
+                    bestRtt = Long.MAX_VALUE;
+                    fails = 0;
+                    SystemClock.sleep(150);
+                    continue;
+                }
                 if (!st.optBoolean("ok")) {
                     main.post(() -> end("ended"));
                     return;
@@ -628,7 +886,10 @@ final class Jam {
     void end(String why) {
         if (!running) return;
         running = false;
-        if (cur == this) cur = null;
+        if (cur == this) {
+            cur = null;
+            keepAwake(ctx, false);
+        }
         main.removeCallbacks(hostTick);
         main.removeCallbacks(correct);
         ExoPlayer p = player();

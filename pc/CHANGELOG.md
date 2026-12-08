@@ -7,6 +7,10 @@ Windows may say "Windows protected your PC" the first time, because the app isn'
 ## 1.1.2
 - **Surround on the laptop.** In a Jam, the laptop can now be one of the speakers: open the Jam, tap Surround and pick where it sits (front left, front right, back left, back right or centre). Picking 3D or 8D takes it back out of Surround.
 - **Fixed: the host couldn't reorder the Jam queue.** Dragging a song by its handle now works. Before, it only worked until the first song finished, and the queue's updates kept cancelling the drag. A song can't be dropped above the one that's playing; it goes next instead.
+- **Jam: the queue now follows how you started.** Tap one song and start a Jam: the queue starts with just that song and fills up as everyone adds theirs. Play or shuffle a shelf or playlist: its songs come into the queue, 50 at a time, with a **Load more** button for the rest (so big shelves don't slow things down).
+- **Jam: fair turns.** Songs people add line up in the order they were added, ahead of the host's shelf songs. Only the host can put a song next or change the order; everyone can still vote to skip.
+- **Jam: shelves mid-Jam.** If the host plays another shelf during a Jam, its songs take the place of the shelf songs still waiting. Songs friends added stay, and the song playing carries on.
+- **Make someone else the host.** In the Jam screen, the host can tap **Make host** next to anyone. Only the host changes: same songs, same order, same people, and the music doesn't stop.
 
 ## 1.1.1
 - **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.

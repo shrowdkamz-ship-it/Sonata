@@ -224,7 +224,7 @@ class Net {
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > 65536) req.destroy();
+      if (size > (url.startsWith("/jam/") ? 2000000 : 65536)) req.destroy(); // a Jam handover carries the whole list (with lyrics)
       else chunks.push(c);
     });
     req.on('end', () => {
