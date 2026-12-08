@@ -14,6 +14,7 @@ Windows may say "Windows protected your PC" the first time, because the app isn'
 - **New folders' songs sometimes didn't reach the Library.** If Sonata was already checking your folders when you added one, the new songs were skipped. Now it checks again straight after.
 - **Songs stuck in the wrong folder.** After adding a folder that contains another one (or removing your first folder), songs kept their old folder name. They now move to the right place, and keep their plays, likes, lyrics and playlists.
 - Songs at the top of your main music folder showed under a folder called "undefined". They now show under your folder's real name.
+- **The Daily Mix no longer changes completely** when you delete or play a song. It stays the same all day.
 - The "wants to send you a song" request no longer pops up again each time the other device retries.
 
 ## 1.0.15

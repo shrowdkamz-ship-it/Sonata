@@ -17,6 +17,9 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 - **Sound on this phone: Off, 3D or 8D**, right in the Jam screen. Each person picks their own, and it only changes how it sounds on their phone. Picking 3D or 8D takes the phone out of Surround (Surround needs the plain sound).
 - Fixed the 3D button sometimes doing nothing while in a Jam.
 
+**Daily Mix**
+- **Fixed: the Daily Mix changed completely** when you deleted, liked or played a song. It now stays the same all day. A deleted song just leaves, and one new song fills its spot at the end.
+
 ## 1.0.29
 **Fixed**
 - **Less heat and battery use.** The moving background now draws half as often (it moves slowly, so it looks the same), and the lyrics do half the work while they glide. Neither makes any difference to how it looks.
