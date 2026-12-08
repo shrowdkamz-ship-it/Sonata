@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('SonataPC', {
     setVisible: (on) => ipcRenderer.send('sonata:netVisible', !!on),
     sendFriend: (h, port) => ipcRenderer.send('sonata:netFriend', String(h), Number(port)),
     sendSong: (fp, h, port, meta) => ipcRenderer.send('sonata:netSendSong', String(fp), String(h), Number(port), meta),
+    sendSongs: (list, h, port, batch) => ipcRenderer.send('sonata:netSendSongs', list, String(h), Number(port), String(batch)),
     receiveSong: (url, name, mime) => ipcRenderer.send('sonata:netReceive', String(url), String(name), String(mime)),
     card: () => ipcRenderer.invoke('sonata:netCard'),
     takePending: () => ipcRenderer.invoke('sonata:netPending'),

@@ -65,6 +65,7 @@ class Nearby {
     private final ArrayDeque<NsdServiceInfo> toResolve = new ArrayDeque<>();
     /** Songs this phone has offered to friends: secret token -> the song. */
     private final Map<String, android.net.Uri> offered = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, Long> offerSeen = new java.util.HashMap<>();
     private final Map<String, String> offeredName = new java.util.concurrent.ConcurrentHashMap<>();
     private boolean resolving = false;
 
@@ -164,7 +165,7 @@ class Nearby {
                 if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
                 if (line.toLowerCase().startsWith("range:")) range = line.substring(6).trim();
             }
-            char[] body = new char[Math.min(len, 8192)];
+            char[] body = new char[Math.min(len, 65536)]; // room for a batch of songs
             int got = 0;
             while (got < body.length) {
                 int n = r.read(body, got, body.length - got);
@@ -201,7 +202,17 @@ class Nearby {
                 // a friend wants to send us a song: the app asks whether to accept
                 JSONObject p = new JSONObject(new String(body, 0, got));
                 p.put("h", sock.getInetAddress().getHostAddress());
-                send(new JSONObject().put("t", "offer").put("p", p).toString());
+                // the sender retries when it can't hear back; only ask once per batch of songs
+                String batch = p.optString("batch");
+                JSONObject first1 = p.optJSONObject("song");
+                String key = p.optString("i", p.optString("h")) + "|" + (batch.isEmpty() ? (first1 == null ? "" : first1.optString("n")) : batch);
+                long now = System.currentTimeMillis(), keep = batch.isEmpty() ? 90_000 : 600_000;
+                Long seen;
+                synchronized (offerSeen) {
+                    seen = offerSeen.get(key);
+                    if (seen == null || now - seen > keep) offerSeen.put(key, now);
+                }
+                if (seen == null || now - seen > keep) send(new JSONObject().put("t", "offer").put("p", p).toString());
             }
             byte[] b = out.getBytes(StandardCharsets.UTF_8);
             OutputStream o = sock.getOutputStream();
@@ -248,16 +259,65 @@ class Nearby {
         } catch (Exception ignored) {
         }
         String name = offeredName.get(token);
-        send(new JSONObject().put("t", "sending").put("name", name == null ? "" : name).toString());
+        send(new JSONObject().put("t", "sending").put("tok", token).put("name", name == null ? "" : name).put("pct", 0).toString());
         try (InputStream in = ctx.getContentResolver().openInputStream(u)) {
             if (in == null) throw new java.io.IOException("missing");
             o.write(("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n" + (size >= 0 ? "Content-Length: " + size + "\r\n" : "")
                     + "Connection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             byte[] buf = new byte[64 * 1024];
             int n;
-            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            long sent = 0, lastReport = 0;
+            while ((n = in.read(buf)) > 0) {
+                o.write(buf, 0, n);
+                sent += n;
+                if (size > 0 && sent - lastReport > 256 * 1024) {
+                    lastReport = sent;
+                    send(new JSONObject().put("t", "sending").put("tok", token).put("pct", (int) (sent * 100 / size)).toString());
+                }
+            }
             o.flush();
+            send(new JSONObject().put("t", "sending").put("tok", token).put("pct", 100).put("done", true).toString());
         }
+    }
+
+    /** Offers several songs at once (one request on their phone). Retries reuse the same batch id,
+     *  so their phone can tell a repeat from a new offer and doesn't ask twice. */
+    void offerSongs(java.util.List<android.net.Uri> songs, JSONArray metas, String host, int toPort, String batch) {
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                JSONArray list = new JSONArray();
+                for (int k = 0; k < songs.size(); k++) {
+                    String token = java.util.UUID.randomUUID().toString().replace("-", "");
+                    JSONObject m = new JSONObject(metas.getJSONObject(k).toString());
+                    offered.put(token, songs.get(k));
+                    offeredName.put(token, m.optString("t"));
+                    m.put("tok", token);
+                    list.put(m);
+                }
+                JSONObject p = new JSONObject(me.toString());
+                p.put("port", port());
+                p.put("batch", batch == null ? "" : batch);
+                p.put("songs", list);
+                // older Sonata versions read just one song
+                p.put("song", list.getJSONObject(0));
+                p.put("tok", list.getJSONObject(0).getString("tok"));
+                HttpURLConnection c = (HttpURLConnection) new URL("http://" + host + ":" + toPort + "/offer").openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(8000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write(p.toString().getBytes(StandardCharsets.UTF_8));
+                ok = c.getResponseCode() == 200;
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+            try {
+                send(new JSONObject().put("t", "offered").put("ok", ok).put("batch", batch == null ? "" : batch).toString());
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     /** Offers a song to a friend on the Wi-Fi. They accept it in their app, then download it from us. */

@@ -1175,6 +1175,20 @@ public class MainActivity extends Activity {
         }
 
         /** Offers a song to a friend on the same Wi-Fi ("offered" event says whether they got the offer). */
+        /** Sends several songs at once: one request on their phone ("offered" reports whether it arrived). */
+        @JavascriptInterface public void sendSongs(String idsJson, String host, int port, String metasJson, String batch) {
+            try {
+                JSONArray ids = new JSONArray(idsJson);
+                List<Uri> us = new ArrayList<>();
+                for (int k = 0; k < ids.length(); k++)
+                    us.add(ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(ids.getString(k))));
+                if (us.isEmpty()) throw new Exception("none");
+                near.offerSongs(us, new JSONArray(metasJson), host, port, batch);
+            } catch (Exception e) {
+                emit("{\"t\":\"offered\",\"ok\":false}");
+            }
+        }
+
         @JavascriptInterface public void sendSong(String songId, String host, int port, String metaJson) {
             try {
                 Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, Long.parseLong(songId));

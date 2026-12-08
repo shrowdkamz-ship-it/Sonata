@@ -155,6 +155,7 @@ class Net {
     this.found = new Map(); // instance name -> { p, seen }
     this.cache = { srv: new Map(), txt: new Map(), a: new Map() };
     this.offered = new Map(); // secret -> { fp, name }
+    this.offerSeen = new Map(); // sender + batch -> when we last asked
     // Jam and Play on TV: this PC's songs get a number (phones only understand numbers), and only someone
     // who knows the Jam's (or the TV's) secret code can fetch them
     this.shares = new Map(); // number -> { fp, art }
@@ -228,7 +229,15 @@ class Net {
         return json(this.me);
       }
       if (req.method === 'POST' && url.startsWith('/offer')) {
-        this.send({ t: 'offer', p });
+        // the sender retries when it can't hear back; only ask once per batch of songs
+        const first = p.song && typeof p.song === 'object' ? p.song : {};
+        const key = String(p.i || p.h) + '|' + (p.batch ? String(p.batch) : String(first.n || ''));
+        const now = Date.now(), keep = p.batch ? 600000 : 90000, seen = this.offerSeen.get(key);
+        for (const [k, t] of this.offerSeen) if (now - t > 600000) this.offerSeen.delete(k);
+        if (!seen || now - seen > keep) {
+          this.offerSeen.set(key, now);
+          this.send({ t: 'offer', p });
+        }
         return json({});
       }
       if (url.startsWith('/jam/invite') && req.method === 'POST') {
@@ -262,9 +271,20 @@ class Net {
       res.writeHead(404, { 'Content-Length': 0, Connection: 'close' });
       return res.end();
     }
-    this.send({ t: 'sending', name: o.name || '' });
-    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': st.size, Connection: 'close' });
-    fs.createReadStream(o.fp).on('error', () => res.destroy()).pipe(res);
+    const tk = String(tok).replace(/[^A-Za-z0-9]/g, ''), size = st.size;
+    this.send({ t: 'sending', tok: tk, name: o.name || '', pct: 0 });
+    res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': size, Connection: 'close' });
+    let sent = 0, last = 0;
+    const rs = fs.createReadStream(o.fp).on('error', () => res.destroy());
+    rs.on('data', (c) => {
+      sent += c.length;
+      if (size > 0 && sent - last > 256 * 1024 && sent < size) {
+        last = sent;
+        this.send({ t: 'sending', tok: tk, pct: Math.floor((sent * 100) / size) });
+      }
+    });
+    res.on('finish', () => this.send({ t: 'sending', tok: tk, pct: 100, done: true }));
+    rs.pipe(res);
   }
 
   /* ---------- songs for the Jam and the TV ---------- */
@@ -380,6 +400,23 @@ class Net {
       ok = await this.post(host, port, '/offer', { ...this.me, port: this.port, tok, song: meta });
     } catch {}
     this.send({ t: 'offered', ok });
+  }
+
+  // Offers several songs at once. The batch id stays the same when the page retries, so the friend is only asked once.
+  async offerSongs(list, host, port, batch) {
+    let ok = false;
+    try {
+      await this.listen();
+      const songs = [];
+      for (const x of list.slice(0, 50)) {
+        if (!x || !this.songAllowed(x.fp)) continue;
+        const tok = crypto.randomBytes(16).toString('hex');
+        this.offered.set(tok, { fp: x.fp, name: x.meta && x.meta.t });
+        songs.push({ ...(x.meta || {}), tok });
+      }
+      if (songs.length) ok = await this.post(host, port, '/offer', { ...this.me, port: this.port, batch: String(batch || ''), songs, song: songs[0], tok: songs[0].tok }, 8000);
+    } catch {}
+    this.send({ t: 'offered', ok, batch: String(batch || '') });
   }
 
   // Downloads a song a friend sent into <music folder>\Sonata, reporting progress as "recv" events.

@@ -558,9 +558,9 @@ function wifi() {
       const p = m.p || {}, who = String(p.n || 'Someone').slice(0, 20);
       let title, body;
       if (m.t === 'offer') {
-        const g = p.song || {};
-        title = `${who} wants to send you a song`;
-        body = `\u201c${String(g.t || g.n || 'A song').slice(0, 80)}\u201d \u00b7 Click to open Sonata and accept`;
+        const g = p.song || {}, n = Array.isArray(p.songs) ? Math.max(1, p.songs.length) : 1;
+        title = n > 1 ? `${who} wants to send you ${n} songs` : `${who} wants to send you a song`;
+        body = `\u201c${String(g.t || g.n || 'A song').slice(0, 80)}\u201d${n > 1 ? ` and ${n - 1} more` : ''} \u00b7 Click to open Sonata and accept`;
       } else if (m.t === 'jaminvite') {
         title = `${who} invited you to a Jam`;
         body = 'Click to open Sonata and join';
@@ -607,6 +607,7 @@ function wifi() {
   ipcMain.on('sonata:netVisible', (_e, on) => near.setVisible(!!on));
   ipcMain.on('sonata:netFriend', (_e, h, port) => near.sendFriend(str(h, 64), +port || 0));
   ipcMain.on('sonata:netSendSong', (_e, fp, h, port, meta) => near.offerSong(str(fp, 2000), meta && typeof meta === 'object' ? meta : {}, str(h, 64), +port || 0));
+  ipcMain.on('sonata:netSendSongs', (_e, list, h, port, batch) => near.offerSongs(Array.isArray(list) ? list.slice(0, 50).map((x) => ({ fp: str(x && x.fp, 2000), meta: x && x.meta && typeof x.meta === 'object' ? x.meta : {} })) : [], str(h, 64), +port || 0, str(batch, 40)));
   ipcMain.on('sonata:netReceive', (_e, url, name, mime) => near.receiveSong(str(url, 300), str(name, 200), str(mime, 40)));
   ipcMain.handle('sonata:netCard', () => near.card());
 

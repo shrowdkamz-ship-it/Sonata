@@ -4,6 +4,18 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## Next version
+**Added**
+- **Send many songs at once.** Select songs, open More, then Send to a friend. Your friend accepts them all with one click.
+- **A progress card** shows who's sending, which song is on and a wavy progress bar. When songs arrive, click Play them.
+- **Sound on this computer: Off, 3D or 8D** in the Jam screen. Each person in the Jam picks their own.
+
+**Fixed**
+- **New folders' songs sometimes didn't reach the Library.** If Sonata was already checking your folders when you added one, the new songs were skipped. Now it checks again straight after.
+- **Songs stuck in the wrong folder.** After adding a folder that contains another one (or removing your first folder), songs kept their old folder name. They now move to the right place, and keep their plays, likes, lyrics and playlists.
+- Songs at the top of your main music folder showed under a folder called "undefined". They now show under your folder's real name.
+- The "wants to send you a song" request no longer pops up again each time the other device retries.
+
 ## 1.0.15
 **Added**
 - **Back to top button in the Library.** Once you've scrolled down, a round arrow button appears at the bottom right. Click it to glide back to the top.

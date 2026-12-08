@@ -281,6 +281,27 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .stick{position:sticky;bottom:0;background:var(--sf);padding:10px 0 4px}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--ln);font-size:14.5px}.kv span{color:var(--mu);flex:none}.kv b{text-align:right;word-break:break-word;font-weight:600}
 .ck{display:flex;gap:12px;align-items:center;padding:10px 2px;border-top:1px solid var(--ln)}.ck input{accent-color:var(--ac);width:22px;height:22px;flex:none;margin:0}
+#xf{position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:65;display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center;padding:14px 14px 12px;border-radius:22px;background:color-mix(in srgb,var(--xc,#c9c2ff) 14%,#16171c);color:#f4f4f6;border:1px solid color-mix(in srgb,var(--xc,#c9c2ff) 35%,transparent);box-shadow:0 12px 32px rgba(0,0,0,.4);transform:translateY(20px);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;max-width:520px;margin:0 auto}
+#xf.on{opacity:1;transform:none;pointer-events:auto}
+#xf .xav{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;background:var(--xc,#c9c2ff);color:#15161a;grid-row:span 2;position:relative}
+#xf .xav::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--xc,#c9c2ff);opacity:.6;animation:xring 1.6s ease-out infinite}
+#xf.done .xav::after,#xf.idle .xav::after{animation:none;opacity:0}
+@keyframes xring{from{transform:scale(.9);opacity:.7}to{transform:scale(1.25);opacity:0}}
+#xf .xt{min-width:0;grid-row:span 2}#xf .xh{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#xf .xs{font-size:13px;color:#b9bbc3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#xf .xx{background:none;border:0;color:#b9bbc3;font-size:20px;line-height:1;padding:0 4px;cursor:pointer;justify-self:end}
+#xf .xp{font-size:12px;font-weight:700;color:var(--xc,#c9c2ff);text-align:right;font-variant-numeric:tabular-nums}
+#xf .xw{grid-column:1/-1;height:16px;position:relative;margin-top:6px;--p:0%}
+#xf .xw{overflow:hidden}#xf .xw svg{position:absolute;left:0;top:0;width:1500px;height:16px}
+#xf .xw .bg{stroke:rgba(255,255,255,.14)}#xf .xw .fg{stroke:var(--xc,#c9c2ff)}
+#xf .xw .clip{position:absolute;inset:0;width:var(--p);overflow:hidden;transition:width .5s ease}
+#xf .xw .wv{animation:xwave 1.1s linear infinite}
+#xf.done .xw .wv,#xf.idle .xw .wv{animation:none}
+#xf.idle .xw .clip{width:100%;opacity:.35;animation:xpulse 1.4s ease-in-out infinite}
+@keyframes xpulse{50%{opacity:.12}}
+@keyframes xwave{to{transform:translateX(-24px)}}
+#xf .xb{grid-column:1/-1;margin-top:8px;padding:11px;border:0;border-radius:14px;background:var(--xc,#c9c2ff);color:#15161a;font-weight:800;font-size:14px;cursor:pointer}
+#xf.on~#toast{bottom:calc(300px + env(safe-area-inset-bottom,0px))}
+.ofl{display:grid;gap:6px;margin:2px 0 6px;max-height:40vh;overflow:auto}.ofl div{padding:8px 12px;border-radius:12px;background:var(--gb2)}.ofl b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ofl i{font-style:normal;font-size:12.5px;color:var(--mu)}
 #toast{position:fixed;left:50%;bottom:calc(196px + env(safe-area-inset-bottom,0px));transform:translate(-50%,10px);z-index:70;background:#2a2b33;color:#f4f4f6;padding:12px 18px;border-radius:18px;font-size:14px;font-weight:600;width:max-content;max-width:86vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #toast.top{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 78px)}
@@ -307,6 +328,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .card .sr+.sr{border-top:1px solid var(--ln)}
 .sr>span{flex:1;min-width:0}.sr b{display:block;font-weight:700}.sr i{display:block;font-style:normal;font-size:13px;color:var(--ac);margin-top:2px}
 .sr input[type=range]{width:100%;accent-color:var(--ac);margin:4px 0 0}
+.jsr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px 6px}.jsr b{display:block;font-size:15px}.jsr i{font-style:normal;font-size:12.5px;color:var(--mu)}
 .seg{display:flex;gap:4px;padding:4px;border-radius:18px;background:var(--gb2);flex:none}.seg button{min-width:48px;padding:8px 12px;border-radius:14px;font-weight:800;font-size:14px;color:var(--mu)}.seg button.on{background:var(--gb);color:var(--tx);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ac) 55%,transparent)}
 #plh .sp8{color:var(--ac)}
 .spb b{display:none;font-size:15px;font-weight:800;letter-spacing:-.01em}.spb.on svg{display:none}.spb.on b{display:block}.spb.on{color:var(--ac);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ac) 60%,transparent)}
@@ -621,6 +643,7 @@ html[data-th=light].pcapp ::-webkit-scrollbar-thumb{background-color:rgba(0,0,0,
 <div id="qlist" style="margin-top:10px"></div>
 </section>
 <div id="sheet" hidden></div>
+<div id="xf" role="status" aria-live="polite"><div class="xav"></div><div class="xt"><div class="xh"></div><div class="xs"></div></div><button class="xx" aria-label="Hide">×</button><span class="xp"></span><div class="xw"><svg width="1500" height="16"><path class="bg wv" d="M-24 8 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0" fill="none" stroke-width="3" stroke-linecap="round"/></svg><div class="clip"><svg width="1500" height="16"><path class="fg wv" d="M-24 8 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0 q6 -6 12 0 q6 6 12 0" fill="none" stroke-width="4" stroke-linecap="round"/></svg></div></div><button class="xb" hidden>Play them</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <button class="fab" id="fab" hidden aria-label="New playlist"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <input type="file" id="pcf" accept="image/*" hidden>
@@ -651,7 +674,7 @@ const SN=window.SonataNative||null,NATIVE=!!SN,PC=window.SonataPC||null;
 /* Connect (friends and songs over the Wi-Fi): the phone app does it in Android code, Sonata for PC in pc/net.js.
    CN is whichever one is here, with the same names, so the Connect code below works on both. */
 const PCN=PC&&PC.net?{nearStart:()=>PC.net.start(),nearStop:()=>PC.net.stop(),setProfile:j=>PC.net.setProfile(JSON.parse(j)),setVisible:v=>PC.net.setVisible(!!v),sendFriend:(h,p)=>PC.net.sendFriend(h,p),
- nfcState:()=>'none',nfcTap(){},sendSong:(fp,h,p,m)=>PC.net.sendSong(fp,h,p,JSON.parse(m)),receiveSong:(u,n,m)=>PC.net.receiveSong(u,n,m)}:null;
+ nfcState:()=>'none',nfcTap(){},sendSong:(fp,h,p,m)=>PC.net.sendSong(fp,h,p,JSON.parse(m)),sendSongs:(L,h,p,b)=>PC.net.sendSongs(L,h,p,b),receiveSong:(u,n,m)=>PC.net.receiveSong(u,n,m)}:null;
 const CN=NATIVE?SN:PCN,NET=!!CN;
 const NA={src:'',paused:true,_run:false,_t:0,_at:0,_pp:true,duration:NaN,volume:1,playbackRate:1,defaultPlaybackRate:1,get currentTime(){return this._run?this._t+(performance.now()-this._at)/1000*this.playbackRate:this._t},set currentTime(v){v=Math.max(0,v);this._t=v;this._at=performance.now();SN.seek(Math.round(v*1000))},play(){SN.play();this.paused=false;return Promise.resolve()},pause(){SN.pause();this.paused=true},getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){}};
 const A=NATIVE?[NA]:[$('#au'),new Audio()];let au=A[0];if(!NATIVE)A[1].preload='metadata';
@@ -677,26 +700,30 @@ async function pcInfo(h){const t=await tags(pcUrl(h.fp)),base=h.name.replace(EXT
 async function pcScan(){say('Looking for songs…');const L=await PC.scan();if(!L.length){say('No songs found in that folder. Choose another one in Settings.');return}const hs=L.map(x=>({...x,getFile:null}));await readAll(hs,true)}
 /* Sonata for PC: keep the library in step with the music folders (new songs come in, deleted ones go),
    without reading every song again, and without stopping what's playing */
-let pcSyncing=false;
-async function pcSync(quiet){if(!PC||pcSyncing)return;pcSyncing=true;try{
- const L=await PC.scan(),info=await PC.foldersInfo(),okRoots=info.filter(f=>f.ok).map(f=>f.path.toLowerCase());
+let pcSyncing=false,pcAgain=0;
+/* a song's folder label changed (folders were added, removed or re-ordered): carry its plays, likes, lyrics, cover and playlists along */
+function pathMove(mv){const ks=Object.keys(mv);if(!ks.length)return;for(const o of [stats,favs,LY,covs,solo]){const add={};for(const k of ks)if(o[k]!==undefined){add[mv[k]]=o[k];delete o[k]}Object.assign(o,add)}
+ if(typeof pls!=='undefined')pls.forEach(p=>{if(Array.isArray(p.ids))p.ids=p.ids.map(x=>mv[x]||x)});kv('stats',stats);kv('favs',favs);kv('lyr',LY);kv('covs',covs);saveSolo();if(typeof savePls==='function')savePls()}
+async function pcSync(quiet){if(!PC)return;if(pcSyncing){pcAgain=Math.max(pcAgain,quiet?1:2);return}pcSyncing=true;try{
+ const L=await PC.scan(),info=await PC.foldersInfo(),okRoots=info.filter(f=>f.ok).map(f=>f.path.toLowerCase());if(info[0]&&dir!==info[0].path){dir=info[0].path;kv('dir',dir)}
+ const rel=new Map(L.map(x=>[x.fp,x.rel])),mv={};for(const s of songs)if(s.fp&&rel.has(s.fp)&&rel.get(s.fp)!==s.path){mv[s.path]=rel.get(s.fp);s.path=rel.get(s.fp)}const moved=Object.keys(mv).length;pathMove(mv);
  const have=new Map(songs.filter(s=>s.fp).map(s=>[s.fp,s])),now=new Set(L.map(x=>x.fp));
  const gone=songs.filter(s=>s.fp&&!now.has(s.fp)&&okRoots.some(r=>s.fp.toLowerCase().startsWith(r))),add=L.filter(x=>!have.has(x.fp));
- if(!gone.length&&!add.length){if(!quiet)toast('No new songs found');return}
+ if(!gone.length&&!add.length){if(moved){reindex();await kv('songs',songs);list();if(!$('#folders').hidden)folders()}if(!quiet)toast('No new songs found');return}
  const news=[];let i=0;async function w(){while(i<add.length){const h=add[i++];try{news.push(await pcInfo({...h}))}catch{}}}await Promise.all([w(),w(),w(),w()]);
  const G=new Set(gone),oc=cur>=0&&songs[cur]&&!G.has(songs[cur])?songs[cur].path:null,qp=q.map(k=>songs[k]&&!G.has(songs[k])?songs[k].path:null),curGone=cur>=0&&G.has(songs[cur]);
  songs=songs.filter(s=>!G.has(s)).concat(news);songs.sort(cmp);reindex();
  let nqi=qi;for(let k=0;k<qi;k++)if(qp[k]==null)nqi--;q=qp.filter(p=>p!=null).map(p=>PI.get(p)).filter(x=>x!==undefined);qi=Math.max(0,Math.min(nqi,q.length-1));
  if(curGone){au.pause();au.removeAttribute('src');cur=-1;$('#mini').hidden=true}else cur=oc!=null&&PI.has(oc)?PI.get(oc):-1;
- await kv('songs',songs);list();if(typeof dkPls==='function')dkPls();if(curPl&&!$('#pp').hidden)renderPl();$('#sc').textContent=songs.length+' songs';
+ await kv('songs',songs);list();if(!$('#folders').hidden)folders();if(typeof dkPls==='function')dkPls();if(curPl&&!$('#pp').hidden)renderPl();$('#sc').textContent=songs.length+' songs';
  const parts=[];if(news.length)parts.push(`${news.length} new ${news.length===1?'song':'songs'}`);if(gone.length)parts.push(`${gone.length} ${gone.length===1?'song':'songs'} no longer in your folders`);toast(parts.join(' · '))
-}catch{if(!quiet)toast("Couldn't look in your music folders")}finally{pcSyncing=false}}
+}catch{if(!quiet)toast("Couldn't look in your music folders")}finally{pcSyncing=false;if(pcAgain){const q2=pcAgain<2;pcAgain=0;setTimeout(()=>pcSync(q2),50)}}}
 /* several music folders: add more, or take one out */
 async function foldersSheet(){const F=await PC.foldersInfo();
  sheet({title:'Music folders',sub:'Sonata plays the songs in these folders and every folder inside them.',html:`<div class="jml">${F.map((f,k)=>`<div class="nrow"><span class="cni" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--gb2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="tx"><b>${esc(f.path.split(/[\\/]/).pop()||f.path)}</b><i>${esc(f.path)}${f.ok?'':' · not found right now'}</i></span>${F.length>1?`<button class="nadd" data-rf="${k}">Remove</button>`:''}</div>`).join('')}</div>
   <div class="row2 stick"><button class="bt" id="fdc">Close</button><button class="bt m" id="fda">Add a folder</button></div>`,
   init:el=>{el.querySelector('#fdc').onclick=closeSheet;el.querySelector('#fda').onclick=async()=>{const r=await PC.addFolder();if(!r)return;if(r.already){toast('That folder is already part of your music');return}closeSheet();toast('Looking for songs in the new folder…');await pcSync(false);foldersSheet()};
-   el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.rf];confirmS('Remove this folder?',`Its songs leave your library. The files stay on your computer.`,'Remove',async()=>{await PC.removeFolder(f.path);const gone=songs.filter(s=>s.fp&&s.fp.toLowerCase().startsWith(f.path.toLowerCase()));if(gone.length){pcSyncing=false;await pcSyncDrop(gone)}foldersSheet()})})}})}
+   el.querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.rf];confirmS('Remove this folder?',`Its songs leave your library. The files stay on your computer.`,'Remove',async()=>{await PC.removeFolder(f.path);const fl=f.path.toLowerCase().replace(/[\\/]+$/,''),gone=songs.filter(s=>s.fp&&(s.fp.toLowerCase()+'/').replace(/\\/g,'/').startsWith(fl.replace(/\\/g,'/')+'/'));if(gone.length){pcSyncing=false;await pcSyncDrop(gone)}await pcSync(true);foldersSheet()})})}})}
 async function pcSyncDrop(gone){const G=new Set(gone),oc=cur>=0&&songs[cur]&&!G.has(songs[cur])?songs[cur].path:null,qp=q.map(k=>songs[k]&&!G.has(songs[k])?songs[k].path:null),curGone=cur>=0&&G.has(songs[cur]);
  songs=songs.filter(s=>!G.has(s));reindex();let nqi=qi;for(let k=0;k<qi;k++)if(qp[k]==null)nqi--;q=qp.filter(p=>p!=null).map(p=>PI.get(p)).filter(x=>x!==undefined);qi=Math.max(0,Math.min(nqi,q.length-1));
  if(curGone){au.pause();au.removeAttribute('src');cur=-1;$('#mini').hidden=true}else cur=oc!=null&&PI.has(oc)?PI.get(oc):-1;await kv('songs',songs);list();$('#sc').textContent=songs.length+' songs';toast(`Removed ${gone.length} ${gone.length===1?'song':'songs'} from your library`)}
@@ -750,7 +777,7 @@ function tokScore(t,k){if(k===t)return 1;if(k.startsWith(t))return .92;if(t.leng
 function find(qr){const T=norm(qr).split(' ').filter(Boolean);if(!T.length)return[];const out=[];songs.forEach((s,i)=>{if(!s._k)s._k=[...norm(s.title).split(' ').map(x=>[x,1]),...norm(s.artist+' '+s.album).split(' ').filter(Boolean).map(x=>[x,.85])];let tot=0;for(const t of T){let b=0;for(const [k,w] of s._k)b=Math.max(b,tokScore(t,k)*w);if(!b){tot=0;break}tot+=b}if(tot)out.push({i,sc:tot/T.length+Math.min((stats[s.path]||{}).p||0,10)*.01})});return out.sort((a,b)=>b.sc-a.sc).slice(0,40)}
 $('#q').oninput=()=>{const v=$('#q').value.trim();$('#qx').hidden=!v;$('#sres').hidden=!v;$('#shelves').hidden=!!v;if(!v)return;const r=find(v);qs.res=r.map(x=>x.i);$('#rl').innerHTML=qs.res.map(i=>rowH(i)).join('');$('#sinfo').textContent=r.length?(r[0].sc<.85?'Closest matches':r.length+(r.length>1?' results':' result')):'No matches. Try fewer letters.'};
 $('#qx').onclick=()=>{$('#q').value='';$('#q').oninput();$('#q').focus()};
-function folders(open){const m={};songs.forEach((s,i)=>{const f=s.path.includes('/')?s.path.slice(0,s.path.lastIndexOf('/')):(dir?dir.name:'Songs');(m[f]||(m[f]=[])).push(i)});const names=Object.keys(m).sort();if(open!=null&&m[open]){qs.fl=m[open];$('#fh').textContent=open.split('/').pop();$('#fc').innerHTML='<button class="bk" id="fb">&lsaquo; All folders</button>';$('#fl').dataset.q='fl';$('#fl').innerHTML=qs.fl.map(i=>rowH(i)).join('');$('#fb').onclick=()=>folders();return}$('#fh').textContent='Folders';$('#fc').textContent=names.length+' folders';$('#fl').dataset.q='';$('#fl').innerHTML=names.map(n=>`<button class="r" data-f="${esc(n)}"><span class="cv fi"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="tx"><b>${esc(n.split('/').pop())}</b><i>${m[n].length} songs</i></span></button>`).join('')}
+function folders(open){const m={};songs.forEach((s,i)=>{const f=s.path.includes('/')?s.path.slice(0,s.path.lastIndexOf('/')):(dir?(typeof dir==='string'?dir.split(/[\\/]/).filter(Boolean).pop():dir.name)||'Songs':'Songs');(m[f]||(m[f]=[])).push(i)});const names=Object.keys(m).sort();if(open!=null&&m[open]){qs.fl=m[open];$('#fh').textContent=open.split('/').pop();$('#fc').innerHTML='<button class="bk" id="fb">&lsaquo; All folders</button>';$('#fl').dataset.q='fl';$('#fl').innerHTML=qs.fl.map(i=>rowH(i)).join('');$('#fb').onclick=()=>folders();return}$('#fh').textContent='Folders';$('#fc').textContent=names.length+' folders';$('#fl').dataset.q='';$('#fl').innerHTML=names.map(n=>`<button class="r" data-f="${esc(n)}"><span class="cv fi"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="tx"><b>${esc(n.split('/').pop())}</b><i>${m[n].length} songs</i></span></button>`).join('')}
 $('#fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b)folders(b.dataset.f)};
 document.addEventListener('click',e=>{if(lpEat){lpEat=false;e.preventDefault();e.stopPropagation();return}if(SEL&&!e.target.closest('#sheet,#selbar,#selact')){const r=e.target.closest('.r[data-i]');if(r){selToggle(+r.dataset.i,r);return}}const m=e.target.closest('[data-m]');if(m){songMenu(+m.dataset.m,(m.closest('[data-ctx]')||{dataset:{}}).dataset.ctx);return}const pm=e.target.closest('[data-pm]');if(pm){plMenu(pm.dataset.pm);return}const pp=e.target.closest('[data-p]');if(pp){openPl(pp.dataset.p);return}if(e.target.closest('#sheet,#qp'))return;const b=e.target.closest('[data-i]');if(!b)return;const c=b.closest('[data-q]'),i=+b.dataset.i;if(JAM&&JAM.st){jamAddSong(i,false);return}if(cfg.qm==='one'){play(i,[i]);return}const L=(c&&c.dataset.q&&qs[c.dataset.q])||songs.map((_,k)=>k);play(i,c&&c.dataset.ctx==='pl'?L:qf(L,i))},true);
 $('#bar').onclick=e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)};
@@ -935,7 +962,7 @@ let xfading=false,xfT=0,fails=0,sleepT=0,sleepAt=0,sleepEnd=false,actx=null,ans=
 const saveCfg=()=>kv('cfg',cfg).catch(()=>{});
 const SPN=['Off','3D · music sits around you. Best with headphones','8D · music circles your head. Best with headphones'];
 function setSpace(v){cfg.space=v;saveCfg();if(NATIVE)SN.setSpace(v);else if(PC){try{if(v)audioGraph();if(SPC)SPC.set(v);if(actx&&actx.state!=='running'&&!au.paused)actx.resume()}catch{}}spaceUI();toast(v?(v===1?'3D audio on':'8D audio on'):'Audio space off')}
-function spaceUI(){const v=cfg.space||0;$('#v-space').textContent=SPN[v];$('#seg-space').querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});{const e8=$('#plh .sp8');if(e8)e8.textContent=v?' · '+['','3D','8D'][v]:''}const sb=$('#spb');sb.classList.toggle('on',!!v);sb.querySelector('b').textContent=['','3D','8D'][v];sb.setAttribute('aria-label','Audio space: '+['off','3D','8D'][v]+'. Tap for '+['3D','8D','off'][v]);
+function spaceUI(){const v=cfg.space||0;$('#v-space').textContent=SPN[v];$('#seg-space').querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});{const e8=$('#plh .sp8');if(e8)e8.textContent=v?' · '+['','3D','8D'][v]:''}const sb=$('#spb');if(!sb)return;sb.classList.toggle('on',!!v);sb.querySelector('b').textContent=['','3D','8D'][v];sb.setAttribute('aria-label','Audio space: '+['off','3D','8D'][v]+'. Tap for '+['3D','8D','off'][v]);
  document.querySelectorAll('.spx').forEach(x=>{x.classList.toggle('on',!!v);x.querySelector('b').textContent=['','3D','8D'][v];x.title=['Audio space: off. Click for 3D','3D: music sits around you. Click for 8D','8D: music circles your head. Click to turn off'][v];x.setAttribute('aria-label',x.title)});
  const d=$('#dksp');if(d){d.classList.toggle('on',!!v);d.querySelector('b').textContent=['','3D','8D'][v];d.title=['Audio space: off. Click for 3D','3D: music sits around you. Click for 8D','8D: music circles your head. Click to turn off'][v];d.setAttribute('aria-label',d.title)}}
 $('#spb').onclick=$('#dksp').onclick=$('#npsp').onclick=$('#fssp').onclick=()=>setSpace(((cfg.space||0)+1)%3);
@@ -1232,14 +1259,14 @@ window.__nat=e=>{try{
  else if(e.t==='open'){nOpen()}
  else if(e.t==='likes'){likesTake()}
  else if(e.t==='near'){nearL=(e.list||[]).filter(p=>p&&p.i&&(!me||p.i!==me.i));{const n=nearL.filter(p=>isFriend(p.i)).length;$('#hcd').hidden=$('#dkcd').hidden=!n;$('#hcd').textContent=$('#dkcd').textContent=n}jamCards();friends.forEach(f=>{const n=nearBy(f.i);if(n&&(n.h!==f.h||n.port!==f.port)){f.h=n.h;f.port=n.port;saveFriends()}});const nsig=JSON.stringify(nearL.map(p=>[p.i,p.n,p.c,p.j||'']));if(nsig!==window.__nsig){window.__nsig=nsig;
-  if(cnOn&&!$('#sheet').hidden){const k=$('#sheet').dataset.k;sheetQuiet=true;try{if(k==='near')nearSheet();else if(k==='send')sendSheet(+$('#sheet').dataset.si);else if(k==='cn')cnRender()}finally{sheetQuiet=false}}}}
+  if(cnOn&&!$('#sheet').hidden){const k=$('#sheet').dataset.k;sheetQuiet=true;try{if(k==='near')nearSheet();else if(k==='send'){try{sendSheet(JSON.parse($('#sheet').dataset.si))}catch{}}else if(k==='cn')cnRender()}finally{sheetQuiet=false}}}}
  else if(e.t==='tap'){tapHit(e.p)}
  else if(e.t==='qr'){if(e.err)toast("The QR scanner couldn't open");else qrGot(e.text)}
  else if(e.t==='friendreq'){friendReq(e.p)}
  else if(e.t==='power'){calmSet(e.calm)}
  else if(e.t==='offer'){offerGot(e.p)}
  else if(e.t==='offered'){sendResult(!!e.ok)}
- else if(e.t==='sending'){toast(`${sendTo||'Your friend'} is receiving "${e.name}"`)}
+ else if(e.t==='sending'){sendingGot(e)}
  else if(e.t==='recv'){recvGot(e)}
  else if(e.t==='jam'){jamGot(e)}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
@@ -1331,11 +1358,11 @@ function tapOpen(noRead){tapOn=true;tapP=null;const T=$('#tap');T.classList.remo
  else if(st==='off'){$('#tapt').textContent='Turn on NFC first';$('#taps').textContent='NFC lets two phones talk when they touch. It is in your phone\u2019s connection settings.';B.innerHTML='<button class="m" id="tbn">Open NFC settings</button><button id="tbq">Use a QR code instead</button>'}
  else{$('#tapt').textContent='This phone can\u2019t tap';$('#taps').textContent='It has no NFC chip. Use a QR code instead: one phone shows it, the other scans it.';B.innerHTML='<button class="m" id="tbm">Show my QR code</button><button id="tbs">Scan a QR code</button>'}
  B.onclick=e=>{const id=e.target.closest('button')?.id;if(id==='tbn')CN.nfcSettings();if(id==='tbq'||id==='tbm'){tapClose();qrSheet()}if(id==='tbs'){tapClose();qrScan()}}}
-function tapClose(){tapOn=false;sendQ=-1;if(NET)CN.nfcTap(false);$('#tap').hidden=true;$('#tap').classList.remove('hit','wait')}
-function tapHit(p){if(!p||!p.i||(me&&p.i===me.i))return;const sq=sendQ;sendQ=-1;if(JAM&&JAM.role==='host'&&p.h&&p.port&&sq<0){jamInviteTo(p);toast(`Inviting ${p.n||'your friend'}…`)}if($('#tap').hidden)tapOpen(true);if(NET)CN.nfcTap(false);tapP=p;const T=$('#tap'),c=/^#[0-9a-f]{3,8}$/i.test(p.c||'')?p.c:'#e9a23b';
+function tapClose(){tapOn=false;sendQ=null;if(NET)CN.nfcTap(false);$('#tap').hidden=true;$('#tap').classList.remove('hit','wait')}
+function tapHit(p){if(!p||!p.i||(me&&p.i===me.i))return;const sq=sendQ;sendQ=null;if(JAM&&JAM.role==='host'&&p.h&&p.port&&!sq){jamInviteTo(p);toast(`Inviting ${p.n||'your friend'}…`)}if($('#tap').hidden)tapOpen(true);if(NET)CN.nfcTap(false);tapP=p;const T=$('#tap'),c=/^#[0-9a-f]{3,8}$/i.test(p.c||'')?p.c:'#e9a23b';
  T.style.setProperty('--fc',c);T.classList.remove('hit','wait');void T.offsetWidth;T.classList.add('hit');try{navigator.vibrate&&navigator.vibrate([20,60,30])}catch{}
  $('#tav').textContent=ini(p.n);$('#tav').style.background=c;$('#tcn').textContent=p.n||'Friend';const fr=isFriend(p.i);
- if(sq>=0&&songs[sq]){sendSong(sq,p);$('#tcs').textContent=p.h?`Sending "${songs[sq].title}"`:'Connect to the same Wi-Fi to send songs';$('#tcb').innerHTML=fr?'<button class="m" id="tco">Done</button>':'<button id="tcl">Done</button><button class="m" id="tca">Add friend</button>';return}
+ if(sq&&sq.length&&songs[sq[0]]){sendSong(sq,p);$('#tcs').textContent=p.h?(sq.length>1?`Sending ${sq.length} songs`:`Sending "${songs[sq[0]].title}"`):'Connect to the same Wi-Fi to send songs';$('#tcb').innerHTML=fr?'<button class="m" id="tco">Done</button>':'<button id="tcl">Done</button><button class="m" id="tca">Add friend</button>';return}
  $('#tcs').textContent=fr?'You\u2019re already friends':'Phones connected just now';$('#tcb').innerHTML=fr?'<button class="m" id="tco">Done</button>':'<button id="tcl">Not now</button><button class="m" id="tca">Add friend</button>'}
 $('#tcb').onclick=e=>{const id=e.target.closest('button')?.id;if(id==='tca'&&tapP)addFriend(tapP);if(id)tapClose()};
 $('#tapx').onclick=tapClose;$('#cnb').onclick=$('#hcn').onclick=$('#s-cn').onclick=$('#dkcn').onclick=cnOpen;
@@ -1629,6 +1656,7 @@ function duetDeco(){const L=$('#lyl'),st=JAM&&JAM.st,on=!!(st&&st.duet&&cl&&cl.s
 function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');return}const st=JAM.st,host=JAM.role==='host',ms=st.members||[],inv=host?jamInvL():[];
  sheet({title:host?'Your Jam':`${st.name}’s Jam`,sub:`${ms.length} ${ms.length===1?'person':'people'} listening together on this Wi-Fi.`,html:`<div class="jml">${ms.map(m=>`<div class="nrow">${avH(m)}<span class="tx"><b>${esc(m.n)}${me&&m.i===me.i?' (you)':''}</b><i>${m.host?'Host':'Listening'}${m.spot?' · '+SPOTS[m.spot]:''}</i></span></div>`).join('')}</div>
  ${host?`<div class="sub2" style="margin-top:4px">${inv.length?'INVITE':PC?'Friends on this Wi-Fi appear here to invite.':'Friends on this Wi-Fi appear here to invite. You can also tap phones together.'}</div>${inv.length?`<div class="jml">${inv.map(p=>{const v=jamInv[p.i];return `<div class="nrow">${avH(p)}<span class="tx"><b>${esc(p.n)}</b><i>${v==='send'?'Sending…':v==='ok'?'Invite sent':v==='bad'?'Didn’t get through':p.near?'On this Wi-Fi':'Last seen nearby'}</i></span><button class="nadd${v==='ok'?' on':''}" data-ji="${esc(p.i)}">${v==='send'?'…':v==='bad'?'Try again':v==='ok'?'Resend':'Invite'}</button></div>`}).join('')}</div>`:''}`:''}
+ <div class="sr jsr"><span><b>Sound on this ${PC?'computer':'phone'}</b><i>${mySpot?'Surround is on: pick 3D or 8D to switch':'Only changes how it sounds for you'}</i></span><div class="seg" id="jss" role="radiogroup" aria-label="Sound here">${['Off','3D','8D'].map((l,v)=>`<button data-v="${v}" role="radio" aria-checked="${!mySpot&&(cfg.space|0)===v}" class="${!mySpot&&(cfg.space|0)===v?'on':''}">${l}</button>`).join('')}</div></div>
  <div class="cnl">
  <button id="jdu"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></span><span><b>Duet karaoke · ${st.duet?'On':'Off'}</b><i>${host?'Lyric lines take turns between everyone in the Jam':'The host turns this on or off'}</i></span></button>
  ${PC?'':`<button id="jsp"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="8" rx="2"/><rect x="15" y="3" width="6" height="8" rx="2"/><rect x="3" y="13" width="6" height="8" rx="2"/><rect x="15" y="13" width="6" height="8" rx="2"/></svg></span><span><b>Surround</b><i>Put phones around the room, each playing its part</i></span></button>`}
@@ -1636,7 +1664,7 @@ function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');r
  </div><div class="row2 stick"><button class="bt" id="jcl">Close</button><button class="bt dgb" id="jlv">${host?'End Jam':'Leave Jam'}</button></div>`,
  init:el=>{el.querySelectorAll('[data-ji]').forEach(b=>b.onclick=()=>jamInviteTo(inv.find(p=>p.i===b.dataset.ji)));
   el.querySelector('#jdu').onclick=()=>{if(!host){toast('Only the host can change Duet');return}JN.jamDuet(!st.duet);toast(st.duet?'Duet off':'Duet on: lyric lines take turns')};
-  const jsp=el.querySelector('#jsp');if(jsp)jsp.onclick=spotSheet;el.querySelector('#jtp').onclick=()=>{if(host&&!PC)tapOpen();else{closeSheet();if(PC&&DK){$('#dkq').click()}else{show('pl');$('#qb').click()}}};
+  const jsp=el.querySelector('#jsp');if(jsp)jsp.onclick=spotSheet;el.querySelectorAll('#jss [data-v]').forEach(x=>x.onclick=()=>{const v=+x.dataset.v;if(mySpot){mySpot=0;JN.jamSpot(0)}setSpace(v);jamSheetRefresh()});el.querySelector('#jtp').onclick=()=>{if(host&&!PC)tapOpen();else{closeSheet();if(PC&&DK){$('#dkq').click()}else{show('pl');$('#qb').click()}}};
   el.querySelector('#jcl').onclick=closeSheet;el.querySelector('#jlv').onclick=()=>{closeSheet();jamLeave()}}});
  $('#sheet').dataset.k='jam';if(host&&NET&&!nearOn){nearOn=true;CN.nearStart()}cnOn=true}
 /* who the host can invite: people nearby now, then saved friends at their last known address */
@@ -1653,7 +1681,7 @@ function spotSheet(){if(!JAM||!JAM.st)return;const ms=JAM.st.members||[],P=[[1,'
  sheet({title:'Surround',sub:'Put 2 to 5 phones around the room, with their speakers facing you, and pick where this phone is. Turn the volume up on every phone. Works best with all phones the same model.',
   html:`<div class="spm">${P.map(([n,l,t,r,b])=>{const w=at(n),mine=mySpot===n;return `<button class="spt${mine?' on':''}${w.length&&!mine?' taken':''}" data-sp="${n}" style="${l?'left:'+l+';':''}${t?'top:'+t+';':''}${r?'right:'+r+';':''}${b?'bottom:'+b+';':''}${n===5?'left:50%;margin-left:-48px;':''}"><span class="ph">${mine?'You':w.length?esc(ini(w[0].n)):''}</span>${SPOTS[n]}</button>`}).join('')}<span class="spme" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span></div>
   <div class="row2 stick"><button class="bt" id="spn">Whole song (normal)</button><button class="bt m" id="spd">Done</button></div>`,
-  init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{mySpot=+b.dataset.sp;JN.jamSpot(mySpot);beep(mySpot);spotSheet()});el.querySelector('#spn').onclick=()=>{mySpot=0;JN.jamSpot(0);spotSheet()};el.querySelector('#spd').onclick=closeSheet}});
+  init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{mySpot=+b.dataset.sp;JN.jamSpot(mySpot);if(cfg.space)setSpace(0);beep(mySpot);spotSheet()});el.querySelector('#spn').onclick=()=>{mySpot=0;JN.jamSpot(0);spotSheet()};el.querySelector('#spd').onclick=closeSheet}});
  $('#sheet').dataset.k='spot'}
 /* a short beep from this phone so you can hear which one it is */
 function beep(n){try{const A=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.frequency.value=[0,660,880,550,740,990][n]||660;g.gain.setValueAtTime(0,A.currentTime);g.gain.linearRampToValueAtTime(.4,A.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+.45);o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.5)}catch{}}
@@ -1697,44 +1725,91 @@ $('#s-fss').onclick=()=>sheet({title:'Screen in full screen',sub:'Dimming or let
 function fsScreen(){const m=cfg.fsdim||'bright';clearTimeout(fsDimT);if(fsDimmed&&NATIVE)SN.setDim(false);fsDimmed=false;if(NATIVE&&SN.keepOn)SN.keepOn(m!=='off');if(m==='dim')fsDimT=setTimeout(()=>{if(FS&&NATIVE&&SN.setDim){SN.setDim(true);fsDimmed=true}},30000)}
 $('#fs').addEventListener('pointerdown',()=>{if((cfg.fsdim||'bright')==='dim')fsScreen()},{passive:true});
 /* ---------- send a song to a friend: tap phones, or pick someone on the same Wi-Fi ---------- */
-let sendQ=-1,sendTo='';
-function sendSheet(i){if(!me){profileSheet(()=>sendSheet(i));return}const s=songs[i];if(!s)return;sendQ=-1;if(NET&&!nearOn){nearOn=true;CN.nearStart()}cnOn=true;
+/* sending songs to a friend: one song or a whole selection goes as one "batch". The batch id stays the same
+   when we retry, so their phone only asks once. */
+let sendQ=null,sendTo='';
+const SEND_MAX=50;
+function sendSheet(ids){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>songs[i]).slice(0,SEND_MAX);if(!ids.length)return;if(!me){profileSheet(()=>sendSheet(ids));return}sendQ=null;if(NET&&!nearOn){nearOn=true;CN.nearStart()}cnOn=true;
+ const s=songs[ids[0]],n=ids.length,mb=ids.reduce((a,i)=>a+(songs[i].size||0),0)/1048576;
  const L=[...nearL].sort((a,b)=>(isFriend(b.i)?1:0)-(isFriend(a.i)?1:0));
- sheet({title:'Send to a friend',sub:`"${s.title}" · ${s.artist}${s.size?' · '+(s.size/1048576).toFixed(1)+' MB':''}. ${PC?'Both need to be on the same Wi-Fi.':'Both phones need to be on the same Wi-Fi.'}`,
+ sheet({title:'Send to a friend',sub:`${n>1?`${n} songs`:`"${s.title}" · ${s.artist}`}${mb?' · '+mb.toFixed(1)+' MB':''}. ${PC?'Both need to be on the same Wi-Fi.':'Both phones need to be on the same Wi-Fi.'}`,
   html:`${L.length?`<div class="sbub">${L.map(p=>`<button class="cfb" data-sp="${esc(p.i)}" aria-label="Send to ${esc(p.n)}">${avH(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>`:`<div class="nrow"><span class="spn"></span><span class="tx"><i>Looking for Sonata ${PC?'':'phones '}on this Wi-Fi…</i></span></div>`}
   ${PC?'':`<div class="cnl"><button id="sdt"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 5h2"/></svg></span><span><b>Tap phones to send</b><i>Hold the tops of both phones together</i></span></button></div>`}`,
-  init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const p=nearBy(b.dataset.sp);closeSheet();if(p)sendSong(i,p)});const sd=el.querySelector('#sdt');if(sd)sd.onclick=()=>{tapOpen();sendQ=i;$('#tapt').textContent='Hold the tops together to send';$('#taps').textContent=`"${s.title}" goes to your friend's phone. You both need to be on the same Wi-Fi.`}}});
- $('#sheet').dataset.k='send';$('#sheet').dataset.si=i}
-/* sending a song: if their phone doesn't answer, keep trying for about 20 seconds with their newest address
-   (from nearby search), so it works as soon as Sonata is open on their phone */
+  init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const p=nearBy(b.dataset.sp);closeSheet();if(p)sendSong(ids,p)});const sd=el.querySelector('#sdt');if(sd)sd.onclick=()=>{tapOpen();sendQ=ids;$('#tapt').textContent='Hold the tops together to send';$('#taps').textContent=`${n>1?n+' songs go':`"${s.title}" goes`} to your friend's phone. You both need to be on the same Wi-Fi.`}}});
+ $('#sheet').dataset.k='send';$('#sheet').dataset.si=JSON.stringify(ids)}
+/* if their phone doesn't answer, keep trying for about 20 seconds with their newest address (from nearby search),
+   so it works as soon as Sonata is open on their phone */
 let sendJob=null;
+function sendSong(ids,p){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>songs[i]);if(!ids.length||!p)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi to get songs`);return}
+ sendTo=p.n||'your friend';sendJob={ids,p,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NET&&!nearOn&&CN.nearStart){nearOn=true;CN.nearStart()}sendTry();
+ xfer={dir:'out',who:p,n:ids.length,k:0,pct:0,name:songs[ids[0]].title,st:'wait',ids};xferUI()}
 const MIMES={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',opus:'audio/ogg'};
-function sendSong(i,p){const s=songs[i];if(!s||!p)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi to get songs`);return}
- sendTo=p.n||'your friend';sendJob={i,p,tries:0};if(NET&&!nearOn&&CN.nearStart){nearOn=true;CN.nearStart()}sendTry();toast(`Sending to ${sendTo}…`)}
-function sendTry(){const j=sendJob;if(!j)return;const s=songs[j.i],live=j.p.i&&nearBy(j.p.i),a=live||j.p,fn=s.path.split('/').pop();
- CN.sendSong(PC?s.fp:String(s.nid),a.h,+a.port,JSON.stringify({t:s.title,a:s.artist,n:fn,sz:s.size||0,m:s.mime||MIMES[(fn.split('.').pop()||'').toLowerCase()]||'audio/mpeg',d:s.dur||0}))}
-function sendResult(ok){const j=sendJob;if(ok){sendJob=null;toast(`Sent. Waiting for ${sendTo} to accept`);return}
+function sendMeta(s){const fn=s.path.split('/').pop();return{t:s.title,a:s.artist,n:fn,sz:s.size||0,m:s.mime||MIMES[(fn.split('.').pop()||'').toLowerCase()]||'audio/mpeg',d:s.dur||0}}
+function sendTry(){const j=sendJob;if(!j)return;const live=j.p.i&&nearBy(j.p.i),a=live||j.p;
+ if(PC)CN.sendSongs(j.ids.map(i=>({fp:songs[i].fp,meta:sendMeta(songs[i])})),a.h,+a.port,j.batch);
+ else if(CN.sendSongs)CN.sendSongs(JSON.stringify(j.ids.map(i=>String(songs[i].nid))),a.h,+a.port,JSON.stringify(j.ids.map(i=>sendMeta(songs[i]))),j.batch);
+ else{const s=songs[j.ids[0]];CN.sendSong(String(s.nid),a.h,+a.port,JSON.stringify(sendMeta(s)))}}
+function sendResult(ok){const j=sendJob;if(ok){sendJob=null;if(xfer&&xfer.dir==='out'&&xfer.st==='wait'){xfer.st='ask';xferUI()}return}
  if(!j){toast("Couldn't reach your friend. Are you both on the same Wi-Fi?");return}
  if(++j.tries<8){if(j.tries===1)toast(`Can't reach ${sendTo} yet. Keep Sonata open on their ${PC?'device':'phone'}… still trying`);setTimeout(()=>{if(sendJob===j)sendTry()},2500);return}
- sendJob=null;toast(`Couldn't reach ${sendTo}. Ask them to open Sonata on the same Wi-Fi, then send again`)}
-function offerGot(p){if(!p||!p.song||!/^[0-9a-fA-F.:]+$/.test(p.h||'')||!/^[0-9a-f]{16,40}$/.test(p.tok||'')||!(+p.port>0))return;if(!$('#tap').hidden)tapClose();const g=p.song,who=String(p.n||'Someone').slice(0,20);
- sheet({title:`${who} wants to send you a song`,sub:`"${String(g.t||g.n||'A song').slice(0,80)}"${g.a?' · '+String(g.a).slice(0,60):''}${g.sz?' · '+(g.sz/1048576).toFixed(1)+' MB':''}. ${PC?'It will be saved in your music folder, in a folder called Sonata.':'It will be saved in Music/Sonata.'}`,
-  items:[['Accept',()=>{CN.receiveSong(`http://${p.h.includes(':')?'['+p.h+']':p.h}:${+p.port}/song/${p.tok}`,String(g.n||g.t||'song.mp3'),String(g.m||'audio/mpeg'));toast('Receiving…')}],['Decline',()=>{}]]})}
-let recvPct=-1;
-function recvGot(e){if(!e.done){if(e.pct-recvPct>=25||recvPct<0){recvPct=e.pct;toast(`Receiving… ${e.pct}%`)}return}recvPct=-1;if(!e.ok){toast("The song didn't come through. Try again on the same Wi-Fi");return}
- if(PC){pcRecv(e);return}
- const find=()=>{nScan.sig='';nScan();return songs.findIndex(s=>s.path==='Music/Sonata/'+e.name)};let i=find();
- const done=i=>sheet({title:'Song received',sub:`"${songs[i]?songs[i].title:e.name}" is saved in Music/Sonata.`,items:[['Play it now',()=>{play(i,[i]);show('pl')}],['OK',()=>{}]]});
- if(i>=0)done(i);else{toast(`Saved "${e.name}" in Music/Sonata`);setTimeout(()=>{i=find();if(i>=0)done(i);else setTimeout(()=>{i=find();if(i>=0)done(i)},3000)},1500)}}
-
+ sendJob=null;if(xfer&&xfer.dir==='out'&&xfer.st!=='go')xferEnd();toast(`Couldn't reach ${sendTo}. Ask them to open Sonata on the same Wi-Fi, then send again`)}
+/* the other phone is downloading from us */
+function sendingGot(e){if(!xfer||xfer.dir!=='out')xfer={dir:'out',who:{n:sendTo},n:1,k:0,pct:0,name:'',st:'go'};const x=xfer;
+ if(e.pct===0&&!e.done){x.k=Math.min(x.n,x.k+1);x.name=e.name||x.name;x.st='go'}x.pct=e.pct|0;
+ if(e.done&&x.k>=x.n){x.st='done';x.pct=100}xferUI()}
+/* someone wants to send us songs: one Accept screen per batch, however many times their phone retries */
+const offSeen={};let offOpen=null;
+function offerOk(p){return p&&/^[0-9a-fA-F.:]+$/.test(p.h||'')&&+p.port>0}
+function offerGot(p){if(!offerOk(p))return;
+ let L=Array.isArray(p.songs)?p.songs:[{...(p.song||{}),tok:p.tok}];L=L.filter(g=>g&&/^[0-9a-f]{16,40}$/.test(g.tok||'')).slice(0,SEND_MAX);if(!L.length)return;
+ const from=String(p.i||p.h),key=from+'|'+(p.batch||L[0].n||L[0].tok),now=Date.now();
+ for(const k in offSeen)if(now-offSeen[k]>6e5)delete offSeen[k];
+ if(offSeen[key])return;offSeen[key]=now;if(!$('#tap').hidden)tapClose();
+ const base=`http://${p.h.includes(':')?'['+p.h+']':p.h}:${+p.port}/song/`,items=L.map(g=>({url:base+g.tok,name:String(g.n||g.t||'song.mp3').slice(0,120),mime:String(g.m||'audio/mpeg'),t:String(g.t||g.n||'A song').slice(0,80),a:String(g.a||'').slice(0,60),sz:+g.sz||0}));
+ // the same friend sent more before we answered: put them on the same screen
+ if(offOpen&&offOpen.from===from&&!$('#sheet').hidden&&$('#sheet').dataset.k==='offer'){offOpen.items.push(...items);offerSheet();return}
+ offOpen={from,who:{n:String(p.n||'Someone').slice(0,20),c:p.c,i:p.i},items};offerSheet()}
+function offerSheet(){const o=offOpen;if(!o)return;const L=o.items,n=L.length,mb=L.reduce((a,g)=>a+g.sz,0)/1048576,who=o.who.n;
+ sheet({title:n>1?`${who} wants to send you ${n} songs`:`${who} wants to send you a song`,
+  sub:`${n>1?'':`"${L[0].t}"${L[0].a?' · '+L[0].a:''} · `}${mb?mb.toFixed(1)+' MB · ':''}${PC?'Saved in your music folder, in Sonata.':'Saved in Music/Sonata.'}`,
+  html:n>1?`<div class="ofl">${L.slice(0,6).map(g=>`<div><b>${esc(g.t)}</b><i>${esc(g.a)}</i></div>`).join('')}${n>6?`<div><i>and ${n-6} more</i></div>`:''}</div>`:'',
+  items:[[n>1?`Accept all ${n}`:'Accept',()=>{offOpen=null;recvStart(o.who,L)}],['Decline',()=>{offOpen=null}]]});
+ $('#sheet').dataset.k='offer'}
+/* receiving: one song after another, with the progress card showing how far along we are */
+let recvQ=null;
+function recvStart(who,L){if(recvQ&&recvQ.k<recvQ.L.length){recvQ.L.push(...L);xfer.n=recvQ.L.length;xferUI();return}
+ recvQ={who,L:L.slice(),k:0,got:[]};xfer={dir:'in',who,n:L.length,k:0,pct:0,name:'',st:'go'};recvNext()}
+function recvNext(){const r=recvQ;if(!r)return;if(r.k>=r.L.length){recvDone();return}const g=r.L[r.k];xfer.k=r.k+1;xfer.n=r.L.length;xfer.name=g.t;xfer.pct=0;xferUI();CN.receiveSong(g.url,g.name,g.mime)}
+async function recvGot(e){if(!recvQ){if(e.done&&e.ok){if(PC)pcRecv(e);else toast(`Saved "${e.name}" in Music/Sonata`)}return}
+ if(!e.done){xfer.pct=e.pct|0;xferUI();return}const r=recvQ;if(e.ok){r.got.push(e.name);if(PC&&e.entry){try{const i=await pcRecvAdd(e);if(i>=0)(r.ids||(r.ids=[])).push(songs[i].path)}catch{}}}r.k++;recvNext()}
+function recvDone(){const r=recvQ;recvQ=null;const n=r.got.length,all=r.L.length;
+ if(!n){xferEnd();toast("The songs didn't come through. Try again on the same Wi-Fi");return}
+ xfer={dir:'in',who:r.who,n,k:n,pct:100,st:'done',miss:all-n,names:r.got};xferUI();
+ if(PC){xfer.ids=(r.ids||[]).map(p=>PI.get(p)).filter(i=>i!==undefined);return}
+ const find=()=>{nScan.sig='';nScan();return r.got.map(nm=>songs.findIndex(s=>s.path==='Music/Sonata/'+nm)).filter(i=>i>=0)};
+ let ids=find();if(ids.length<n)setTimeout(()=>{ids=find();if(xfer&&xfer.st==='done')xfer.ids=ids},1500);xfer.ids=ids}
+/* the progress card: same look on both phones */
+let xfer=null,xferT=0;
+function xferEnd(){xfer=null;clearTimeout(xferT);$('#xf').classList.remove('on')}
+function xferUI(){const x=xfer,el=$('#xf');if(!x){xferEnd();return}clearTimeout(xferT);
+ const who=esc(x.who&&x.who.n||'your friend'),c=/^#[0-9a-f]{3,8}$/i.test(x.who&&x.who.c||'')?x.who.c:'var(--ac)',all=x.n>1?` · ${x.k||1} of ${x.n}`:'';
+ const done=x.st==='done',tot=done?100:Math.round(((Math.max(0,x.k-1))+(x.pct/100))/Math.max(1,x.n)*100);
+ const head=x.dir==='in'?(done?`${x.n} ${x.n===1?'song':'songs'} received`:`Receiving from ${who}${all}`):(done?`${x.n} ${x.n===1?'song':'songs'} sent to ${who}`:x.st==='wait'?`Reaching ${who}…`:x.st==='ask'?`Waiting for ${who} to accept`:`Sending to ${who}${all}`);
+ const sub=done?(x.dir==='in'?`${PC?'Saved in your music folder, in Sonata':'Saved in Music/Sonata'}${x.miss?` · ${x.miss} didn't come through`:''}`:'All done'):esc(x.name||'');
+ el.style.setProperty('--xc',c);el.classList.toggle('done',done);el.classList.toggle('idle',x.st==='wait'||x.st==='ask');
+ el.querySelector('.xav').textContent=ini(x.who&&x.who.n||'?');el.querySelector('.xh').innerHTML=head;el.querySelector('.xs').innerHTML=sub;
+ el.querySelector('.xw').style.setProperty('--p',tot+'%');el.querySelector('.xp').textContent=x.st==='wait'||x.st==='ask'?'':tot+'%';
+ const b=el.querySelector('.xb');b.hidden=!(done&&x.dir==='in');
+ el.classList.add('on');if(done)xferT=setTimeout(xferEnd,x.dir==='in'?15000:4000)}
+$('#xf').onclick=e=>{if(e.target.closest('.xx')){xferEnd();return}if(e.target.closest('.xb')&&xfer){const ids=xfer.ids||[];xferEnd();if(ids.length){play(ids[0],ids);show('pl')}else toast('Find them in Music/Sonata')}};
 /* Sonata for PC: a received song joins the library straight away (the queue keeps playing what it was playing) */
+async function pcRecvAdd(e){let i=songs.findIndex(s=>s.fp===e.entry.fp);if(i>=0)return i;const s=await pcInfo({...e.entry});
+ const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(k=>songs[k]?songs[k].path:null);
+ songs.push(s);songs.sort(cmp);reindex();q=qp.map(p=>PI.get(p)).filter(x=>x!==undefined);if(oc!=null&&PI.has(oc))cur=PI.get(oc);
+ kv('songs',songs);list();if(typeof dkPls==='function')dkPls();return PI.get(s.path)}
 async function pcRecv(e){const done=i=>sheet({title:'Song received',sub:`"${songs[i]?songs[i].title:e.name}" is saved in your music folder, in Sonata.`,items:[['Play it now',()=>{play(i,[i]);show('pl')}],['OK',()=>{}]]});
  if(!e.entry){toast(`Saved "${e.name}" in ${e.where||'Music\\Sonata'}`);return}
- let i=songs.findIndex(s=>s.fp===e.entry.fp);
- if(i<0){let s;try{s=await pcInfo({...e.entry})}catch{toast(`Saved "${e.name}" in your music folder, in Sonata`);return}
-  const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(k=>songs[k]?songs[k].path:null);
-  songs.push(s);songs.sort(cmp);reindex();q=qp.map(p=>PI.get(p)).filter(x=>x!==undefined);if(oc!=null&&PI.has(oc))cur=PI.get(oc);
-  kv('songs',songs);list();if(typeof dkPls==='function')dkPls();i=PI.get(s.path)}
+ let i;try{i=await pcRecvAdd(e)}catch{toast(`Saved "${e.name}" in your music folder, in Sonata`);return}
  done(i)}
 
 /* ================= full screen player ================= */
@@ -1801,6 +1876,7 @@ $('#selact').onclick=e=>{const b=e.target.closest('[data-sa]');if(!b||!SEL||!SEL
  if(a==='pl'){selEnd();pickPl(paths);return}
  if(a==='solo'){const on=!ids.every(i=>solo[songs[i].path]);selEnd();setSolo(ids,on);return}
  const it=[['Add to queue',()=>{selEnd();if(cur<0||!q.length){play(ids[0],ids);return}ids.forEach(i=>enqueue(i,false,true));toast(`Added ${ids.length} ${ids.length===1?'song':'songs'} to the queue`)}],['Shuffle these',()=>{selEnd();shufPlay(ids)}]];
+ if(NET&&(CN.sendSongs||CN.sendSong))it.push([ids.length>SEND_MAX?`Send first ${SEND_MAX} to a friend`:'Send to a friend',()=>{selEnd();sendSheet(ids)}]);
  if(inPl)it.push(['Remove from this playlist',()=>{const P=new Set(paths);curPl.ids=curPl.ids.filter(x=>!P.has(x));savePls();selEnd();renderPl();shelfR();toast(`Removed ${ids.length} from ${curPl.name}`)}]);
  it.push([PC?'Delete from computer':'Delete from phone',()=>{const L=ids.map(i=>songs[i]);selEnd();delMany(L)},'dg']);
  sheet({title:ids.length+(ids.length===1?' song':' songs'),items:it})};

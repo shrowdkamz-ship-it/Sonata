@@ -8,6 +8,15 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 - The music player updates the screen once a second instead of twice. The progress bar and lyrics still move smoothly.
 - **Sleeps when paused.** If music stays paused for 5 minutes, the player goes to sleep and lets go of the parts of the phone it was holding on to. The notification stays: press Play there (or on the lock screen, your headphones or in Sonata) and it carries on exactly where it stopped. Not during a Jam or while playing on a TV.
 
+**Sending songs**
+- **Send many songs at once.** Long-press to select songs, tap More, then Send to a friend. Up to 50 go in one go, and your friend accepts them all with one tap.
+- **A progress card on both phones** shows who's sending, which song is on (2 of 5) and a wavy bar filling up. When it's done, tap Play them to hear what you got.
+- **Fixed: the "wants to send you a song" screen kept popping up** on your friend's phone. When Sonata retried, every retry asked again. Now they're asked once.
+
+**Jam**
+- **Sound on this phone: Off, 3D or 8D**, right in the Jam screen. Each person picks their own, and it only changes how it sounds on their phone. Picking 3D or 8D takes the phone out of Surround (Surround needs the plain sound).
+- Fixed the 3D button sometimes doing nothing while in a Jam.
+
 ## 1.0.29
 **Fixed**
 - **Less heat and battery use.** The moving background now draws half as often (it moves slowly, so it looks the same), and the lyrics do half the work while they glide. Neither makes any difference to how it looks.

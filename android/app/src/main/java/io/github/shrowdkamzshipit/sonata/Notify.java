@@ -29,9 +29,11 @@ final class Notify {
             switch (t) {
                 case "offer": {
                     JSONObject s = p == null ? null : p.optJSONObject("song");
+                    org.json.JSONArray all = p == null ? null : p.optJSONArray("songs");
+                    int n = all == null ? 1 : Math.max(1, all.length());
                     String song = s == null ? "a song" : clip(s.optString("t", s.optString("n", "a song")), 60);
-                    title = who + " wants to send you a song";
-                    text = "“" + song + "” · Tap to open Sonata and accept";
+                    title = n > 1 ? who + " wants to send you " + n + " songs" : who + " wants to send you a song";
+                    text = (n > 1 ? "“" + song + "” and " + (n - 1) + " more" : "“" + song + "”") + " · Tap to open Sonata and accept";
                     id = 7101;
                     break;
                 }
@@ -68,6 +70,7 @@ final class Notify {
                     .setContentText(text)
                     .setContentIntent(pi)
                     .setAutoCancel(true)
+                    .setOnlyAlertOnce(true)
                     .setCategory(Notification.CATEGORY_SOCIAL);
             if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
             nm.notify(id, b.build());
