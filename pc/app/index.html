@@ -1577,14 +1577,14 @@ if(PC&&PC.jam)PCJ=(()=>{
   else rate(1)}
 
  /* ---------- leaving ---------- */
- function end(why){const r=R;if(!r)return;R=null;clearInterval(r.tick);clearInterval(r.cor);A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=1});
+ function end(why){const r=R;if(!r)return;R=null;pcSpot(0);if(typeof mySpot!=='undefined')mySpot=0;clearInterval(r.tick);clearInterval(r.cor);A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=1});
   if(r.host)J.host(null);else{if(why!=='ended'&&why!=='lost'){J.ask('POST',`${r.base}/jam/leave`,JSON.stringify({tok:r.tok,i:me.i}),2000)}au.pause()}
   J.tokens([]);fire({t:'jamend',why,host:r.host})}
  function stopAny(){if(R)end('left')}
  return{jamStart,jamJoin,jamLeave:()=>end('left'),
   jamAdd:(json,next)=>{let s={};try{s=JSON.parse(json)}catch{}add(me.i,R&&R.addr.h,R&&R.addr.port,s,!!next)},
   jamVote:()=>vote(me.i),jamReact:(e,line)=>react(me.i,e,line),jamDuet:on=>{if(R&&R.host){R.duet=!!on;R.seq++;hostTick(true)}},
-  jamMove:move,jamRemove:k=>remove(me.i,k),jamInvite:invite,jamSpot(){},skipTo:k=>go(+k,0,true),step,
+  jamMove:move,jamRemove:k=>remove(me.i,k),jamInvite:invite,jamSpot(n){n=Math.max(0,Math.min(5,+n||0));pcSpot(n);if(!R)return;if(R.host){const m=R.members.get(me.i);if(m){m.spot=n;R.seq++;hostTick(true)}}else post('spot',{spot:n})},skipTo:k=>go(+k,0,true),step,
   on:()=>!!R,host:()=>!!(R&&R.host),guest:()=>!!(R&&!R.host),ownIndex:id=>{const fp=shareFp[String(id)];return fp?songs.findIndex(s=>s.fp===fp):-1}}})();
 var JN=NATIVE?SN:PCJ;
 /* during a Jam on PC the buttons work the Jam: the host moves through the Jam's songs, a guest votes to skip */
@@ -1631,7 +1631,7 @@ function jamUI(){const st=JAM&&JAM.st;if(!st)return;const ms=st.members||[],it=(
  $('#plh').innerHTML=`<button class="jpill" id="jpill" aria-label="Jam with ${ms.length} people">${ms.slice(0,3).map(m=>avH(m)).join('')}Jam · ${ms.length}</button>`;
  if(it){const w=jamWho(it.by);$('#a').textContent=(it.a||'')+(w&&w.n?` · added by ${me&&it.by===me.i?'you':w.n}`:'')}
  const v=st.votes||0;if(JAM.role==='guest'||v)$('#nx').dataset.v=`${v}/${st.need}`;else delete $('#nx').dataset.v;
- if(!$('#qp').hidden)jamQ();
+ if(!$('#qp').hidden&&!$('#qlist .drg'))jamQ(); // not while the host is dragging a song
  $('#jrt').hidden=false;for(const r of st.react||[])if(r.id>JAM.lastReact){JAM.lastReact=r.id;if(!(me&&r.by===me.i))floatReact(r)}
  const dk=(st.duet?1:0)+':'+ms.map(m=>m.i).join(',');if(dk!==JAM.dk){JAM.dk=dk;duetDeco()}
  const sg=JSON.stringify([ms.map(m=>[m.i,m.n,m.c,!!m.host,m.spot||0]),!!st.duet,jamInvL().map(p=>p.i+(p.near?1:0)),jamInv]);if(sg!==JAM.sg){JAM.sg=sg;if(!$('#sheet').hidden&&$('#sheet').dataset.k==='jam')jamSheet();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='spot')spotSheet()}}
@@ -1646,7 +1646,10 @@ function jamEnded(e){const was=JAM;if(!was)return;JAM=null;jamLeftAt=Date.now();
 function jamQ(){const st=JAM.st;if(!st)return;const L=st.items||[],ci=st.idx,host=JAM.role==='host';$('#qcnt').textContent=L.length+(L.length===1?' song':' songs')+' · Jam';$('#qlist').classList.remove('shuf');
  $('#qhint').textContent=host?'Everyone in the Jam adds songs here. Drag the handle to change the order.':'Add songs from any song’s ⋮ menu → Add to the Jam. You can take out songs you added.';
  $('#qlist').innerHTML=L.map((it,k)=>{if(k<ci)return'';const s=jamSongFor(it,st),u=cu(s),c=k===ci,w=jamWho(it.by),mine=me&&it.by===me.i;return `<div class="si${c?' cur':''}" data-k="${k}"><button class="qrb" data-qp="${k}"><span class="cv" style="background:${grad(it.t||'')}">${u?'<img alt="" loading="lazy" src="'+u+'" onerror="this.remove()">':''}<span class="qdot" style="background:${esc(w.c||'#888')}"></span></span><span class="tx"><b>${esc(it.t||'Song')}</b><i>${c?'Now playing':esc(it.a||'')} · ${mine?'you':esc(w.n||'')}</i></span></button>${!c&&(host||mine)?`<button class="x" data-qx="${k}" aria-label="Remove ${esc(it.t||'song')}">✕</button>`:''}${host&&!c?`<span class="hd2" aria-hidden="true">${GRIP}</span>`:''}</div>`}).join('')}
-function jamDrop(ord){if(!JAM||JAM.role!=='host')return;const mv=oneMove(ord.map(Number));if(mv&&mv.length)JN.jamMove(mv[0],mv[1])}
+/* the Jam queue only lists the songs from the current one on, so positions are counted from there.
+   Nothing can be dropped above the song that's playing (it would count as already played). */
+function jamDrop(ord){if(!JAM||JAM.role!=='host'||!JAM.st)return;const ci=Math.max(0,JAM.st.idx|0),o=ord.map(Number);const mv=oneMove(o.map(k=>k-o.reduce((m,x)=>Math.min(m,x),1e9)));
+ if(mv&&mv.length){const base=o.reduce((m,x)=>Math.min(m,x),1e9);let from=mv[0]+base,to=Math.max(mv[1]+base,ci+1);if(from!==to)JN.jamMove(from,to)}setTimeout(jamQ,60)}
 /* reactions float up the screen */
 function floatReact(r){const w=jamWho(r.by),el=document.createElement('div');el.className='rfl';el.style.top=(innerHeight*.42+Math.random()*80)+'px';el.innerHTML=avH(w)+(RIC[r.e]||'');document.body.appendChild(el);setTimeout(()=>el.remove(),3100)}
 $('#jrt').onclick=e=>{const b=e.target.closest('[data-re]');if(!b||!JAM)return;JN.jamReact(b.dataset.re,typeof li==='number'?li:-1);floatReact({by:me&&me.i,e:b.dataset.re});};
@@ -1675,7 +1678,7 @@ function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');r
  <div class="sr jsr"><span><b>Sound on this ${PC?'computer':'phone'}</b><i>${mySpot?'Surround is on: pick 3D or 8D to switch':'Only changes how it sounds for you'}</i></span><div class="seg" id="jss" role="radiogroup" aria-label="Sound here">${['Off','3D','8D'].map((l,v)=>`<button data-v="${v}" role="radio" aria-checked="${!mySpot&&(cfg.space|0)===v}" class="${!mySpot&&(cfg.space|0)===v?'on':''}">${l}</button>`).join('')}</div></div>
  <div class="cnl">
  <button id="jdu"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></span><span><b>Duet karaoke · ${st.duet?'On':'Off'}</b><i>${host?'Lyric lines take turns between everyone in the Jam':'The host turns this on or off'}</i></span></button>
- ${PC?'':`<button id="jsp"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="8" rx="2"/><rect x="15" y="3" width="6" height="8" rx="2"/><rect x="3" y="13" width="6" height="8" rx="2"/><rect x="15" y="13" width="6" height="8" rx="2"/></svg></span><span><b>Surround</b><i>Put phones around the room, each playing its part</i></span></button>`}
+ <button id="jsp"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="6" height="8" rx="2"/><rect x="15" y="3" width="6" height="8" rx="2"/><rect x="3" y="13" width="6" height="8" rx="2"/><rect x="15" y="13" width="6" height="8" rx="2"/></svg></span><span><b>Surround</b><i>Put devices around the room, each playing its part</i></span></button>
  <button id="jtp"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 5h2"/></svg></span><span><b>${host&&!PC?'Tap phones to invite':'Up next'}</b><i>${host&&!PC?'Hold the tops of both phones together':'See and add songs'}</i></span></button>
  </div><div class="row2 stick"><button class="bt" id="jcl">Close</button><button class="bt dgb" id="jlv">${host?'End Jam':'Leave Jam'}</button></div>`,
  init:el=>{el.querySelectorAll('[data-ji]').forEach(b=>b.onclick=()=>jamInviteTo(inv.find(p=>p.i===b.dataset.ji)));
@@ -1694,7 +1697,7 @@ function jamSheetRefresh(){if(JAM&&!$('#sheet').hidden&&$('#sheet').dataset.k===
 let mySpot=0;
 function spotSheet(){if(!JAM||!JAM.st)return;const ms=JAM.st.members||[],P=[[1,'14px','14px',null,null],[2,null,'14px','14px',null],[3,'14px',null,null,'14px'],[4,null,null,'14px','14px'],[5,'92px','14px',null,null]];
  const at=n=>ms.filter(m=>m.spot===n);
- sheet({title:'Surround',sub:'Put 2 to 5 phones around the room, with their speakers facing you, and pick where this phone is. Turn the volume up on every phone. Works best with all phones the same model.',
+ sheet({title:'Surround',sub:'Put 2 to 5 phones or computers around the room, with their speakers facing you, and pick where this computer is. Turn the volume up on every device. Works best when the devices sound alike.',
   html:`<div class="spm">${P.map(([n,l,t,r,b])=>{const w=at(n),mine=mySpot===n;return `<button class="spt${mine?' on':''}${w.length&&!mine?' taken':''}" data-sp="${n}" style="${l?'left:'+l+';':''}${t?'top:'+t+';':''}${r?'right:'+r+';':''}${b?'bottom:'+b+';':''}${n===5?'left:50%;margin-left:-48px;':''}"><span class="ph">${mine?'You':w.length?esc(ini(w[0].n)):''}</span>${SPOTS[n]}</button>`}).join('')}<span class="spme" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span></div>
   <div class="row2 stick"><button class="bt" id="spn">Whole song (normal)</button><button class="bt m" id="spd">Done</button></div>`,
   init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{mySpot=+b.dataset.sp;JN.jamSpot(mySpot);if(cfg.space)setSpace(0);beep(mySpot);spotSheet()});el.querySelector('#spn').onclick=()=>{mySpot=0;JN.jamSpot(0);spotSheet()};el.querySelector('#spd').onclick=closeSheet}});
@@ -2099,6 +2102,8 @@ if(PC)setInterval(pcUpdate,6*3600*1000);
    8D: the music slowly circles your head (12 seconds a lap), a little muffled when it's behind you, with the room.
    The bass stays centred and untouched, switching fades smoothly, and a limiter keeps loud songs clean. */
 let SPC=null;
+/* Surround on this computer (0 = off) */
+function pcSpot(n){if(!PC)return;try{if(n)audioGraph();if(SPC)SPC.spot(n);if(actx&&actx.state!=='running'&&!au.paused)actx.resume()}catch{}}
 function audioGraph(){if(actx)return actx;actx=new(window.AudioContext||window.webkitAudioContext)();const bus=actx.createGain();SPC=spaceChain(actx,bus);
  A.forEach(el=>{const sn=actx.createMediaElementSource(el),an=actx.createAnalyser();an.fftSize=1024;sn.connect(an);an.connect(bus);ans.set(el,an)});return actx}
 function roomIR(c){const len=Math.floor(c.sampleRate*1.2),b=c.createBuffer(2,len,c.sampleRate),pre=Math.floor(c.sampleRate*.012);
@@ -2115,12 +2120,21 @@ function spaceChain(c,bus){const G=v=>{const g=c.createGain();g.gain.value=v;ret
  // 8D: the music as one source, moving in a circle around your head
  const w8=G(0),mono=G(.75),muff=c.createBiquadFilter(),p8=pan(0,-1.3),m8=G(1.35);mono.channelCount=1;mono.channelCountMode='explicit';muff.type='lowpass';muff.frequency.value=20000;
  hp.connect(w8);w8.connect(mono);mono.connect(muff);muff.connect(p8);p8.connect(m8);m8.connect(wet);
+ // Surround (Jam): this computer is one speaker in the room and plays just its part, the same in both ears.
+ // Front: the left or right side; centre: both mixed; behind: mostly the recording's "space" (left minus right), 12 ms later.
+ const sur=G(0),ssp=c.createChannelSplitter(2),sum=G(1),dly=c.createDelay(.05),sg=[G(0),G(0),G(0),G(0)];dly.delayTime.value=.012;
+ sum.channelCount=1;sum.channelCountMode='explicit';bus.connect(sur);sur.connect(ssp);ssp.connect(sg[0],0);ssp.connect(sg[1],1);ssp.connect(dly);
+ const dsp=c.createChannelSplitter(2);dly.connect(dsp);dsp.connect(sg[2],0);dsp.connect(sg[3],1);sg.forEach(g=>g.connect(sum));sum.connect(out);
+ let spotN=0;
+ function spot(n){spotN=n=(n>=1&&n<=5)?n:0;const t=c.currentTime,T=.08,K={1:[1,0,0,0],2:[0,1,0,0],5:[.5,.5,0,0],3:[0,0,1.1,-.75],4:[0,0,-.75,1.1]}[n]||[0,0,0,0];
+  sg.forEach((g,k)=>g.gain.setTargetAtTime(K[k],t,T));sur.gain.setTargetAtTime(n?1:0,t,T);if(n){dry.gain.setTargetAtTime(0,t,T);bass.gain.setTargetAtTime(0,t,T);w3.gain.setTargetAtTime(0,t,T);w8.gain.setTargetAtTime(0,t,T);roomG.gain.setTargetAtTime(0,t,T);clearInterval(t8);t8=0;
+   out.threshold.setTargetAtTime(-1.5,t,.05);out.ratio.setTargetAtTime(20,t,.05)}else set(mode)}
  let mode=0,t8=0;
- function set(m){mode=m;const t=c.currentTime,T=.1;dry.gain.setTargetAtTime(m?0:1,t,T);bass.gain.setTargetAtTime(m?1:0,t,T);w3.gain.setTargetAtTime(m===1?1:0,t,T);w8.gain.setTargetAtTime(m===2?1:0,t,T);roomG.gain.setTargetAtTime(m===2?.3:m===1?.22:0,t,T);
+ function set(m){mode=m;if(spotN)return;const t=c.currentTime,T=.1;dry.gain.setTargetAtTime(m?0:1,t,T);bass.gain.setTargetAtTime(m?1:0,t,T);w3.gain.setTargetAtTime(m===1?1:0,t,T);w8.gain.setTargetAtTime(m===2?1:0,t,T);roomG.gain.setTargetAtTime(m===2?.3:m===1?.22:0,t,T);
   out.threshold.setTargetAtTime(m?-1.5:0,t,.05);out.ratio.setTargetAtTime(m?20:1,t,.05);
   clearInterval(t8);t8=0;if(m===2){const t0=performance.now();t8=setInterval(()=>{const a=(performance.now()-t0)/12000*2*Math.PI,x=Math.sin(a)*1.3,z=-Math.cos(a)*1.3,n=c.currentTime;
    p8.positionX.setTargetAtTime(x,n,.06);p8.positionZ.setTargetAtTime(z,n,.06);muff.frequency.setTargetAtTime(z>0?20000-z/1.3*13000:20000,n,.12)},50)}}
- return{set,out,get mode(){return mode}}}
+ return{set,spot,out,get mode(){return mode},get spotN(){return spotN}}}
 
 /* ================= Sonata for PC: the window ================= */
 /* The window's expand button fills the whole screen (over the taskbar). Moving the mouse to the very top shows

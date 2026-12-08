@@ -1433,7 +1433,7 @@ function jamUI(){const st=JAM&&JAM.st;if(!st)return;const ms=st.members||[],it=(
  $('#plh').innerHTML=`<button class="jpill" id="jpill" aria-label="Jam with ${ms.length} people">${ms.slice(0,3).map(m=>avH(m)).join('')}Jam · ${ms.length}</button>`;
  if(it){const w=jamWho(it.by);$('#a').textContent=(it.a||'')+(w&&w.n?` · added by ${me&&it.by===me.i?'you':w.n}`:'')}
  const v=st.votes||0;if(JAM.role==='guest'||v)$('#nx').dataset.v=`${v}/${st.need}`;else delete $('#nx').dataset.v;
- if(!$('#qp').hidden)jamQ();
+ if(!$('#qp').hidden&&!$('#qlist .drg'))jamQ(); // not while the host is dragging a song
  $('#jrt').hidden=false;for(const r of st.react||[])if(r.id>JAM.lastReact){JAM.lastReact=r.id;if(!(me&&r.by===me.i))floatReact(r)}
  const dk=(st.duet?1:0)+':'+ms.map(m=>m.i).join(',');if(dk!==JAM.dk){JAM.dk=dk;duetDeco()}
  const sg=JSON.stringify([ms.map(m=>[m.i,m.n,m.c,!!m.host,m.spot||0]),!!st.duet,jamInvL().map(p=>p.i+(p.near?1:0)),jamInv]);if(sg!==JAM.sg){JAM.sg=sg;if(!$('#sheet').hidden&&$('#sheet').dataset.k==='jam')jamSheet();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='spot')spotSheet()}}
@@ -1447,7 +1447,10 @@ function jamEnded(e){const was=JAM;if(!was)return;JAM=null;jamLeftAt=Date.now();
 function jamQ(){const st=JAM.st;if(!st)return;const L=st.items||[],ci=st.idx,host=JAM.role==='host';$('#qcnt').textContent=L.length+(L.length===1?' song':' songs')+' · Jam';$('#qlist').classList.remove('shuf');
  $('#qhint').textContent=host?'Everyone in the Jam adds songs here. Drag the handle to change the order.':'Add songs from any song’s ⋮ menu → Add to the Jam. You can take out songs you added.';
  $('#qlist').innerHTML=L.map((it,k)=>{if(k<ci)return'';const s=jamSongFor(it,st),u=cu(s),c=k===ci,w=jamWho(it.by),mine=me&&it.by===me.i;return `<div class="si${c?' cur':''}" data-k="${k}"><button class="qrb" data-qp="${k}"><span class="cv" style="background:${grad(it.t||'')}">${u?'<img alt="" loading="lazy" src="'+u+'" onerror="this.remove()">':''}<span class="qdot" style="background:${esc(w.c||'#888')}"></span></span><span class="tx"><b>${esc(it.t||'Song')}</b><i>${c?'Now playing':esc(it.a||'')} · ${mine?'you':esc(w.n||'')}</i></span></button>${!c&&(host||mine)?`<button class="x" data-qx="${k}" aria-label="Remove ${esc(it.t||'song')}">✕</button>`:''}${host&&!c?`<span class="hd2" aria-hidden="true">${GRIP}</span>`:''}</div>`}).join('')}
-function jamDrop(ord){if(!JAM||JAM.role!=='host')return;const mv=oneMove(ord.map(Number));if(mv&&mv.length)SN.jamMove(mv[0],mv[1])}
+/* the Jam queue only lists the songs from the current one on, so positions are counted from there.
+   Nothing can be dropped above the song that's playing (it would count as already played). */
+function jamDrop(ord){if(!JAM||JAM.role!=='host'||!JAM.st)return;const ci=Math.max(0,JAM.st.idx|0),o=ord.map(Number);const mv=oneMove(o.map(k=>k-o.reduce((m,x)=>Math.min(m,x),1e9)));
+ if(mv&&mv.length){const base=o.reduce((m,x)=>Math.min(m,x),1e9);let from=mv[0]+base,to=Math.max(mv[1]+base,ci+1);if(from!==to)SN.jamMove(from,to)}setTimeout(jamQ,60)}
 /* reactions float up the screen */
 function floatReact(r){const w=jamWho(r.by),el=document.createElement('div');el.className='rfl';el.style.top=(innerHeight*.42+Math.random()*80)+'px';el.innerHTML=avH(w)+(RIC[r.e]||'');document.body.appendChild(el);setTimeout(()=>el.remove(),3100)}
 $('#jrt').onclick=e=>{const b=e.target.closest('[data-re]');if(!b||!JAM)return;SN.jamReact(b.dataset.re,typeof li==='number'?li:-1);floatReact({by:me&&me.i,e:b.dataset.re});};

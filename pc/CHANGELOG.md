@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.2
+- **Surround on the laptop.** In a Jam, the laptop can now be one of the speakers: open the Jam, tap Surround and pick where it sits (front left, front right, back left, back right or centre). Picking 3D or 8D takes it back out of Surround.
+- **Fixed: the host couldn't reorder the Jam queue.** Dragging a song by its handle now works. Before, it only worked until the first song finished, and the queue's updates kept cancelling the drag. A song can't be dropped above the one that's playing; it goes next instead.
+
 ## 1.1.1
 - **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.
 - **Better lyrics search for songs from download sites.** Names like "Habibi official audio (256k)" now search as "Habibi": Sonata removes "Official Video / Audio / Lyric Video" (with or without brackets), sound quality like "(256k)" or "320kbps", site names like "y2mate.com -", track numbers and underscores. When a song has no artist, it now prefers lyrics for a song with exactly that name and the right length.
