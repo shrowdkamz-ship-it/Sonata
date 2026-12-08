@@ -897,6 +897,12 @@ async function saveLy(s,txt,dur){const sy=parseLrc(txt),v=sy.length>2?{s:sy}:{p:
    synced lyrics are preferred, and of those the one whose length best matches this file. */
 const deacc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function lyQuery(s){let t=deacc(s.title||''),a=s.artist==='Unknown artist'?'':deacc(s.artist||'');
+ /* names from download sites: "y2mate.com - ", "[SPOTDOWNLOADER.COM]", "(256k)", "320kbps", "01. ", underscores,
+    and "Official Video" / "Official Lyric Video" / "Official Audio" written without brackets */
+ t=t.replace(/_/g,' ').replace(/^\s*[\w-]+(\.[\w-]+)*\.(com|net|org|app|io|co|me|to|cc|xyz|info|site|live)\b\s*[-–—|:~]?\s*/i,'')
+  .replace(/[\(\[][^\)\]]*\.(com|net|org|app|io|co|me|to|cc|xyz|info|site|live)\b[^\)\]]*[\)\]]/gi,' ')
+  .replace(/[\(\[]?\b\d{2,3}\s?k(bps)?\b[\)\]]?/gi,' ').replace(/^\s*\d{1,3}\s*[.\-)]\s+/,'')
+  .replace(/\s+[-–—|]?\s*\b(official\s+(music\s+|lyrics?\s+|hd\s+|4k\s+)?(video|audio|visuali[sz]er|clip)|official\s+lyrics?|lyrics?\s+video|audio\s+officiel|clip\s+officiel|video\s+oficial|audio\s+oficial)\b.*$/i,'').replace(/\s+/g,' ').trim();
  t=t.replace(/[\(\[][^\)\]]*(official|video|audio|lyric|visuali[sz]er|\bhd\b|4k|explicit|remaster|music|clip|live)[^\)\]]*[\)\]]/gi,'').replace(/\.(mp3|m4a|flac|wav|ogg|opus)$/i,'');
  const dash=t.split(/\s+[-–—]\s+/);if(dash.length>1){const first=dash[0].trim().toLowerCase();if(!a||a.toLowerCase().includes(first)||first.includes(a.toLowerCase()))t=dash.slice(1).join(' - ');if(!a)a=dash[0]}
  t=t.replace(/\s*[\(\[]?\b(ft|feat|featuring)\.?\s[^\)\]]*[\)\]]?/gi,'').replace(/[\(\[]\s*[\)\]]/g,'').replace(/\s+/g,' ').trim();
@@ -914,7 +920,9 @@ async function lySearch(s,syncedOnly){const{t,a,ver}=lyQuery(s),d=au.duration||(
  for(const q of [...new Set(qs)]){try{const r=await(await fetch('https://lrclib.net/api/search?q='+encodeURIComponent(q))).json();r.forEach(x=>seen.set(x.id,x))}catch(e){if(!seen.size)throw e}
   if([...seen.values()].some(x=>x.syncedLyrics))break}
  // a slowed file is longer than the original (sped up: shorter), so length can't pick the match the usual way
- const near=x=>{const L=x.duration||0;if(!ver)return Math.abs(L-d);return(ver==='slow'?L>d+2:L<d-2)?999:Math.abs(L-d*(ver==='slow'?.8:1.25))};
+ const near0=x=>{const L=x.duration||0;if(!ver)return Math.abs(L-d);return(ver==='slow'?L>d+2:L<d-2)?999:Math.abs(L-d*(ver==='slow'?.8:1.25))};
+ // with no artist to go on, "Habibi" matches many songs: prefer one actually called that, then the closest length
+ const nm=v=>deacc(String(v||'')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),tn=nm(t),near=x=>near0(x)+(nm(x.trackName)===tn?0:a?8:30);
  const all=[...seen.values()].filter(x=>syncedOnly?x.syncedLyrics:(x.syncedLyrics||x.plainLyrics));
  all.sort((x,y)=>(!!y.syncedLyrics-!!x.syncedLyrics)||(near(x)-near(y)));const best=all[0];if(!best)return null;
  // stretch the line times to this file's speed

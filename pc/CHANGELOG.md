@@ -6,6 +6,7 @@ Windows may say "Windows protected your PC" the first time, because the app isn'
 
 ## 1.1.1
 - **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.
+- **Better lyrics search for songs from download sites.** Names like "Habibi official audio (256k)" now search as "Habibi": Sonata removes "Official Video / Audio / Lyric Video" (with or without brackets), sound quality like "(256k)" or "320kbps", site names like "y2mate.com -", track numbers and underscores. When a song has no artist, it now prefers lyrics for a song with exactly that name and the right length.
 
 ## 1.1.0
 **Added**
