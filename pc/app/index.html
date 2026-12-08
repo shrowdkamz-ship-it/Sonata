@@ -1814,7 +1814,8 @@ function xferUI(){const x=xfer,el=$('#xf');if(!x){xferEnd();return}clearTimeout(
 $('#xf').onclick=e=>{if(e.target.closest('.xx')){xferEnd();return}if(e.target.closest('.xb')&&xfer){const ids=xfer.ids||[];xferEnd();if(ids.length){play(ids[0],ids);show('pl')}else toast('Find them in Music/Sonata')}};
 /* Sonata for PC: a received song joins the library straight away (the queue keeps playing what it was playing) */
 async function pcRecvAdd(e){let i=songs.findIndex(s=>s.fp===e.entry.fp);if(i>=0)return i;const s=await pcInfo({...e.entry});
- if(!s.cover&&typeof e.cover==='string'&&e.cover.length>100&&!covs[s.path]){covs[s.path]='data:image/jpeg;base64,'+e.cover;kv('covs',covs)}
+ /* a brand-new file: any cover remembered under this name belonged to an older song, so it goes. Then use the sender's cover if the file has none */
+ {const had=s.path in covs;delete covs[s.path];if(!s.cover&&typeof e.cover==='string'&&e.cover.length>100)covs[s.path]='data:image/jpeg;base64,'+e.cover;if(had||covs[s.path])kv('covs',covs)}
  const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(k=>songs[k]?songs[k].path:null);
  songs.push(s);songs.sort(cmp);reindex();q=qp.map(p=>PI.get(p)).filter(x=>x!==undefined);if(oc!=null&&PI.has(oc))cur=PI.get(oc);
  kv('songs',songs);list();if(typeof dkPls==='function')dkPls();return PI.get(s.path)}
