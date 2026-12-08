@@ -163,6 +163,11 @@ public class PlaybackService extends MediaSessionService {
 
             @Override
             public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
+                if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                    // The "stop at the end of this song" sleep timer just fired.
+                    player.setPauseAtEndOfMediaItems(false);
+                    send("{\"t\":\"slept\"}");
+                }
                 main.removeCallbacks(hibernate);
                 if (!playWhenReady) main.postDelayed(hibernate, SLEEP_AFTER_MS);
                 // waking up from the 5-minute sleep: get the song ready again, from the same spot
@@ -184,14 +189,6 @@ public class PlaybackService extends MediaSessionService {
                 updateButtons();
             }
 
-            @Override
-            public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) {
-                if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
-                    // The "stop at the end of this song" sleep timer just fired.
-                    player.setPauseAtEndOfMediaItems(false);
-                    send("{\"t\":\"slept\"}");
-                }
-            }
         });
 
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
