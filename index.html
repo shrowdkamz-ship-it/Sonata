@@ -1008,7 +1008,7 @@ $('#pm').onclick=()=>{if(cur>=0)songMenu(cur,'player')};
 /* ---------- playlists ---------- */
 function plSongs(p){let ids=p.ids.map(x=>PI.get(x)).filter(i=>i!==undefined);if(p.sort==='title')ids.sort((a,b)=>cmp(songs[a],songs[b]));else if(p.sort==='artist')ids.sort((a,b)=>norm(songs[a].artist).localeCompare(norm(songs[b].artist))||cmp(songs[a],songs[b]));else if(p.sort==='added')ids.sort((a,b)=>((p.add||{})[songs[b].path]||0)-((p.add||{})[songs[a].path]||0));return ids}
 function pcov(p){const u=p.cover?(p._u||=URL.createObjectURL(p.cover)):null;if(u)return{one:1,h:`<img alt="" src="${u}">`};const ids=plSongs(p).slice(0,4),bg=i=>{const s=songs[i],v=cu(s);return v?`center/cover url(${v}),${grad(s.title)}`:grad(s.title)};if(ids.length<4)return{one:1,h:`<span style="background:${ids.length?bg(ids[0]):grad(p.name)}"></span>`};return{one:0,h:ids.map(i=>`<span style="background:${bg(i)}"></span>`).join('')}}
-function plRow(p){const c=pcov(p),n=plSongs(p).length;return `<div class="r" data-p="${p.id}" data-l="${lt(p.name)}"><button class="rb"><span class="cv pc${c.one?' one':''}">${c.h}</span><span class="tx"><b>${p.fav?'♥ ':''}${esc(p.name)}</b><i>${n} ${n===1?'song':'songs'}</i></span></button><button class="dt" data-pm="${p.id}" aria-label="Options for ${esc(p.name)}">${DOTS}</button></div>`}
+function plRow(p){const c=pcov(p),n=plSongs(p).length;return `<div class="r" data-p="${p.id}" data-l="${lt(p.name)}"><button class="rb"><span class="cv pc${c.one?' one':''}">${c.h}</span><span class="tx"><b>${p.fav?'♥ ':''}${esc(p.name)}</b><i>${n} ${n===1?'song':'songs'}${p.from?' · from '+esc(p.from):''}</i></span></button><button class="dt" data-pm="${p.id}" aria-label="Options for ${esc(p.name)}">${DOTS}</button></div>`}
 const plSorted=()=>[...pls].sort((a,b)=>(!!b.fav-!!a.fav)||b.at-a.at);
 function newPl(cb){ask('New playlist','',name=>{const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,ids:[],cover:null,fav:false,sort:'custom',shuf:false,at:Date.now(),add:{}};pls.unshift(p);savePls();shelfR();if(cb)cb(p);else{openPl(p.id);toast('Playlist created. Add some songs!')}},'Create')}
 function addToPl(p,paths){let n=0,d=0;p.add=p.add||{};const same=x=>{const i=PI.get(x);if(i===undefined)return false;const D=dups(),k=D.extra.get(i)??i;return p.ids.some(y=>{const j=PI.get(y);return j!==undefined&&(D.extra.get(j)??j)===k})};for(const x of paths){if(cfg.nodup&&(p.ids.includes(x)||same(x))){d++;continue}p.ids.push(x);p.add[x]=Date.now();n++}savePls();if(curPl===p&&!$('#pp').hidden)renderPl();shelfR();toast(n?`Added to ${p.name}`+(d?` (${d} already there)`:''):`Already in ${p.name}`)}
@@ -1023,6 +1023,7 @@ sortable($('#ppl'),ord=>{if(!ppEdit||!curPl)return;curPl.ids=ord.map(k=>curPl.id
 function sortSheet(){const p=curPl;if(!p)return;sheet({title:'Order songs by',items:[...Object.keys(SORTN).map(k=>[(p.sort===k?'✓  ':'')+SORTN[k],()=>{p.sort=k;ppEdit=false;savePls();renderPl()}]),['Rearrange songs by hand…',()=>{p.sort='custom';ppEdit=true;savePls();renderPl()}]]})}
 function plMenu(id){const p=pls.find(x=>x.id===id);if(!p)return;const it=[['Edit',()=>{openPl(id);p.sort='custom';ppEdit=true;savePls();renderPl()}],['Rename',()=>ask('Rename playlist',p.name,v=>{p.name=v;savePls();renderPl();shelfR()})],['Change cover',()=>{coverFor=p;$('#pcf').click()}]];
  if(p.cover)it.push(['Use song covers instead',()=>{if(p._u)URL.revokeObjectURL(p._u);delete p._u;p.cover=null;savePls();renderPl();shelfR()}]);
+ if(NATIVE&&SN.sendSong)it.push(['Send to a friend',()=>sendPl(p)]);
  it.push(['Settings',()=>plSettings(p)]);sheet({title:p.name,sub:plSongs(p).length+' songs',items:it})}
 function plSettings(p){sheet({title:'Playlist settings',sub:p.name,items:[['Order songs by: '+SORTN[p.sort],()=>{if(curPl!==p)openPl(p.id);sortSheet()}],['Shuffle when I tap Play: '+(p.shuf?'On':'Off'),()=>{p.shuf=!p.shuf;savePls();plSettings(p)}],['Delete playlist',()=>confirmS('Delete this playlist?','"'+p.name+'" will be removed. Your songs stay on your phone.','Delete',()=>{pls=pls.filter(x=>x!==p);savePls();if(curPl===p){curPl=null;if(!$('#pp').hidden)show('search')}shelfR();toast('Playlist deleted')}),'dg']]})}
 function addSongs(p){const sel=new Set();sheet({title:'Add songs to '+p.name,html:`<input type="text" id="asq" placeholder="Search your songs" aria-label="Search your songs"><div id="asl"></div><div class="row2 stick"><button class="bt" id="asc">Cancel</button><button class="bt m" id="aso">Add</button></div>`,init:el=>{const L=el.querySelector('#asl'),O=el.querySelector('#aso'),R=v=>{const ids=v?find(v).map(x=>x.i):songs.map((_,i)=>i);L.innerHTML=ids.map(i=>{const s=songs[i],has=p.ids.includes(s.path);return `<label class="ck"><input type="checkbox" data-c="${i}" ${sel.has(i)||has?'checked':''} ${has?'disabled':''}><span class="tx"><b>${esc(s.title)}</b><i>${esc(s.artist)}${has?' · already added':''}</i></span></label>`}).join('')||'<div class="mu" style="padding:14px 2px">No matches.</div>'};R('');
@@ -1223,7 +1224,7 @@ window.__nat=e=>{try{
  else if(e.t==='del'){const s=pendDel;pendDel=null;if(e.ok&&s){nScan.sig='';removeSong(s);toast('Deleted "'+s.title+'"')}else if(s)toast("The song wasn't deleted")}
  else if(e.t==='open'){nOpen()}
  else if(e.t==='likes'){likesTake()}
- else if(e.t==='near'){nearL=(e.list||[]).filter(p=>p&&p.i&&(!me||p.i!==me.i));{const n=nearL.filter(p=>isFriend(p.i)).length;$('#hcd').hidden=!n;$('#hcd').textContent=n}jamCards();friends.forEach(f=>{const n=nearBy(f.i);if(n&&(n.h!==f.h||n.port!==f.port)){f.h=n.h;f.port=n.port;saveFriends()}});if(cnOn&&!$('#sheet').hidden){const k=$('#sheet').dataset.k;if(k==='near')nearSheet();else if(k==='send'){try{sendSheet(JSON.parse($('#sheet').dataset.si))}catch{}}else if(!k)cnRender()}}
+ else if(e.t==='near'){nearL=(e.list||[]).filter(p=>p&&p.i&&(!me||p.i!==me.i));{const n=nearL.filter(p=>isFriend(p.i)).length;$('#hcd').hidden=!n;$('#hcd').textContent=n}jamCards();friends.forEach(f=>{const n=nearBy(f.i);if(n&&(n.h!==f.h||n.port!==f.port)){f.h=n.h;f.port=n.port;saveFriends()}});if(cnOn&&!$('#sheet').hidden){const k=$('#sheet').dataset.k;if(k==='near')nearSheet();else if(k==='send'){try{sendSheet(JSON.parse($('#sheet').dataset.si),$('#sheet').dataset.spl||'')}catch{}}else if(!k)cnRender()}}
  else if(e.t==='tap'){tapHit(e.p)}
  else if(e.t==='qr'){if(e.err)toast("The QR scanner couldn't open");else qrGot(e.text)}
  else if(e.t==='friendreq'){friendReq(e.p)}
@@ -1565,46 +1566,59 @@ $('#fs').addEventListener('pointerdown',()=>{if((cfg.fsdim||'bright')==='dim')fs
 /* sending songs to a friend: one song or a whole selection goes as one "batch". The batch id stays the same
    when we retry, so their phone only asks once. */
 let sendQ=null,sendTo='';
-const SEND_MAX=50;
-function sendSheet(ids){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>songs[i]).slice(0,SEND_MAX);if(!ids.length)return;if(!me){profileSheet(()=>sendSheet(ids));return}sendQ=null;if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true;
+const SEND_MAX=50,PL_MAX=200;
+/* sending a playlist: its songs go like a normal send, plus the playlist's name, so it's rebuilt on their side.
+   Songs they already have aren't downloaded again; they're just put in the playlist */
+let sendPlName='';
+function sendPl(p){const ids=plSongs(p).slice(0,PL_MAX);if(!ids.length){toast('This playlist is empty');return}sendSheet(ids,p.name)}
+function sendSheet(ids,pl){if(!Array.isArray(ids))ids=[ids];pl=pl?String(pl).slice(0,60):'';ids=ids.filter(i=>songs[i]).slice(0,pl?PL_MAX:SEND_MAX);if(!ids.length)return;if(!me){profileSheet(()=>sendSheet(ids,pl));return}sendPlName=pl;sendQ=null;if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true;
  const s=songs[ids[0]],n=ids.length,mb=ids.reduce((a,i)=>a+(songs[i].size||0),0)/1048576;
  const L=[...nearL].sort((a,b)=>(isFriend(b.i)?1:0)-(isFriend(a.i)?1:0));
- sheet({title:'Send to a friend',sub:`${n>1?`${n} songs`:`"${s.title}" · ${s.artist}`}${mb?' · '+mb.toFixed(1)+' MB':''}. Both phones need to be on the same Wi-Fi.`,
+ sheet({title:pl?`Send “${pl}” to a friend`:'Send to a friend',sub:`${pl?`Playlist · ${n} ${n===1?'song':'songs'}`:n>1?`${n} songs`:`"${s.title}" · ${s.artist}`}${mb?' · '+mb.toFixed(1)+' MB':''}. Both phones need to be on the same Wi-Fi.`,
   html:`${L.length?`<div class="sbub">${L.map(p=>`<button class="cfb" data-sp="${esc(p.i)}" aria-label="Send to ${esc(p.n)}">${avH(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>`:`<div class="nrow"><span class="spn"></span><span class="tx"><i>Looking for Sonata phones on this Wi-Fi…</i></span></div>`}
   <div class="cnl"><button id="sdt"><span class="cni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 5h2"/></svg></span><span><b>Tap phones to send</b><i>Hold the tops of both phones together</i></span></button></div>`,
   init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const p=nearBy(b.dataset.sp);closeSheet();if(p)sendSong(ids,p)});el.querySelector('#sdt').onclick=()=>{tapOpen();sendQ=ids;$('#tapt').textContent='Hold the tops together to send';$('#taps').textContent=`${n>1?n+' songs go':`"${s.title}" goes`} to your friend's phone. You both need to be on the same Wi-Fi.`}}});
- $('#sheet').dataset.k='send';$('#sheet').dataset.si=JSON.stringify(ids)}
+ $('#sheet').dataset.k='send';$('#sheet').dataset.si=JSON.stringify(ids);$('#sheet').dataset.spl=pl}
 /* if their phone doesn't answer, keep trying for about 20 seconds with their newest address (from nearby search),
    so it works as soon as Sonata is open on their phone */
 let sendJob=null;
 function sendSong(ids,p){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>songs[i]);if(!ids.length||!p)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi to get songs`);return}
- sendTo=p.n||'your friend';sendJob={ids,p,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NATIVE&&!nearOn&&SN.nearStart){nearOn=true;SN.nearStart()}sendTry();
- xfer={dir:'out',who:p,n:ids.length,k:0,pct:0,name:songs[ids[0]].title,st:'wait',ids};xferUI()}
+ sendTo=p.n||'your friend';const pl=sendPlName;sendPlName='';sendJob={ids,p,pl,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NATIVE&&!nearOn&&SN.nearStart){nearOn=true;SN.nearStart()}sendTry();
+ xfer={dir:'out',who:p,n:ids.length,k:0,pct:0,name:songs[ids[0]].title,st:'wait',ids,pl};xferUI()}
 function sendMeta(s){return{t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,m:s.mime||'audio/mpeg',d:s.dur||0}}
 function sendTry(){const j=sendJob;if(!j)return;const live=j.p.i&&nearBy(j.p.i),a=live||j.p;
- if(SN.sendSongs)SN.sendSongs(JSON.stringify(j.ids.map(i=>String(songs[i].nid))),a.h,+a.port,JSON.stringify(j.ids.map(i=>sendMeta(songs[i]))),j.batch);
+ if(SN.sendSongs)SN.sendSongs(JSON.stringify(j.ids.map(i=>String(songs[i].nid))),a.h,+a.port,JSON.stringify(j.ids.map(i=>({...sendMeta(songs[i]),...(j.pl?{pl:j.pl}:{})}))),j.batch);
  else{const s=songs[j.ids[0]];SN.sendSong(String(s.nid),a.h,+a.port,JSON.stringify(sendMeta(s)))}}
 function sendResult(ok){const j=sendJob;if(ok){sendJob=null;if(xfer&&xfer.dir==='out'&&xfer.st==='wait'){xfer.st='ask';xferUI()}return}
  if(!j){toast("Couldn't reach your friend. Are you both on the same Wi-Fi?");return}
  if(++j.tries<8){if(j.tries===1)toast(`Can't reach ${sendTo} yet. Keep Sonata open on their phone… still trying`);setTimeout(()=>{if(sendJob===j)sendTry()},2500);return}
  sendJob=null;if(xfer&&xfer.dir==='out'&&xfer.st!=='go')xferEnd();toast(`Couldn't reach ${sendTo}. Ask them to open Sonata on the same Wi-Fi, then send again`)}
 /* the other phone is downloading from us */
-function sendingGot(e){if(!xfer||xfer.dir!=='out')xfer={dir:'out',who:{n:sendTo},n:1,k:0,pct:0,name:'',st:'go'};const x=xfer;
+let sendIdle=0;
+function sendingGot(e){if(!xfer||xfer.dir!=='out')xfer={dir:'out',who:{n:sendTo},n:1,k:0,pct:0,name:'',st:'go'};const x=xfer;clearTimeout(sendIdle);
  if(e.pct===0&&!e.done){x.k=Math.min(x.n,x.k+1);x.name=e.name||x.name;x.st='go'}x.pct=e.pct|0;
- if(e.done&&x.k>=x.n){x.st='done';x.pct=100}xferUI()}
+ if(e.done&&x.k>=x.n){x.st='done';x.pct=100}
+ else if(e.done&&x.pl)sendIdle=setTimeout(()=>{if(xfer===x&&x.st==='go'){x.n=x.k;x.st='done';x.pct=100;xferUI()}},6000);xferUI()}
 /* someone wants to send us songs: one Accept screen per batch, however many times their phone retries */
 const offSeen={};let offOpen=null;
 function offerOk(p){return p&&/^[0-9a-fA-F.:]+$/.test(p.h||'')&&+p.port>0}
 function offerGot(p){if(!offerOk(p))return;
- let L=Array.isArray(p.songs)?p.songs:[{...(p.song||{}),tok:p.tok}];L=L.filter(g=>g&&/^[0-9a-f]{16,40}$/.test(g.tok||'')).slice(0,SEND_MAX);if(!L.length)return;
+ let L=Array.isArray(p.songs)?p.songs:[{...(p.song||{}),tok:p.tok}];L=L.filter(g=>g&&/^[0-9a-f]{16,40}$/.test(g.tok||'')).slice(0,PL_MAX);if(!L.length)return;
  const from=String(p.i||p.h),key=from+'|'+(p.batch||L[0].n||L[0].tok),now=Date.now();
  for(const k in offSeen)if(now-offSeen[k]>6e5)delete offSeen[k];
  if(offSeen[key])return;offSeen[key]=now;if(!$('#tap').hidden)tapClose();
  const base=`http://${p.h.includes(':')?'['+p.h+']':p.h}:${+p.port}/song/`,items=L.map(g=>({url:base+g.tok,name:String(g.n||g.t||'song.mp3').slice(0,120),mime:String(g.m||'audio/mpeg'),t:String(g.t||g.n||'A song').slice(0,80),a:String(g.a||'').slice(0,60),sz:+g.sz||0}));
- // the same friend sent more before we answered: put them on the same screen
- if(offOpen&&offOpen.from===from&&!$('#sheet').hidden&&$('#sheet').dataset.k==='offer'){offOpen.items.push(...items);offerSheet();return}
- offOpen={from,who:{n:String(p.n||'Someone').slice(0,20),c:p.c,i:p.i},items};offerSheet()}
+ const pl=String(L[0].pl||'').replace(/[\u0000-\u001f]/g,'').slice(0,60);items.forEach((g,k)=>{g.d=+L[k].d||0});
+ // the same friend sent more before we answered: put them on the same screen (not for playlists: each is its own)
+ if(!pl&&offOpen&&!offOpen.pl&&offOpen.from===from&&!$('#sheet').hidden&&$('#sheet').dataset.k==='offer'){offOpen.items.push(...items);offerSheet();return}
+ offOpen={from,who:{n:String(p.n||'Someone').slice(0,20),c:p.c,i:p.i},items,pl};offerSheet()}
+/* a song from a playlist that's already here (same title and artist): not downloaded again */
+function haveSong(g){const t=norm(g.t||''),a=g.a&&g.a!=='Unknown artist'?norm(g.a):'';if(!t)return -1;return songs.findIndex(s=>norm(s.title||'')===t&&(!a||s.artist==='Unknown artist'||norm(s.artist||'')===a))}
 function offerSheet(){const o=offOpen;if(!o)return;const L=o.items,n=L.length,mb=L.reduce((a,g)=>a+g.sz,0)/1048576,who=o.who.n;
+ if(o.pl){const hv=L.map(haveSong),had=hv.filter(i=>i>=0).length,need=L.filter((g,k)=>hv[k]<0),nmb=need.reduce((a,g)=>a+g.sz,0)/1048576;
+  sheet({title:`${who} wants to send you a playlist`,sub:`“${o.pl}” · ${n} ${n===1?'song':'songs'}${nmb?' · '+nmb.toFixed(1)+' MB':''}.${had?` You already have ${had} of them, so ${need.length?'only '+need.length+' will download':'nothing needs to download'}.`:''} Saved in Music/Sonata.`,
+   html:`<div class="ofl">${L.slice(0,5).map((g,k)=>`<div><b>${esc(g.t)}</b><i>${esc(g.a)}${hv[k]>=0?' · <span style="color:#86efac">✓ You have it</span>':''}</i></div>`).join('')}${n>5?`<div><i>and ${n-5} more</i></div>`:''}</div>`,
+   items:[['Accept playlist',()=>{offOpen=null;recvPl(o)}],['Decline',()=>{offOpen=null}]]});$('#sheet').dataset.k='offer';return}
  sheet({title:n>1?`${who} wants to send you ${n} songs`:`${who} wants to send you a song`,
   sub:`${n>1?'':`"${L[0].t}"${L[0].a?' · '+L[0].a:''} · `}${mb?mb.toFixed(1)+' MB · ':''}Saved in Music/Sonata.`,
   html:n>1?`<div class="ofl">${L.slice(0,6).map(g=>`<div><b>${esc(g.t)}</b><i>${esc(g.a)}</i></div>`).join('')}${n>6?`<div><i>and ${n-6} more</i></div>`:''}</div>`:'',
@@ -1612,12 +1626,23 @@ function offerSheet(){const o=offOpen;if(!o)return;const L=o.items,n=L.length,mb
  $('#sheet').dataset.k='offer'}
 /* receiving: one song after another, with the progress card showing how far along we are */
 let recvQ=null;
-function recvStart(who,L){if(recvQ&&recvQ.k<recvQ.L.length){recvQ.L.push(...L);xfer.n=recvQ.L.length;xferUI();return}
+function recvPl(o){const order=o.items.map(g=>{const i=haveSong(g);return i>=0?{p:songs[i].path}:{g}}),need=order.filter(x=>x.g).map(x=>x.g);
+ if(!need.length){plArrived(o.pl,o.who,order.map(x=>x.p),0);return}
+ if(recvQ&&recvQ.k<recvQ.L.length){toast('Finishing the songs already coming, then the playlist');const r=recvQ;r.after=(r.after||[]).concat([o]);return}
+ recvQ={who:o.who,L:need,k:0,got:[],paths:{},pl:o.pl,order};xfer={dir:'in',who:o.who,n:need.length,k:0,pct:0,name:'',st:'go',pl:o.pl};recvNext()}
+/* the playlist is rebuilt here: same name (with the sender's name if one by that name exists), same order */
+function plArrived(name,who,paths,newN){paths=paths.filter(Boolean);let nm=name||'Playlist';if(pls.some(x=>x.name===nm))nm=`${nm} (${who&&who.n||'friend'})`;
+ const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:nm,ids:paths,cover:null,fav:false,sort:'custom',shuf:false,at:Date.now(),add:{},from:String(who&&who.n||'').slice(0,20)};
+ pls.unshift(p);savePls();shelfR();xfer={dir:'in',who,n:paths.length,k:paths.length,pct:100,st:'done',pl:nm,plId:p.id,newN,had:paths.length-newN};xferUI()}
+function recvStart(who,L){if(recvQ&&recvQ.k<recvQ.L.length){if(recvQ.pl){recvQ.after=(recvQ.after||[]).concat([{who,items:L}]);return}recvQ.L.push(...L);xfer.n=recvQ.L.length;xferUI();return}
  recvQ={who,L:L.slice(),k:0,got:[]};xfer={dir:'in',who,n:L.length,k:0,pct:0,name:'',st:'go'};recvNext()}
 function recvNext(){const r=recvQ;if(!r)return;if(r.k>=r.L.length){recvDone();return}const g=r.L[r.k];xfer.k=r.k+1;xfer.n=r.L.length;xfer.name=g.t;xfer.pct=0;xferUI();SN.receiveSong(g.url,g.name,g.mime)}
 function recvGot(e){if(!recvQ){if(e.done&&e.ok)toast(`Saved "${e.name}" in Music/Sonata`);return}
- if(!e.done){xfer.pct=e.pct|0;xferUI();return}const r=recvQ;if(e.ok)r.got.push(e.name);r.k++;recvNext()}
+ if(!e.done){xfer.pct=e.pct|0;xferUI();return}const r=recvQ;if(e.ok){r.got.push(e.name);if(r.L[r.k])(r.paths||(r.paths={}))[r.L[r.k].url]='Music/Sonata/'+e.name}r.k++;recvNext()}
 function recvDone(){const r=recvQ;recvQ=null;const n=r.got.length,all=r.L.length;
+ const next=()=>{for(const o of r.after||[])setTimeout(()=>o.pl?recvPl(o):recvStart(o.who,o.items),1200)};
+ if(r.pl){const paths=r.order.map(x=>x.p||r.paths[x.g.url]);if(typeof nScan==='function'){nScan.sig='';nScan()}plArrived(r.pl,r.who,paths,n);next();return}
+ setTimeout(next,0);
  if(!n){xferEnd();toast("The songs didn't come through. Try again on the same Wi-Fi");return}
  xfer={dir:'in',who:r.who,n,k:n,pct:100,st:'done',miss:all-n,names:r.got};xferUI();
  const find=()=>{nScan.sig='';nScan();return r.got.map(nm=>songs.findIndex(s=>s.path==='Music/Sonata/'+nm)).filter(i=>i>=0)};
@@ -1628,14 +1653,16 @@ function xferEnd(){xfer=null;clearTimeout(xferT);$('#xf').classList.remove('on')
 function xferUI(){const x=xfer,el=$('#xf');if(!x){xferEnd();return}clearTimeout(xferT);
  const who=esc(x.who&&x.who.n||'your friend'),c=/^#[0-9a-f]{3,8}$/i.test(x.who&&x.who.c||'')?x.who.c:'var(--ac)',all=x.n>1?` · ${x.k||1} of ${x.n}`:'';
  const done=x.st==='done',tot=done?100:Math.round(((Math.max(0,x.k-1))+(x.pct/100))/Math.max(1,x.n)*100);
- const head=x.dir==='in'?(done?`${x.n} ${x.n===1?'song':'songs'} received`:`Receiving from ${who}${all}`):(done?`${x.n} ${x.n===1?'song':'songs'} sent to ${who}`:x.st==='wait'?`Reaching ${who}…`:x.st==='ask'?`Waiting for ${who} to accept`:`Sending to ${who}${all}`);
- const sub=done?(x.dir==='in'?`Saved in Music/Sonata${x.miss?` · ${x.miss} didn't come through`:''}`:'All done'):esc(x.name||'');
+ const pn=x.pl?`“${esc(x.pl)}”`:'';
+ const head=x.pl?(x.dir==='in'?(done?`${pn} saved`:`Receiving ${pn}${all}`):(done?`${pn} sent to ${who}`:x.st==='wait'?`Reaching ${who}…`:x.st==='ask'?`Waiting for ${who} to accept`:`Sending ${pn} to ${who}`))
+  :x.dir==='in'?(done?`${x.n} ${x.n===1?'song':'songs'} received`:`Receiving from ${who}${all}`):(done?`${x.n} ${x.n===1?'song':'songs'} sent to ${who}`:x.st==='wait'?`Reaching ${who}…`:x.st==='ask'?`Waiting for ${who} to accept`:`Sending to ${who}${all}`);
+ const sub=done&&x.pl&&x.dir==='in'?`${x.n} ${x.n===1?'song':'songs'}${x.had?` · ${x.newN} new, ${x.had} you already had`:''}`:done?(x.dir==='in'?`Saved in Music/Sonata${x.miss?` · ${x.miss} didn't come through`:''}`:'All done'):esc(x.name||'');
  el.style.setProperty('--xc',c);el.classList.toggle('done',done);el.classList.toggle('idle',x.st==='wait'||x.st==='ask');
  el.querySelector('.xav').textContent=ini(x.who&&x.who.n||'?');el.querySelector('.xh').innerHTML=head;el.querySelector('.xs').innerHTML=sub;
  el.querySelector('.xw').style.setProperty('--p',tot+'%');el.querySelector('.xp').textContent=x.st==='wait'||x.st==='ask'?'':tot+'%';
- const b=el.querySelector('.xb');b.hidden=!(done&&x.dir==='in');
+ const b=el.querySelector('.xb');b.hidden=!(done&&x.dir==='in');b.textContent=x.plId?'Open playlist':'Play them';
  el.classList.add('on');if(done)xferT=setTimeout(xferEnd,x.dir==='in'?15000:4000)}
-$('#xf').onclick=e=>{if(e.target.closest('.xx')){xferEnd();return}if(e.target.closest('.xb')&&xfer){const ids=xfer.ids||[];xferEnd();if(ids.length){play(ids[0],ids);show('pl')}else toast('Find them in Music/Sonata')}};
+$('#xf').onclick=e=>{if(e.target.closest('.xx')){xferEnd();return}if(e.target.closest('.xb')&&xfer){if(xfer.plId){const id=xfer.plId;xferEnd();openPl(id);return}const ids=xfer.ids||[];xferEnd();if(ids.length){play(ids[0],ids);show('pl')}else toast('Find them in Music/Sonata')}};
 /* ================= full screen player ================= */
 var FS=false;
 function lyOff(){return $('#ly').hidden&&!(FS&&!$('#fs').classList.contains('nolyr'))}

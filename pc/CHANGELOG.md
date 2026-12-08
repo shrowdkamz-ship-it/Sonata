@@ -11,6 +11,9 @@ Windows may say "Windows protected your PC" the first time, because the app isn'
 - **Jam: fair turns.** Songs people add line up in the order they were added, ahead of the host's shelf songs. Only the host can put a song next or change the order; everyone can still vote to skip.
 - **Jam: shelves mid-Jam.** If the host plays another shelf during a Jam, its songs take the place of the shelf songs still waiting. Songs friends added stay, and the song playing carries on.
 - **Make someone else the host.** In the Jam screen, the host can tap **Make host** next to anyone. Only the host changes: same songs, same order, same people, and the music doesn't stop.
+- **Send a playlist to a friend.** In a playlist's ⋮ menu, tap Send to a friend. They get one request for the whole playlist, and it arrives with the same name and order (marked "from" you). Songs they already have aren't sent again; they're just added to the playlist.
+- **The bubble shows the song's cover.** The floating bubble now shows the cover of what's playing (slowly turning), with the progress ring in the cover's colour. Paused, it dims and shows a small play badge.
+- **Shuffle in the bubble's bar.** Click the bubble and the bar now has a shuffle button next to like.
 
 ## 1.1.1
 - **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.

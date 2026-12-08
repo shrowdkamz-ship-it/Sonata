@@ -10,6 +10,7 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 - **Jam: shelves mid-Jam.** If the host plays another shelf during a Jam, its songs take the place of the shelf songs still waiting. Songs friends added stay, and the song playing carries on.
 - **Make someone else the host.** In the Jam screen, the host can tap **Make host** next to anyone. Only the host changes: same songs, same order, same people, and the music doesn't stop.
 - **Fixed: a Jam stopping after a few minutes in another app.** Android was letting the phone's Wi-Fi nap, so the Jam lost touch and stopped. Sonata now keeps the Wi-Fi awake while you're in a Jam.
+- **Send a playlist to a friend.** In a playlist's ⋮ menu, tap Send to a friend. They get one request for the whole playlist, and it arrives with the same name and order (marked "from" you). Songs they already have aren't sent again; they're just added to the playlist.
 
 ## 1.1.1
 - **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.

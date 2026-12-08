@@ -224,7 +224,7 @@ class Net {
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > (url.startsWith("/jam/") ? 2000000 : 65536)) req.destroy(); // a Jam handover carries the whole list (with lyrics)
+      if (size > (url.startsWith("/jam/") ? 2000000 : url.startsWith("/offer") ? 400000 : 65536)) req.destroy(); // a Jam handover carries the whole list (with lyrics)
       else chunks.push(c);
     });
     req.on('end', () => {
@@ -418,7 +418,7 @@ class Net {
     try {
       await this.listen();
       const songs = [];
-      for (const x of list.slice(0, 50)) {
+      for (const x of list.slice(0, 200)) {
         if (!x || !this.songAllowed(x.fp)) continue;
         const tok = crypto.randomBytes(16).toString('hex');
         let cover = null;

@@ -485,7 +485,7 @@ function bubbleWire() {
     const clean = {};
     for (const k of ['title', 'artist', 'line', 'ac']) if (k in st) clean[k] = String(st[k] || '').slice(0, 300);
     if ('cover' in st) clean.cover = typeof st.cover === 'string' && /^data:image\/(jpeg|png);base64,/.test(st.cover) && st.cover.length < 200000 ? st.cover : '';
-    for (const k of ['has', 'playing', 'liked', 'off']) if (k in st) clean[k] = !!st[k];
+    for (const k of ['has', 'playing', 'liked', 'off', 'shuf']) if (k in st) clean[k] = !!st[k];
     for (const k of ['pos', 'dur']) if (k in st) clean[k] = Math.max(0, +st[k] || 0);
     bubSt = { ...bubSt, ...clean };
     if (bub && !bub.isDestroyed() && bub.isVisible()) {
@@ -509,7 +509,7 @@ function bubbleWire() {
         win.show();
         win.focus();
       }
-    } else if (['toggle', 'next', 'prev', 'like'].includes(c) && win && !win.isDestroyed()) win.webContents.send('sonata:bubCmd', c);
+    } else if (['toggle', 'next', 'prev', 'like', 'shuffle'].includes(c) && win && !win.isDestroyed()) win.webContents.send('sonata:bubCmd', c);
   });
   ipcMain.on('bub:drag', (_e, phase, x, y) => {
     if (!bub || bub.isDestroyed()) return;
@@ -607,7 +607,7 @@ function wifi() {
   ipcMain.on('sonata:netVisible', (_e, on) => near.setVisible(!!on));
   ipcMain.on('sonata:netFriend', (_e, h, port) => near.sendFriend(str(h, 64), +port || 0));
   ipcMain.on('sonata:netSendSong', (_e, fp, h, port, meta) => near.offerSong(str(fp, 2000), meta && typeof meta === 'object' ? meta : {}, str(h, 64), +port || 0));
-  ipcMain.on('sonata:netSendSongs', (_e, list, h, port, batch) => near.offerSongs(Array.isArray(list) ? list.slice(0, 50).map((x) => ({ fp: str(x && x.fp, 2000), meta: x && x.meta && typeof x.meta === 'object' ? x.meta : {}, cover: x && typeof x.cover === 'string' && x.cover.length < 3000000 ? x.cover : '' })) : [], str(h, 64), +port || 0, str(batch, 40)));
+  ipcMain.on('sonata:netSendSongs', (_e, list, h, port, batch) => near.offerSongs(Array.isArray(list) ? list.slice(0, 200).map((x) => ({ fp: str(x && x.fp, 2000), meta: x && x.meta && typeof x.meta === 'object' ? x.meta : {}, cover: x && typeof x.cover === 'string' && x.cover.length < 3000000 ? x.cover : '' })) : [], str(h, 64), +port || 0, str(batch, 40)));
   ipcMain.on('sonata:netReceive', (_e, url, name, mime) => near.receiveSong(str(url, 300), str(name, 200), str(mime, 40)));
   ipcMain.handle('sonata:netCard', () => near.card());
 
