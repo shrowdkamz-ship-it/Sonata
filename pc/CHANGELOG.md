@@ -4,7 +4,7 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
-## Next version
+## 1.1.0
 **Added**
 - **Send many songs at once.** Select songs, open More, then Send to a friend. Your friend accepts them all with one click.
 - **A progress card** shows who's sending, which song is on and a wavy progress bar. When songs arrive, click Play them.

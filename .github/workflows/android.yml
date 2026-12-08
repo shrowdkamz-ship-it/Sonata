@@ -54,25 +54,29 @@ jobs:
           KEYSTORE_B64: ${{ secrets.SONATA_KEYSTORE_B64 }}
         run: echo "$KEYSTORE_B64" | base64 -d > android/sonata.jks
 
+      # Version: 1.1.x from here on (run 30 was the first 1.1 build)
+      - name: Work out the version
+        run: echo "V=1.1.$(( ${{ github.run_number }} - 30 ))" >> "$GITHUB_ENV"
+
       - name: Build APK
         if: env.HAS_KEY == 'true'
         working-directory: android
         env:
           SONATA_STORE_PASSWORD: ${{ secrets.SONATA_STORE_PASSWORD }}
           SONATA_VERSION_CODE: ${{ github.run_number }}
+          SONATA_VERSION_NAME: ${{ env.V }}
         run: |
           set -o pipefail
           gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Name the APK
         if: env.HAS_KEY == 'true'
-        run: cp android/app/build/outputs/apk/release/app-release.apk sonata-1.0.${{ github.run_number }}.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk sonata-${{ env.V }}.apk
 
       # The notes for this version come from its section in CHANGELOG.md.
       - name: Write the release notes
         if: env.HAS_KEY == 'true'
         run: |
-          V="1.0.${{ github.run_number }}"
           awk -v v="## $V" '$0==v{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then echo "Improvements and fixes." > notes.md; fi
           cat >> notes.md <<'EOF2'
@@ -91,10 +95,10 @@ jobs:
         if: env.HAS_KEY == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Sonata 1.0.${{ github.run_number }}
+          tag_name: v${{ env.V }}
+          name: Sonata ${{ env.V }}
           make_latest: true
-          files: sonata-1.0.${{ github.run_number }}.apk
+          files: sonata-${{ env.V }}.apk
           body_path: notes.md
 
       # If the build fails, keep its log on the build-logs branch so it can be read and fixed.

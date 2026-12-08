@@ -2,7 +2,7 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
-## 1.0.30
+## 1.1.0
 **Runs cooler and lighter on battery**
 - Sonata no longer searches the Wi-Fi nonstop. It looks for friends' Jams for 20 seconds when you open Home (at most every 2 minutes), and looks for TVs only while the Play on TV list is open.
 - The music player updates the screen once a second instead of twice. The progress bar and lyrics still move smoothly.

@@ -33,8 +33,11 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Version: 1.1.x from here on (run 16 was the first 1.1 build)
       - name: Set the version
-        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+        run: |
+          echo "V=1.1.$(( ${{ github.run_number }} - 16 ))" >> "$GITHUB_ENV"
+          npm version "1.1.$(( ${{ github.run_number }} - 16 ))" --no-git-tag-version
 
       - name: Build the installer
         run: npm run dist
@@ -49,16 +52,16 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: pc-v1.0.${{ github.run_number }}
-          name: Sonata for PC 1.0.${{ github.run_number }}
+          tag_name: pc-v${{ env.V }}
+          name: Sonata for PC ${{ env.V }}
           make_latest: false
-          files: pc/dist/Sonata-PC-Setup-1.0.${{ github.run_number }}.exe
+          files: pc/dist/Sonata-PC-Setup-${{ env.V }}.exe
           body_path: pc-notes.md
 
       # A download link that never changes, always holding the newest PC installer:
       # https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-latest/Sonata-PC-Setup.exe
       - name: Copy for the permanent link
-        run: cp "dist/Sonata-PC-Setup-1.0.${{ github.run_number }}.exe" dist/Sonata-PC-Setup.exe
+        run: cp "dist/Sonata-PC-Setup-${{ env.V }}.exe" dist/Sonata-PC-Setup.exe
 
       - name: Update the permanent link
         uses: softprops/action-gh-release@v2
@@ -68,4 +71,4 @@ jobs:
           make_latest: false
           overwrite_files: true
           files: pc/dist/Sonata-PC-Setup.exe
-          body: "Always the newest Sonata for PC installer (now 1.0.${{ github.run_number }}). Past versions are the 'Sonata for PC 1.0.x' releases."
+          body: "Always the newest Sonata for PC installer (now ${{ env.V }}). Past versions are the 'Sonata for PC' releases."
