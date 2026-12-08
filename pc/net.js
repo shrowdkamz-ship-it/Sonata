@@ -208,6 +208,16 @@ class Net {
       res.end(b);
     };
     if (req.method === 'GET' && url.startsWith('/song/')) return this.serveSong(url.slice(6), res);
+    if (req.method === 'GET' && url.startsWith('/cover/')) {
+      // the cover the sender sees, sent on its own (covers set by hand aren't inside the song file)
+      const o = this.offered.get(String(url.slice(7)).replace(/[^A-Za-z0-9]/g, ''));
+      if (!o || !o.cover) {
+        res.writeHead(404, { Connection: 'close' });
+        return res.end();
+      }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': o.cover.length, Connection: 'close' });
+      return res.end(o.cover);
+    }
     if (/^\/(jam|cast)\/(file|art)\//.test(url)) return this.serveShare(url.split('?')[0], req.headers.range, res);
     if (req.method === 'GET' && url.startsWith('/hello')) return json(this.me);
     const chunks = [];
@@ -411,7 +421,11 @@ class Net {
       for (const x of list.slice(0, 50)) {
         if (!x || !this.songAllowed(x.fp)) continue;
         const tok = crypto.randomBytes(16).toString('hex');
-        this.offered.set(tok, { fp: x.fp, name: x.meta && x.meta.t });
+        let cover = null;
+        try {
+          if (typeof x.cover === 'string' && x.cover.length < 3000000) cover = Buffer.from(x.cover, 'base64');
+        } catch {}
+        this.offered.set(tok, { fp: x.fp, name: x.meta && x.meta.t, cover: cover && cover.length ? cover : null });
         songs.push({ ...(x.meta || {}), tok });
       }
       if (songs.length) ok = await this.post(host, port, '/offer', { ...this.me, port: this.port, batch: String(batch || ''), songs, song: songs[0], tok: songs[0].tok }, 8000);
@@ -463,7 +477,8 @@ class Net {
           const st = await fs.promises.stat(target);
           const nm = path.basename(target);
           const entry = root ? { fp: target, name: nm, rel: path.relative(root, target).split(path.sep).join('/'), size: st.size, mtime: Math.round(st.mtimeMs) } : null;
-          this.send({ t: 'recv', done: true, ok: true, name: nm, where: dir, entry });
+          const cover = await this.fetchCover(url.replace('/song/', '/cover/'));
+          this.send({ t: 'recv', done: true, ok: true, name: nm, where: dir, entry, cover });
         } catch {
           fail(tmp);
         }
@@ -471,6 +486,30 @@ class Net {
     });
     r.on('timeout', () => r.destroy());
     r.on('error', () => fail(tmp));
+  }
+
+  // The sender's cover for a song we just got, as base64 ('' when there is none). Never waits long.
+  fetchCover(url) {
+    return new Promise((done) => {
+      const r = http.get(url, { timeout: 4000 }, (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          return done('');
+        }
+        const parts = [];
+        let n = 0;
+        res.on('data', (c) => {
+          n += c.length;
+          if (n > 3000000) return r.destroy();
+          parts.push(c);
+        });
+        res.on('end', () => done(Buffer.concat(parts).toString('base64')));
+        res.on('error', () => done(''));
+      });
+      r.on('timeout', () => r.destroy());
+      r.on('error', () => done(''));
+      r.on('close', () => done(''));
+    });
   }
 
   /* ---------- events to the page ---------- */

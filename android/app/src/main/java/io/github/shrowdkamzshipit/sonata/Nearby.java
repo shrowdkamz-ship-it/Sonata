@@ -177,6 +177,10 @@ class Nearby {
                 sendSongFile(sock, path.substring(6));
                 return;
             }
+            if (path.startsWith("/cover/")) {
+                sendCover(sock, path.substring(7));
+                return;
+            }
             if (path.startsWith("/jam/file/") || path.startsWith("/jam/art/") || path.startsWith("/cast/file/") || path.startsWith("/cast/art/")) {
                 Jam.serveFile(ctx, sock, path.split("\\?")[0], range);
                 return;
@@ -246,6 +250,38 @@ class Nearby {
     }
 
     /** Streams an offered song to the friend who accepted it. */
+    /** The cover of a song we offered, sent on its own: covers you set yourself aren't inside the song file. */
+    private void sendCover(Socket sock, String token) throws Exception {
+        android.net.Uri u = offered.get(token.replaceAll("[^A-Za-z0-9]", ""));
+        byte[] pic = null;
+        try {
+            if (u != null) pic = Art.jpeg(ctx, android.content.ContentUris.parseId(u));
+        } catch (Exception ignored) {
+        }
+        OutputStream o = sock.getOutputStream();
+        if (pic == null || pic.length == 0) {
+            o.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+        } else {
+            o.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + pic.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            o.write(pic);
+        }
+        o.flush();
+    }
+
+    /** After a song arrives: if the file has no cover inside it, use the one the sender showed (if any). */
+    private void takeCover(String songUrl, android.net.Uri target) {
+        try {
+            long id = android.content.ContentUris.parseId(target);
+            if (Art.jpeg(ctx, id) != null) return; // it has its own
+            byte[] pic = Jam.httpBytes(songUrl.replace("/song/", "/cover/"));
+            if (pic == null || pic.length == 0 || pic.length > 3_000_000) return;
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(Art.custom(ctx, id, false))) {
+                out.write(pic);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void sendSongFile(Socket sock, String token) throws Exception {
         android.net.Uri u = offered.get(token.replaceAll("[^A-Za-z0-9]", ""));
         OutputStream o = sock.getOutputStream();
@@ -396,6 +432,7 @@ class Nearby {
                     android.content.ContentValues v = new android.content.ContentValues();
                     v.put(android.provider.MediaStore.Audio.Media.IS_PENDING, 0);
                     ctx.getContentResolver().update(target, v, null, null);
+                    takeCover(url, target);
                 } else {
                     android.media.MediaScannerConnection.scanFile(ctx, new String[]{file.getAbsolutePath()}, null, null);
                 }

@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.1
+- **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.
+
 ## 1.1.0
 **Runs cooler and lighter on battery**
 - Sonata no longer searches the Wi-Fi nonstop. It looks for friends' Jams for 20 seconds when you open Home (at most every 2 minutes), and looks for TVs only while the Play on TV list is open.

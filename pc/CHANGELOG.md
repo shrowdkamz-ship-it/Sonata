@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.1
+- **Covers now travel with sent songs.** Before, a song only kept its cover if the picture was stored inside the song file, so covers you'd set yourself (and some others) were left behind. Now the cover you see is sent along, and your friend gets it whenever the file has none.
+
 ## 1.1.0
 **Added**
 - **Send many songs at once.** Select songs, open More, then Send to a friend. Your friend accepts them all with one click.

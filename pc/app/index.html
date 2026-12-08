@@ -1752,9 +1752,11 @@ function sendSong(ids,p){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>song
  sendTo=p.n||'your friend';sendJob={ids,p,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NET&&!nearOn&&CN.nearStart){nearOn=true;CN.nearStart()}sendTry();
  xfer={dir:'out',who:p,n:ids.length,k:0,pct:0,name:songs[ids[0]].title,st:'wait',ids};xferUI()}
 const MIMES={mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',opus:'audio/ogg'};
+/* the cover you see goes along with the song (yours if you set one, otherwise the one inside the file), as base64 */
+async function sendCover(s){try{const c=covs[s.path];if(c==='none')return'';if(c&&String(c).startsWith('data:'))return String(c).split(',')[1]||'';if(s.cover&&s.cover.arrayBuffer){const b=new Uint8Array(await s.cover.arrayBuffer());let t='';for(let k=0;k<b.length;k+=32768)t+=String.fromCharCode.apply(null,b.subarray(k,k+32768));return btoa(t)}}catch{}return''}
 function sendMeta(s){const fn=s.path.split('/').pop();return{t:s.title,a:s.artist,n:fn,sz:s.size||0,m:s.mime||MIMES[(fn.split('.').pop()||'').toLowerCase()]||'audio/mpeg',d:s.dur||0}}
 function sendTry(){const j=sendJob;if(!j)return;const live=j.p.i&&nearBy(j.p.i),a=live||j.p;
- if(PC)CN.sendSongs(j.ids.map(i=>({fp:songs[i].fp,meta:sendMeta(songs[i])})),a.h,+a.port,j.batch);
+ if(PC){(async()=>{const L=[];for(const i of j.ids){const s=songs[i];L.push({fp:s.fp,meta:sendMeta(s),cover:await sendCover(s)})}if(sendJob===j)CN.sendSongs(L,a.h,+a.port,j.batch)})();return}
  else if(CN.sendSongs)CN.sendSongs(JSON.stringify(j.ids.map(i=>String(songs[i].nid))),a.h,+a.port,JSON.stringify(j.ids.map(i=>sendMeta(songs[i]))),j.batch);
  else{const s=songs[j.ids[0]];CN.sendSong(String(s.nid),a.h,+a.port,JSON.stringify(sendMeta(s)))}}
 function sendResult(ok){const j=sendJob;if(ok){sendJob=null;if(xfer&&xfer.dir==='out'&&xfer.st==='wait'){xfer.st='ask';xferUI()}return}
@@ -1812,6 +1814,7 @@ function xferUI(){const x=xfer,el=$('#xf');if(!x){xferEnd();return}clearTimeout(
 $('#xf').onclick=e=>{if(e.target.closest('.xx')){xferEnd();return}if(e.target.closest('.xb')&&xfer){const ids=xfer.ids||[];xferEnd();if(ids.length){play(ids[0],ids);show('pl')}else toast('Find them in Music/Sonata')}};
 /* Sonata for PC: a received song joins the library straight away (the queue keeps playing what it was playing) */
 async function pcRecvAdd(e){let i=songs.findIndex(s=>s.fp===e.entry.fp);if(i>=0)return i;const s=await pcInfo({...e.entry});
+ if(!s.cover&&typeof e.cover==='string'&&e.cover.length>100&&!covs[s.path]){covs[s.path]='data:image/jpeg;base64,'+e.cover;kv('covs',covs)}
  const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(k=>songs[k]?songs[k].path:null);
  songs.push(s);songs.sort(cmp);reindex();q=qp.map(p=>PI.get(p)).filter(x=>x!==undefined);if(oc!=null&&PI.has(oc))cur=PI.get(oc);
  kv('songs',songs);list();if(typeof dkPls==='function')dkPls();return PI.get(s.path)}
