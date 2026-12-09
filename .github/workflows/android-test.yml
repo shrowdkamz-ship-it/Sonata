@@ -13,6 +13,7 @@ on:
       - 'android/**'
       - 'CHANGELOG.md'
       - '.github/workflows/android-test.yml'
+      - 'test-signing/**'
   workflow_dispatch:
 
 permissions:
