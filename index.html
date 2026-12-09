@@ -485,7 +485,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .rfl{position:fixed;right:76px;z-index:70;display:flex;align-items:center;gap:4px;height:34px;padding:0 10px 0 4px;border-radius:17px;background:rgba(0,0,0,.45);color:#fff;pointer-events:none;animation:rfl 3s ease-out forwards}.rfl .av{width:26px;height:26px;font-size:11px}
 @keyframes rfl{0%{transform:translateY(20px);opacity:0}15%{opacity:1}100%{transform:translateY(-90px);opacity:0}}
 #lyl p[data-sg]:before{content:attr(data-sg);display:block;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--mu);margin-bottom:2px}#lyl p.mine:before{color:var(--ac)}#lyl p.mine{color:var(--tx)}#lyl.duet p:not(.mine):not(.on){opacity:.55}
-.spm{position:relative;margin:10px auto 4px;width:280px;height:280px;border-radius:26px;background:var(--gb2);box-shadow:inset 0 0 0 1px var(--gb)}
+.spm{position:relative;margin:10px auto 4px;width:300px;height:330px;border-radius:26px;background:var(--gb2);box-shadow:inset 0 0 0 1px var(--gb)}
 .spm .spt{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;width:96px}
 .spm .spt span.ph{width:50px;height:62px;border-radius:12px;border:2px dashed var(--mu);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--mu)}
 .spm .spt.on span.ph{border:0;background:var(--ac);color:#15121f}.spm .spt.taken span.ph{border-style:solid}
@@ -1416,7 +1416,7 @@ if(castOk()){try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on')castG
 /* ================= Jam: listening together ================= */
 var JAM=null,jamPend=null,jamInv={},jamLeftAt=0;
 const RIC={heart:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#f472b6" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',fire:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#fb923c" aria-hidden="true"><path d="M12 22c-4 0-7-2.8-7-6.6 0-3.4 2.5-5.5 4-8.4.6 1.8 1.4 2.8 2.6 3.4C12 7 13 4 15.5 2c.2 3.6 3.5 6 3.5 11.2C19 18.6 16 22 12 22z"/></svg>',star:'<svg width="18" height="18" viewBox="0 0 24 24" fill="#facc15" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',note:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c2ff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'};
-const SPOTS=['Whole song','Front left','Front right','Back left','Back right','Centre'];
+const SPOTS=['Whole song','Front left','Front right','Back left','Back right','Centre','Side left','Side right'];
 const jamWho=id=>(JAM&&JAM.st&&(JAM.st.members||[]).find(m=>m.i===id))||(me&&me.i===id?me:null)||{n:'Someone',c:'#8a8d99',i:id};
 const jamSongJson=i=>{const s=songs[i];return JSON.stringify({id:String(s.nid),t:s.title,a:s.artist,al:s.album||'',d:s.dur||0,ly:LY[s.path]?JSON.stringify(LY[s.path]):''})};
 /* start hosting: the Jam begins with what you're playing now (or today's mix) */
@@ -1517,15 +1517,15 @@ function jamPromoteAsk(id){const m=JAM&&JAM.st&&(JAM.st.members||[]).find(x=>x.i
 function jamSheetRefresh(){if(JAM&&!$('#sheet').hidden&&$('#sheet').dataset.k==='jam'){JAM.sg='';jamSheet()}}
 /* Surround: choose where this phone stands in the room */
 let mySpot=0;
-function spotSheet(){if(!JAM||!JAM.st)return;const ms=JAM.st.members||[],P=[[1,'14px','14px',null,null],[2,null,'14px','14px',null],[3,'14px',null,null,'14px'],[4,null,null,'14px','14px'],[5,'92px','14px',null,null]];
+function spotSheet(){if(!JAM||!JAM.st)return;const ms=JAM.st.members||[],P=[[1,'14px','14px',null,null],[2,null,'14px','14px',null],[3,'14px',null,null,'14px'],[4,null,null,'14px','14px'],[5,'92px','14px',null,null],[6,'6px','calc(50% - 42px)',null,null],[7,null,'calc(50% - 42px)','6px',null]];
  const at=n=>ms.filter(m=>m.spot===n);
- sheet({title:'Surround',sub:'Put 2 to 5 phones around the room, with their speakers facing you, and pick where this phone is. Turn the volume up on every phone. Works best with all phones the same model.',
+ sheet({title:'Surround',sub:'Put 2 to 7 phones around the room, with their speakers facing you, and pick where this phone is. Turn the volume up on every phone. Works best with all phones the same model.',
   html:`<div class="spm">${P.map(([n,l,t,r,b])=>{const w=at(n),mine=mySpot===n;return `<button class="spt${mine?' on':''}${w.length&&!mine?' taken':''}" data-sp="${n}" style="${l?'left:'+l+';':''}${t?'top:'+t+';':''}${r?'right:'+r+';':''}${b?'bottom:'+b+';':''}${n===5?'left:50%;margin-left:-48px;':''}"><span class="ph">${mine?'You':w.length?esc(ini(w[0].n)):''}</span>${SPOTS[n]}</button>`}).join('')}<span class="spme" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span></div>
   <div class="row2 stick"><button class="bt" id="spn">Whole song (normal)</button><button class="bt m" id="spd">Done</button></div>`,
   init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{mySpot=+b.dataset.sp;SN.jamSpot(mySpot);if(cfg.space){cfg.space=0;saveCfg();if(NATIVE)SN.setSpace(0);spaceUI()}beep(mySpot);spotSheet()});el.querySelector('#spn').onclick=()=>{mySpot=0;SN.jamSpot(0);spotSheet()};el.querySelector('#spd').onclick=closeSheet}});
  $('#sheet').dataset.k='spot'}
 /* a short beep from this phone so you can hear which one it is */
-function beep(n){try{const A=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.frequency.value=[0,660,880,550,740,990][n]||660;g.gain.setValueAtTime(0,A.currentTime);g.gain.linearRampToValueAtTime(.4,A.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+.45);o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.5)}catch{}}
+function beep(n){try{const A=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),o=A.createOscillator(),g=A.createGain();o.frequency.value=[0,660,880,550,740,990,600,800][n]||660;g.gain.setValueAtTime(0,A.currentTime);g.gain.linearRampToValueAtTime(.4,A.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+.45);o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+.5)}catch{}}
 /* Jams nearby show as a card on Home */
 function jamCards(){const L=JAM?[]:nearL.filter(p=>p.j&&/^[0-9a-f]{8,40}$/.test(p.j));$('#jamc').innerHTML=L.map(p=>`<div class="jc"><span class="jav">${avH(p)}</span><span class="tx"><b>${esc(p.jn||p.n)}’s Jam</b><i>Listen together on your phone</i></span><button class="nadd" data-jj="${esc(p.i)}">Join</button></div>`).join('')}
 $('#jamc').onclick=e=>{const b=e.target.closest('[data-jj]');if(!b)return;const p=nearBy(b.dataset.jj);if(p)jamJoin({h:p.h,port:p.port,tok:p.j})};

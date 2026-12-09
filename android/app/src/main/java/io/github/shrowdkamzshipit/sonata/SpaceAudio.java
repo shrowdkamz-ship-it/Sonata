@@ -44,12 +44,12 @@ final class SpaceAudio extends BaseAudioProcessor {
     private float lim = 1f, limRelease;
 
     /** Surround: which part of the room this phone plays (0 = the whole song as normal). */
-    static final int SPOT_NONE = 0, FRONT_LEFT = 1, FRONT_RIGHT = 2, BACK_LEFT = 3, BACK_RIGHT = 4, CENTRE = 5;
+    static final int SPOT_NONE = 0, FRONT_LEFT = 1, FRONT_RIGHT = 2, BACK_LEFT = 3, BACK_RIGHT = 4, CENTRE = 5, SIDE_LEFT = 6, SIDE_RIGHT = 7;
     private volatile int spot = SPOT_NONE;
     private final float[] spL = new float[RING], spR = new float[RING];
 
     void setSpot(int s) {
-        spot = (s >= 1 && s <= 5) ? s : SPOT_NONE;
+        spot = (s >= 1 && s <= 7) ? s : SPOT_NONE;
     }
 
     void setMode(int m) {
@@ -159,7 +159,12 @@ final class SpaceAudio extends BaseAudioProcessor {
                 if (sp == FRONT_LEFT) x = l;
                 else if (sp == FRONT_RIGHT) x = r;
                 else if (sp == CENTRE) x = 0.5f * (l + r);
-                else {
+                else if (sp == SIDE_LEFT || sp == SIDE_RIGHT) {
+                    // at your side: mostly its own side, plus some of the recording's "space", between the front and the back
+                    int d = (int) (0.012f * sampleRate);
+                    float dl = spL[(w - d) & MASK], dr = spR[(w - d) & MASK];
+                    x = sp == SIDE_LEFT ? 0.7f * l + 0.45f * (dl - dr) : 0.7f * r + 0.45f * (dr - dl);
+                } else {
                     // behind you: mostly the "space" in the recording (left minus right), a little later and softer
                     int d = (int) (0.012f * sampleRate);
                     float dl = spL[(w - d) & MASK], dr = spR[(w - d) & MASK];

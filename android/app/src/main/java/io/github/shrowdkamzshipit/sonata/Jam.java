@@ -478,7 +478,7 @@ final class Jam {
         synchronized (this) {
             JSONObject m = members.get(by);
             if (m != null) try {
-                m.put("spot", Math.max(0, Math.min(5, spot)));
+                m.put("spot", Math.max(0, Math.min(7, spot)));
             } catch (Exception ignored) {
             }
             seq++;
