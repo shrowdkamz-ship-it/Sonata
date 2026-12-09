@@ -399,12 +399,22 @@ final class Dlna {
         });
     }
 
+    /** Stop playing on the TV and go back to the phone. The phone's player only takes orders on the main thread,
+     *  and the Stop button calls from another one: so hop over first (doing it here crashed halfway before). */
     void stop() {
-        Dev d = on;
-        if (d == null) return;
-        net.execute(() -> soap(d.avt, AVT, "Stop", "<InstanceID>0</InstanceID>"));
-        detach();
-        state("off", d.name);
+        main.post(() -> {
+            Dev d = on;
+            if (d == null) return;
+            net.execute(() -> soap(d.avt, AVT, "Stop", "<InstanceID>0</InstanceID>"));
+            try {
+                detach();
+            } catch (Exception e) {
+                on = null;
+                token = null;
+                loadedId = null;
+            }
+            state("off", d.name);
+        });
     }
 
     void volume(double v) {

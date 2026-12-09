@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.6
+- **Fixed: couldn't stop playing on a "Music" TV.** Tapping Stop playing on TV told the TV to stop but left your phone muted, still "playing" silently. Now it stops cleanly and the music comes back on your phone.
+
 ## 1.1.5
 - **Finding Samsung and other "Music" TVs, more reliably.** The search now goes out over the Wi-Fi even when mobile data is on, asks the TVs three different ways, keeps asking for 8 seconds, and also listens for TVs announcing themselves.
 - If no TV shows up, a small line under the TV list now says what the search saw (to help find the problem).
