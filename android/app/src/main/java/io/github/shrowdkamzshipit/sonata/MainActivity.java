@@ -999,6 +999,7 @@ public class MainActivity extends Activity {
             else if (Cast.cur != null) Cast.cur.volume(v);
         }
         @JavascriptInterface public void castExtra(String id, String json) { if (Cast.cur != null && id != null) Cast.cur.extra(id, json); }
+        @JavascriptInterface public String dlnaDiag() { return Dlna.cur == null ? "" : Dlna.cur.diag(); }
         @JavascriptInterface public String castState() { return Dlna.on() ? Dlna.cur.stateJson() : Cast.cur == null ? "{}" : Cast.cur.stateJson(); }
 
         @JavascriptInterface public void skipTo(int index) {

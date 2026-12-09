@@ -93,48 +93,89 @@ final class Dlna {
     // ==================== finding TVs ====================
 
     private volatile boolean searching = false;
+    // what the last search saw (shown small under the TV list, to help when a TV doesn't appear)
+    private volatile int diagSent, diagAnswers, diagNotify, diagDescribed, diagFailed;
+    private volatile String diagErr = "";
 
-    /** Asks the Wi-Fi "any TVs that can play music?" (SSDP) and reads each answer's description. */
+    /**
+     * Asks the Wi-Fi "any TVs that can play music?" (SSDP) and reads each answer's description.
+     * The question goes out over the Wi-Fi itself (not mobile data), three ways, several times over 8 seconds,
+     * and we also listen for TVs announcing themselves.
+     */
     void scan() {
         if (searching) return;
         searching = true;
+        diagSent = diagAnswers = diagNotify = diagDescribed = diagFailed = 0;
+        diagErr = "";
         new Thread(() -> {
             WifiManager.MulticastLock lock = null;
             try {
-                WifiManager wm = (WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+                WifiManager wm = (WifiManager) ctx.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
                 if (wm != null) {
                     lock = wm.createMulticastLock("sonata:dlna");
                     lock.setReferenceCounted(false);
                     lock.acquire();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                diagErr = "lock";
             }
-            try (DatagramSocket s = new DatagramSocket()) {
-                s.setSoTimeout(700);
+            android.net.Network wifi = wifiNetwork();
+            java.net.NetworkInterface nif = wifiInterface();
+            Thread listen = new Thread(() -> listenNotify(nif), "dlna-notify");
+            listen.setDaemon(true);
+            listen.start();
+            java.net.MulticastSocket s = null;
+            try {
+                s = new java.net.MulticastSocket(null);
+                s.setReuseAddress(true);
+                String ip = near.host();
+                s.bind(ip.isEmpty() ? new java.net.InetSocketAddress(0) : new java.net.InetSocketAddress(InetAddress.getByName(ip), 0));
+                if (wifi != null) try {
+                    wifi.bindSocket(s); // send over the Wi-Fi, even if mobile data is on
+                } catch (Exception ignored) {
+                }
+                if (nif != null) try {
+                    s.setNetworkInterface(nif);
+                } catch (Exception ignored) {
+                }
+                s.setTimeToLive(4);
+                s.setSoTimeout(500);
                 InetAddress group = InetAddress.getByName("239.255.255.250");
-                String[] targets = {"urn:schemas-upnp-org:device:MediaRenderer:1", AVT};
-                long until = System.currentTimeMillis() + 4500;
-                int round = 0;
+                String[] targets = {"urn:schemas-upnp-org:device:MediaRenderer:1", AVT, "upnp:rootdevice"};
+                long start = System.currentTimeMillis(), until = start + 8000;
+                long[] at = {0, 700, 2000, 4500};
+                int next = 0;
                 while (System.currentTimeMillis() < until) {
-                    if (round < 3) {
+                    if (next < at.length && System.currentTimeMillis() - start >= at[next]) {
                         for (String st : targets) {
-                            byte[] q = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: " + st + "\r\nUSER-AGENT: Android UPnP/1.1 Sonata/1\r\n\r\n").getBytes(StandardCharsets.UTF_8);
-                            s.send(new DatagramPacket(q, q.length, group, 1900));
+                            byte[] q = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: " + st + "\r\nUSER-AGENT: Android/1 UPnP/1.1 Sonata/1\r\n\r\n").getBytes(StandardCharsets.UTF_8);
+                            try {
+                                s.send(new DatagramPacket(q, q.length, group, 1900));
+                                diagSent++;
+                            } catch (Exception e) {
+                                diagErr = "send: " + e.getClass().getSimpleName();
+                            }
                         }
-                        round++;
+                        next++;
                     }
                     try {
                         byte[] buf = new byte[2048];
                         DatagramPacket p = new DatagramPacket(buf, buf.length);
                         s.receive(p);
-                        String r = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
-                        String loc = header(r, "location");
-                        if (loc != null && onLan(loc)) describe(loc);
+                        diagAnswers++;
+                        String loc = header(new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8), "location");
+                        if (loc != null && onLan(loc)) describeLater(loc);
                     } catch (SocketTimeoutException ignored) {
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                diagErr = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
             } finally {
+                if (s != null) s.close();
+                try {
+                    Thread.sleep(1500); // let the last descriptions arrive
+                } catch (Exception ignored) {
+                }
                 if (lock != null) try {
                     lock.release();
                 } catch (Exception ignored) {
@@ -145,7 +186,81 @@ final class Dlna {
         }, "dlna-scan").start();
     }
 
-    private final Map<String, Long> described = new LinkedHashMap<>();
+    /** TVs also announce themselves now and then ("NOTIFY ... ssdp:alive"): catch those while searching. */
+    private void listenNotify(java.net.NetworkInterface nif) {
+        java.net.MulticastSocket m = null;
+        try {
+            m = new java.net.MulticastSocket(null);
+            m.setReuseAddress(true);
+            m.bind(new java.net.InetSocketAddress(1900));
+            InetAddress group = InetAddress.getByName("239.255.255.250");
+            if (nif != null) m.joinGroup(new java.net.InetSocketAddress(group, 1900), nif);
+            else m.joinGroup(group);
+            m.setSoTimeout(500);
+            long until = System.currentTimeMillis() + 8000;
+            while (System.currentTimeMillis() < until) {
+                try {
+                    byte[] buf = new byte[2048];
+                    DatagramPacket p = new DatagramPacket(buf, buf.length);
+                    m.receive(p);
+                    String r = new String(p.getData(), 0, p.getLength(), StandardCharsets.UTF_8);
+                    if (!r.startsWith("NOTIFY")) continue;
+                    diagNotify++;
+                    String loc = header(r, "location");
+                    if (loc != null && onLan(loc)) describeLater(loc);
+                } catch (SocketTimeoutException ignored) {
+                }
+            }
+        } catch (Exception e) {
+            if (diagErr.isEmpty()) diagErr = "listen: " + e.getClass().getSimpleName();
+        } finally {
+            if (m != null) m.close();
+        }
+    }
+
+    private final ExecutorService describers = Executors.newFixedThreadPool(3);
+
+    private void describeLater(String loc) {
+        describers.execute(() -> describe(loc));
+    }
+
+    private android.net.Network wifiNetwork() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            for (android.net.Network n : cm.getAllNetworks()) {
+                android.net.NetworkCapabilities c = cm.getNetworkCapabilities(n);
+                if (c != null && c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return n;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private java.net.NetworkInterface wifiInterface() {
+        try {
+            String ip = near.host();
+            if (!ip.isEmpty()) {
+                java.net.NetworkInterface n = java.net.NetworkInterface.getByInetAddress(InetAddress.getByName(ip));
+                if (n != null) return n;
+            }
+            return java.net.NetworkInterface.getByName("wlan0");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A short line about the last search, for the TV list. */
+    String diag() {
+        int playable;
+        synchronized (devs) {
+            playable = devs.size();
+        }
+        return "Other TVs: asked " + diagSent + "×, " + diagAnswers + " answers, " + diagNotify + " announcements, "
+                + diagDescribed + " devices read" + (diagFailed > 0 ? " (" + diagFailed + " unreadable)" : "") + ", " + playable + " can play music"
+                + (diagErr.isEmpty() ? "" : " · " + diagErr);
+    }
+
+    private final Map<String, Long> described = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
 
     /** Reads a TV's description: its name and where to send play / pause / volume. */
     private void describe(String loc) {
@@ -160,7 +275,13 @@ final class Dlna {
         described.put(loc, now);
         try {
             String x = httpGet(loc, 3000);
-            if (x == null || !x.contains("MediaRenderer")) return;
+            if (x == null) {
+                diagFailed++;
+                described.remove(loc); // try again next search
+                return;
+            }
+            diagDescribed++;
+            if (!x.contains("MediaRenderer") && !x.contains("AVTransport")) return;
             String udn = tag(x, "UDN");
             String name = tag(x, "friendlyName");
             String avt = null, rc = null;

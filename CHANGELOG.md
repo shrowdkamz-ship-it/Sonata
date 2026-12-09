@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.5
+- **Finding Samsung and other "Music" TVs, more reliably.** The search now goes out over the Wi-Fi even when mobile data is on, asks the TVs three different ways, keeps asking for 8 seconds, and also listens for TVs announcing themselves.
+- If no TV shows up, a small line under the TV list now says what the search saw (to help find the problem).
+
 ## 1.1.4
 - **Play on TV now works on TVs without Google Cast**: most Samsung, LG, Sony, Hisense and other smart TVs, using DLNA. They appear in Play on TV with a **Music** tag. The TV plays the song in its own music player (cover, song and artist), and your phone is the remote: play, pause, skip, seek and the TV's volume (the phone's volume buttons too). Google Cast TVs keep Sonata's full screen and are tagged **Full screen**. Keep Sonata running while playing on a Music TV: the music comes from your phone.
 - A TV that can do both shows up once, as the Google Cast one.
