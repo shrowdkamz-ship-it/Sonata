@@ -77,7 +77,7 @@ final class Jam {
     private volatile String movedH;
     private volatile int movedP;
     private volatile long offset;
-    private long bestRtt = Long.MAX_VALUE;
+    private long bestRtt = 1_000_000L; // "no good answer yet" (big, but adding to it can't overflow)
     private volatile JSONObject state;
     private String loadedKey = "";
     volatile boolean localPause = false;
@@ -777,7 +777,7 @@ final class Jam {
                     // someone else is the host now: ask them from here on
                     hostAddr = mv.optString("h");
                     hostPort = mv.optInt("port");
-                    bestRtt = Long.MAX_VALUE;
+                    bestRtt = 1_000_000L;
                     fails = 0;
                     SystemClock.sleep(150);
                     continue;

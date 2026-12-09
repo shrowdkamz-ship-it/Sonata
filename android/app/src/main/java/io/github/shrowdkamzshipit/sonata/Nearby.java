@@ -165,13 +165,26 @@ class Nearby {
                 if (line.toLowerCase().startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
                 if (line.toLowerCase().startsWith("range:")) range = line.substring(6).trim();
             }
-            char[] body = new char[Math.min(len, 1_000_000)]; // room for a batch of songs or a Jam handover (with lyrics)
-            int got = 0;
-            while (got < body.length) {
-                int n = r.read(body, got, body.length - got);
+            // Content-Length counts bytes, but we read letters: é, “ ” or an emoji are several bytes each.
+            // Count the bytes as they come, or we'd sit waiting for bytes that were already read.
+            StringBuilder sb = new StringBuilder();
+            char[] buf = new char[8192];
+            long bytes = 0;
+            while (bytes < len && sb.length() < 2_000_000) {
+                int n = r.read(buf, 0, buf.length);
                 if (n < 0) break;
-                got += n;
+                sb.append(buf, 0, n);
+                for (int k = 0; k < n; k++) {
+                    char ch = buf[k];
+                    if (ch < 0x80) bytes += 1;
+                    else if (ch < 0x800) bytes += 2;
+                    else if (Character.isHighSurrogate(ch)) bytes += 4;
+                    else if (Character.isLowSurrogate(ch)) bytes += 0;
+                    else bytes += 3;
+                }
             }
+            char[] body = sb.toString().toCharArray();
+            int got = body.length;
             String path = first.split(" ").length > 1 ? first.split(" ")[1] : "/";
             if (path.startsWith("/song/")) {
                 sendSongFile(sock, path.substring(6));

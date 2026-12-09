@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.3
+- **Fixed: the background didn't follow the cover in a Jam.** For songs coming from another device, the laptop couldn't read the cover's colours, so the old colours stayed. Now it matches.
+- **Fixed: handing the Jam between a laptop and a phone** (the phone side of this is in Sonata 1.1.3 for phones: update both).
+
 ## 1.1.2
 - **Surround on the laptop.** In a Jam, the laptop can now be one of the speakers: open the Jam, tap Surround and pick where it sits (front left, front right, back left, back right or centre). Picking 3D or 8D takes it back out of Surround.
 - **Fixed: the host couldn't reorder the Jam queue.** Dragging a song by its handle now works. Before, it only worked until the first song finished, and the queue's updates kept cancelling the drag. A song can't be dropped above the one that's playing; it goes next instead.

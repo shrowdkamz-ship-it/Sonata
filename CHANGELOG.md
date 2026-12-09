@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.3
+- **Fixed: handing the Jam between a phone and a laptop.** Phone to laptop: the phone's music stopped (it miscalculated the laptop's clock). Laptop to phone: both ended up hosting and played different songs (the phone was slow to read messages containing letters like é or “curly quotes”, so the laptop gave up waiting). Both are fixed.
+- The same slow-reading problem could also delay song offers and Jam requests with such letters in the titles or lyrics. Fixed.
+
 ## 1.1.2
 - **Fixed: the host couldn't reorder the Jam queue.** Dragging a song by its handle now works. Before, it only worked until the first song finished, and the queue's updates kept cancelling the drag. A song can't be dropped above the one that's playing; it goes next instead.
 - Laptops can now join Surround in a Jam too.
