@@ -43,6 +43,7 @@
         <!-- Answers when another Sonata phone touches this one -->
         <service
             android:name=".SonataHce"
+            android:enabled="${tapEnabled}"
             android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE">
             <intent-filter>

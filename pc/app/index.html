@@ -2170,7 +2170,7 @@ theme();chips();setUI();mediaKeys();A.forEach(x=>{x.defaultPlaybackRate=x.playba
 if(NATIVE)nInit();else if(songs.length){list();show('home');if(dir&&dir.queryPermission&&await dir.queryPermission({mode:'read'})!=='granted')$('#rc').hidden=false}else show('welcome')})();
 $('#rc').onclick=async()=>{if(await dir.requestPermission({mode:'read'})==='granted')$('#rc').hidden=true};
 /* Sonata for PC: its own updates, separate from the phone app */
-async function pcUpdate(){if(!PC)return;try{const L=await(await fetch('https://api.github.com/repos/shrowdkamz-ship-it/Sonata/releases?per_page=40')).json(),r=(Array.isArray(L)?L:[]).find(x=>/^pc-v\d/.test(x.tag_name||'')&&!x.draft&&!x.prerelease);if(!r)return;const v=r.tag_name.replace(/^pc-v/,''),mine=PC.version();if(newer(v,mine))pcUpdShow(v)}catch{}}
+async function pcUpdate(){if(!PC||/test/i.test(PC.version()||''))return; /* Sonata Test: no update banner */try{const L=await(await fetch('https://api.github.com/repos/shrowdkamz-ship-it/Sonata/releases?per_page=40')).json(),r=(Array.isArray(L)?L:[]).find(x=>/^pc-v\d/.test(x.tag_name||'')&&!x.draft&&!x.prerelease);if(!r)return;const v=r.tag_name.replace(/^pc-v/,''),mine=PC.version();if(newer(v,mine))pcUpdShow(v)}catch{}}
 if(PC)setInterval(pcUpdate,6*3600*1000);
 /* ================= Sonata for PC: 3D and 8D sound, made for headphones =================
    Built from the browser's own audio parts (the phone app does it in Android code, SpaceAudio.java).

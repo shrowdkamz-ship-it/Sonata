@@ -26,6 +26,22 @@ android {
         }
     }
 
+    // Two versions of the app: "prod" is the real Sonata; "trial" is "Sonata Test", built from the waiting
+    // branch so changes can be tried before release. It installs beside the real app (its own ID, name and
+    // icon colour) and leaves tap-to-connect to the real app (two apps answering one tap would confuse Android).
+    flavorDimensions 'channel'
+    productFlavors {
+        prod {
+            dimension 'channel'
+            manifestPlaceholders = [tapEnabled: 'true']
+        }
+        trial {
+            dimension 'channel'
+            applicationIdSuffix '.test'
+            manifestPlaceholders = [tapEnabled: 'false']
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false

@@ -67,11 +67,11 @@ jobs:
           SONATA_VERSION_NAME: ${{ env.V }}
         run: |
           set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle assembleProdRelease --no-daemon --stacktrace 2>&1 | tee build.log
 
       - name: Name the APK
         if: env.HAS_KEY == 'true'
-        run: cp android/app/build/outputs/apk/release/app-release.apk sonata-${{ env.V }}.apk
+        run: cp android/app/build/outputs/apk/prod/release/app-prod-release.apk sonata-${{ env.V }}.apk
 
       # The notes for this version come from its section in CHANGELOG.md.
       - name: Write the release notes

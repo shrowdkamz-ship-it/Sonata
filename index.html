@@ -1254,9 +1254,9 @@ window.__back=()=>{if(!$('#tap').hidden){tapClose();return true}if(!$('#jrt').hi
  if(!$('#folders').hidden&&$('#fb')){$('#fb').click();return true}
  if(['search','folders','settings'].includes(tab)&&!$('#'+tab).hidden){show('home');return true}return false};
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
-async function nUpdate(){try{const r=await(await fetch('https://api.github.com/repos/shrowdkamz-ship-it/Sonata/releases/latest')).json(),v=(r.tag_name||'').replace(/^v/,''),mine=SN.version();if(v&&newer(v,mine)){const b=$('#upd');b.textContent='Sonata '+v+' is ready. Tap to update.';b.hidden=false;b.onclick=()=>SN.openUrl(r.html_url)}}catch{}}
+async function nUpdate(){if(/test/i.test(SN.version()||''))return; /* Sonata Test: no update banner (new test builds come from the test link) */try{const r=await(await fetch('https://api.github.com/repos/shrowdkamz-ship-it/Sonata/releases/latest')).json(),v=(r.tag_name||'').replace(/^v/,''),mine=SN.version();if(v&&newer(v,mine)){const b=$('#upd');b.textContent='Sonata '+v+' is ready. Tap to update.';b.hidden=false;b.onclick=()=>SN.openUrl(r.html_url)}}catch{}}
 function nInit(){$('#pick').hidden=$('#files').hidden=true;$('#allow').hidden=false;$('#chg').hidden=true;$('#welp').textContent='Sonata finds the music on your phone by itself. Your songs never leave your phone.';
- cfg.xf=0;$('#i-xf').closest('.sr').hidden=true;$('#r-space').hidden=false;$('#spb').hidden=false;$('#i-lock').closest('.sr').hidden=true;$('#ver').textContent='Sonata '+SN.version();
+ cfg.xf=0;$('#i-xf').closest('.sr').hidden=true;$('#r-space').hidden=false;$('#spb').hidden=false;$('#i-lock').closest('.sr').hidden=true;$('#ver').textContent=/^test\./.test(SN.version()||'')?'Sonata Test · build '+SN.version().slice(5):'Sonata '+SN.version();
  SN.setSpeed(cfg.speed);SN.setSkipSilence(!!cfg.sil);SN.setSpace(cfg.space||0);
  setInterval(()=>{if(NA._run&&!document.hidden)tu()},250);
  if(SN.hasAccess()&&nScan()){const st=nRestore();show('home');if(st&&st.t==='st')nst(st);setTimeout(nOpen,60);setTimeout(()=>{likedSync();likesTake();meSync();tapsTake();if(SN.calm)calmSet(SN.calm())},80)}else show('welcome');setTimeout(nUpdate,1500)}

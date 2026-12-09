@@ -1,0 +1,50 @@
+name: Build Sonata Test (laptop)
+
+# Builds "Sonata Test" for Windows from the waiting branch (next): a separate app beside the real Sonata for PC.
+# Always at one link (a pre-release, ignored by update checks):
+# https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-test-latest/Sonata-Test-Setup.exe
+on:
+  push:
+    branches: [next]
+    paths:
+      - 'pc/**'
+      - '.github/workflows/pc-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pc/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # A separate app: its own name, ID and settings folder, so it never touches the real Sonata for PC
+      - name: Make it Sonata Test
+        run: |
+          node -e "const f='package.json',p=require('./'+f);p.name='sonata-pc-test';p.productName='Sonata Test';p.version='1.0.0-test.${{ github.run_number }}';Object.assign(p.build,{appId:p.build.appId+'.test',productName:'Sonata Test'});Object.assign(p.build.nsis,{shortcutName:'Sonata Test',artifactName:'Sonata-Test-Setup.exe'});require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+
+      - name: Build the installer
+        run: npm run dist
+
+      - name: Publish the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete pc-test-latest --cleanup-tag -y || true
+          printf 'Sonata Test for PC, build %s (%s). Installs beside the real Sonata for PC.' "${{ github.run_number }}" "$(git log -1 --format=%s | head -c 200)" > ../pc-test-notes.md
+          gh release create pc-test-latest dist/Sonata-Test-Setup.exe --prerelease --latest=false --target "${{ github.sha }}" --title "Sonata Test for PC (newest test build)" --notes-file ../pc-test-notes.md
