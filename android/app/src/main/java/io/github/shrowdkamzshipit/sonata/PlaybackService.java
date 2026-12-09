@@ -71,7 +71,7 @@ public class PlaybackService extends MediaSessionService {
     private final Runnable hibernate = () -> {
         if (player == null || player.getPlayWhenReady() || player.getMediaItemCount() == 0) return;
         if (player.getPlaybackState() == Player.STATE_IDLE) return;
-        if (Jam.cur != null || (Cast.cur != null && Cast.cur.casting())) return; // those need the player ready
+        if (Jam.cur != null || (Cast.cur != null && Cast.cur.casting()) || Dlna.on()) return; // those need the player ready
         player.stop();
     };
     private int errorsInARow = 0;

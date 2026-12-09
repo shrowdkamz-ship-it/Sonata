@@ -211,6 +211,7 @@ public class MainActivity extends Activity {
         near.port(); // start listening for friends right away
         Notify.clear(this);
         Cast.init(this, this::emit, near);
+        Dlna.init(this, this::emit, near); // TVs without Google Cast
         android.content.IntentFilter pf = new android.content.IntentFilter();
         pf.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         pf.addAction(Intent.ACTION_BATTERY_LOW);
@@ -854,6 +855,10 @@ public class MainActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(android.view.KeyEvent e) {
         int k = e.getKeyCode();
+        if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) && Dlna.on()) {
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) Dlna.cur.volumeKey(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
+            return true;
+        }
         if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) && Cast.cur != null && Cast.cur.casting()) {
             if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) Cast.cur.volumeKey(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
             return true;
@@ -958,27 +963,43 @@ public class MainActivity extends Activity {
                 p.prepare();
                 p.setPlayWhenReady(play);
                 if (Cast.cur != null && Cast.cur.casting()) Cast.cur.bindLocal();
+                if (Dlna.on()) Dlna.cur.bindLocal();
             });
         }
 
         // ---------- Play on TV ----------
-        @JavascriptInterface public boolean castAvailable() { return Cast.cur != null; }
-        @JavascriptInterface public void castScan(boolean hard) { if (Cast.cur != null) Cast.cur.scan(hard); }
+        @JavascriptInterface public boolean castAvailable() { return Cast.cur != null || Dlna.cur != null; }
+        @JavascriptInterface public void castScan(boolean hard) {
+            if (Cast.cur != null) Cast.cur.scan(hard);
+            if (hard && Dlna.cur != null) Dlna.cur.scan(); // DLNA TVs: only while the TV list is open
+        }
         @JavascriptInterface public void castScanStop() { if (Cast.cur != null && !Cast.cur.casting()) Cast.cur.stopScan(); }
         @JavascriptInterface public void castSelect(String id, String phoneName) {
-            Cast c = Cast.cur;
-            if (c == null) return;
             if (Jam.cur != null) {
                 emit("{\"t\":\"cast\",\"st\":\"jam\"}");
                 return;
             }
+            if (id != null && id.startsWith("dlna:")) {
+                if (Cast.cur != null && Cast.cur.casting()) Cast.cur.stop();
+                if (Dlna.cur != null) Dlna.cur.select(id);
+                return;
+            }
+            if (Dlna.on()) Dlna.cur.stop();
+            Cast c = Cast.cur;
+            if (c == null) return;
             c.phoneName = phoneName == null ? "" : phoneName;
             c.select(id);
         }
-        @JavascriptInterface public void castStop() { if (Cast.cur != null) Cast.cur.stop(); }
-        @JavascriptInterface public void castVolume(double v) { if (Cast.cur != null) Cast.cur.volume(v); }
+        @JavascriptInterface public void castStop() {
+            if (Dlna.on()) Dlna.cur.stop();
+            if (Cast.cur != null) Cast.cur.stop();
+        }
+        @JavascriptInterface public void castVolume(double v) {
+            if (Dlna.on()) Dlna.cur.volume(v);
+            else if (Cast.cur != null) Cast.cur.volume(v);
+        }
         @JavascriptInterface public void castExtra(String id, String json) { if (Cast.cur != null && id != null) Cast.cur.extra(id, json); }
-        @JavascriptInterface public String castState() { return Cast.cur == null ? "{}" : Cast.cur.stateJson(); }
+        @JavascriptInterface public String castState() { return Dlna.on() ? Dlna.cur.stateJson() : Cast.cur == null ? "{}" : Cast.cur.stateJson(); }
 
         @JavascriptInterface public void skipTo(int index) {
             if (Jam.guest()) return; // during a Jam the Jam decides what plays
@@ -1370,7 +1391,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void setSpeed(float speed) {
             // during a Jam the Jam sets the speed (to keep phones in step); on a TV it stays normal
-            if (Jam.cur != null || (Cast.cur != null && Cast.cur.casting())) return;
+            if (Jam.cur != null || (Cast.cur != null && Cast.cur.casting()) || Dlna.on()) return;
             onPlayer(p -> p.setPlaybackSpeed(Math.max(0.25f, Math.min(4f, speed))));
         }
 
@@ -1387,7 +1408,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void setSkipSilence(boolean on) {
             // during a Jam (or while playing on a TV) skipping silence would put this phone out of step
-            boolean off = Jam.cur != null || (Cast.cur != null && Cast.cur.casting());
+            boolean off = Jam.cur != null || (Cast.cur != null && Cast.cur.casting()) || Dlna.on();
             onPlayer(p -> p.setSkipSilenceEnabled(on && !off));
         }
 

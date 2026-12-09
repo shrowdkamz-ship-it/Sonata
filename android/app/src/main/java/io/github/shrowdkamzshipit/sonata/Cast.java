@@ -135,9 +135,11 @@ final class Cast {
         });
     }
 
-    private void sendDevices() {
+    void sendDevices() {
         try {
             JSONArray a = new JSONArray();
+            Dlna d = Dlna.cur;
+            if (d != null) d.addTo(a); // TVs without Google Cast (they play in their own music player)
             for (MediaRouter.RouteInfo r : router.getRoutes()) {
                 if (r.isDefaultOrBluetooth() || !r.isEnabled() || !r.matchesSelector(anyCast)) continue;
                 a.put(new JSONObject().put("id", r.getId()).put("n", r.getName()).put("d", r.getDescription() == null ? "" : r.getDescription())

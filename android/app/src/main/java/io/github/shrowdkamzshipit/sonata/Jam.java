@@ -107,7 +107,7 @@ final class Jam {
     private static android.net.wifi.WifiManager.WifiLock wifiLock;
 
     @SuppressWarnings("deprecation")
-    private static synchronized void keepAwake(Context ctx, boolean on) {
+    static synchronized void keepAwake(Context ctx, boolean on) {
         try {
             if (on) {
                 if (wifiLock == null) {
@@ -938,12 +938,14 @@ final class Jam {
     // ==================== sharing song files with the Jam ====================
 
     /** Sends one of this phone's songs (or its cover) to a phone in the Jam. Supports jumping ahead (Range). */
-    static void serveFile(Context ctx, Socket sock, String path, String range) throws Exception {
+    static void serveFile(Context ctx, Socket sock, String path, String range, boolean head) throws Exception {
         OutputStream o = sock.getOutputStream();
         Jam j = cur;
-        String[] parts = path.split("/"); // "", "jam"|"cast", "file"|"art", token, id
-        String castTok = Cast.token;
-        boolean ok = parts.length >= 5 && (parts[1].equals("cast") ? castTok != null && castTok.equals(parts[3]) : j != null && j.token.equals(parts[3]));
+        String[] parts = path.split("/"); // "", "jam"|"cast"|"dlna", "file"|"art", token, id
+        String castTok = Cast.token, dlnaTok = Dlna.token;
+        boolean dlna = parts.length >= 2 && parts[1].equals("dlna");
+        boolean ok = parts.length >= 5 && (parts[1].equals("cast") ? castTok != null && castTok.equals(parts[3])
+                : dlna ? dlnaTok != null && dlnaTok.equals(parts[3]) : j != null && j.token.equals(parts[3]));
         if (!ok) {
             o.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
             return;
@@ -955,8 +957,10 @@ final class Jam {
                 o.write("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
                 return;
             }
-            o.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-            o.write(b);
+            o.write(("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: " + b.length + "\r\n"
+                    + (dlna ? "transferMode.dlna.org: Interactive\r\ncontentFeatures.dlna.org: DLNA.ORG_PN=JPEG_TN;DLNA.ORG_OP=00;DLNA.ORG_CI=1\r\n" : "")
+                    + "Connection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            if (!head) o.write(b);
             return;
         }
         Uri u = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id);
@@ -985,8 +989,14 @@ final class Jam {
         h.append("Content-Type: ").append(mime == null ? "audio/mpeg" : mime).append("\r\nAccept-Ranges: bytes\r\n");
         if (len >= 0) h.append("Content-Length: ").append(len).append("\r\n");
         if (partial) h.append("Content-Range: bytes ").append(start).append("-").append(end).append("/").append(size).append("\r\n");
+        // TVs playing over DLNA want to be told how the file can be played (streamed, with jumping ahead)
+        if (dlna) h.append("transferMode.dlna.org: Streaming\r\ncontentFeatures.dlna.org: ").append(Dlna.features(mime == null ? "audio/mpeg" : mime)).append("\r\n");
         h.append("Access-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n");
         o.write(h.toString().getBytes(StandardCharsets.UTF_8));
+        if (head) {
+            o.flush();
+            return;
+        }
         try (InputStream in = ctx.getContentResolver().openInputStream(u)) {
             if (in == null) return;
             long skipped = 0;

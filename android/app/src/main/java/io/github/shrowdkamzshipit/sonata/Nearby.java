@@ -194,8 +194,9 @@ class Nearby {
                 sendCover(sock, path.substring(7));
                 return;
             }
-            if (path.startsWith("/jam/file/") || path.startsWith("/jam/art/") || path.startsWith("/cast/file/") || path.startsWith("/cast/art/")) {
-                Jam.serveFile(ctx, sock, path.split("\\?")[0], range);
+            if (path.startsWith("/jam/file/") || path.startsWith("/jam/art/") || path.startsWith("/cast/file/") || path.startsWith("/cast/art/")
+                    || path.startsWith("/dlna/file/") || path.startsWith("/dlna/art/")) {
+                Jam.serveFile(ctx, sock, path.split("\\?")[0], range, first.startsWith("HEAD"));
                 return;
             }
             String out = "{}";

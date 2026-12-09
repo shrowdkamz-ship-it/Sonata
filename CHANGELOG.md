@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.4
+- **Play on TV now works on TVs without Google Cast**: most Samsung, LG, Sony, Hisense and other smart TVs, using DLNA. They appear in Play on TV with a **Music** tag. The TV plays the song in its own music player (cover, song and artist), and your phone is the remote: play, pause, skip, seek and the TV's volume (the phone's volume buttons too). Google Cast TVs keep Sonata's full screen and are tagged **Full screen**. Keep Sonata running while playing on a Music TV: the music comes from your phone.
+- A TV that can do both shows up once, as the Google Cast one.
+
 ## 1.1.3
 - **Fixed: handing the Jam between a phone and a laptop.** Phone to laptop: the phone's music stopped (it miscalculated the laptop's clock). Laptop to phone: both ended up hosting and played different songs (the phone was slow to read messages containing letters like é or “curly quotes”, so the laptop gave up waiting). Both are fixed.
 - The same slow-reading problem could also delay song offers and Jam requests with such letters in the titles or lyrics. Fixed.
