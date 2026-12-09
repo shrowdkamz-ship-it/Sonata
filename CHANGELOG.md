@@ -6,6 +6,7 @@ Every version stays available on the [Releases page](https://github.com/shrowdka
 - **Fixed: handing the Jam between a phone and a laptop.** Phone to laptop: the phone's music stopped (it miscalculated the laptop's clock). Laptop to phone: both ended up hosting and played different songs (the phone was slow to read messages containing letters like é or “curly quotes”, so the laptop gave up waiting). Both are fixed.
 - The same slow-reading problem could also delay song offers and Jam requests with such letters in the titles or lyrics. Fixed.
 - **Surround for up to 7.** Two new spots, **Side left** and **Side right**, between the front and the back, so 7 phones (or laptops) can each play their part.
+- **Fixed: a device in a Jam endlessly trying to catch up.** When a device fell out of time, it kept jumping to where it should be, landing slightly off each time on Wi-Fi, and jumping again. Now it only jumps for big gaps (at most 3 times in 30 seconds), waits for the music to settle before checking again, ignores one-off shaky readings, and closes small gaps by playing a touch faster or slower, which you can't hear.
 
 ## 1.1.2
 - **Fixed: the host couldn't reorder the Jam queue.** Dragging a song by its handle now works. Before, it only worked until the first song finished, and the queue's updates kept cancelling the drag. A song can't be dropped above the one that's playing; it goes next instead.

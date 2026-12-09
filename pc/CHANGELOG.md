@@ -8,6 +8,7 @@ Windows may say "Windows protected your PC" the first time, because the app isn'
 - **Fixed: the background didn't follow the cover in a Jam.** For songs coming from another device, the laptop couldn't read the cover's colours, so the old colours stayed. Now it matches.
 - **Fixed: handing the Jam between a laptop and a phone** (the phone side of this is in Sonata 1.1.3 for phones: update both).
 - **Surround for up to 7.** Two new spots, **Side left** and **Side right**, between the front and the back, so 7 phones (or laptops) can each play their part.
+- **Fixed: a device in a Jam endlessly trying to catch up.** When a device fell out of time, it kept jumping to where it should be, landing slightly off each time on Wi-Fi, and jumping again. Now it only jumps for big gaps (at most 3 times in 30 seconds), waits for the music to settle before checking again, ignores one-off shaky readings, and closes small gaps by playing a touch faster or slower, which you can't hear.
 
 ## 1.1.2
 - **Surround on the laptop.** In a Jam, the laptop can now be one of the speakers: open the Jam, tap Surround and pick where it sits (front left, front right, back left, back right or centre). Picking 3D or 8D takes it back out of Surround.

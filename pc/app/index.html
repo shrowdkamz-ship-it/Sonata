@@ -1507,7 +1507,7 @@ if(PC&&PC.jam)PCJ=(()=>{
  function tokens(){J.tokens(R?[R.tok]:[])}
  function quiet(){if(R)R.quiet=T()+400}
  function srcOf(it){if(me&&it.by===me.i&&shareFp[it.id])return pcUrl(shareFp[it.id]);return 'media://jam/'+encodeURIComponent(`http://${it.oh}:${+it.op}/jam/file/${R.tok}/${String(it.id).replace(/\D/g,'')}`)}
- function loadInto(it,posMs,play){const a=au;a.crossOrigin='anonymous';quiet();if(xfading)stopFade();A.forEach(x=>{if(x!==a)x.pause()});a.pause();a._bad=false;if(a._u){URL.revokeObjectURL(a._u);a._u=null}a.src=srcOf(it);a.defaultPlaybackRate=a.playbackRate=1;if(R)R.speed=1;
+ function loadInto(it,posMs,play){const a=au;if(R){R.dw=[];R.settle=T()+1000}a.crossOrigin='anonymous';quiet();if(xfading)stopFade();A.forEach(x=>{if(x!==a)x.pause()});a.pause();a._bad=false;if(a._u){URL.revokeObjectURL(a._u);a._u=null}a.src=srcOf(it);a.defaultPlaybackRate=a.playbackRate=1;if(R)R.speed=1;
   const go=()=>{try{if(posMs>0)a.currentTime=posMs/1000}catch{}if(play){quiet();a.play().catch(()=>{})}};if(posMs>0)a.addEventListener('loadedmetadata',go,{once:true});else go()}
  // a user pause on a guest PC (not one the Jam did) keeps this PC paused until they press play again
  A.forEach(el=>{el.addEventListener('pause',()=>{if(R&&!R.host&&el===au&&T()>R.quiet)R.localPause=true});el.addEventListener('play',()=>{if(R&&!R.host&&el===au&&T()>R.quiet)R.localPause=false})});
@@ -1611,12 +1611,15 @@ if(PC&&PC.jam)PCJ=(()=>{
   if(R.localPause||!st.playing){if(!a.paused){quiet();a.pause()}rate(1);return}
   if(a.paused){quiet();a.play().catch(()=>{});return}
   if(a.readyState<3||a.seeking)return;
-  const drift=a.currentTime*1000-target(st),now=T();
-  if(R.afterSeek){R.afterSeek=false;R.lead=Math.max(100,Math.min(4000,R.lead-drift))}
-  if(Math.abs(drift)>400&&now-R.lastSeek>2500){a.currentTime=Math.max(0,target(st)+R.lead)/1000;rate(1);R.lastSeek=now;R.afterSeek=true}
-  else if(Math.abs(drift)>400)rate(drift>0?.96:1.04);
-  else if(Math.abs(drift)>15)rate(1-Math.max(-.04,Math.min(.04,drift/1200)));
-  else rate(1)}
+  // staying in time: the middle of the last few readings, a pause to settle after a jump, at most 3 jumps in 30 s,
+  // and small gaps closed by playing a touch faster or slower (never a jump loop)
+  const now=T();if(now<(R.settle||0))return;const W=R.dw||(R.dw=[]);W.push(a.currentTime*1000-target(st));if(W.length>5)W.shift();if(W.length<3)return;
+  const drift=W.slice().sort((x,y)=>x-y)[W.length>>1];
+  if(R.afterSeek){R.afterSeek=false;R.lead=Math.max(0,Math.min(3000,R.lead-drift*.7))}
+  if(now-(R.seekWin||0)>30000){R.seekWin=now;R.seeks=0}
+  if(Math.abs(drift)>1500&&(R.seeks||0)<3){a.currentTime=Math.max(0,target(st)+R.lead)/1000;rate(1);R.seeks=(R.seeks||0)+1;R.lastSeek=now;R.afterSeek=true;R.fixing=false;R.dw=[];R.settle=now+1500;return}
+  if(Math.abs(drift)>60)R.fixing=true;else if(Math.abs(drift)<15)R.fixing=false;
+  rate(R.fixing?1-Math.round(Math.max(-.05,Math.min(.05,drift/1500))*100)/100:1)}
 
  /* ---------- leaving ---------- */
  function end(why){const r=R;if(!r)return;R=null;pcSpot(0);if(typeof mySpot!=='undefined')mySpot=0;clearInterval(r.tick);clearInterval(r.cor);A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=1});

@@ -86,6 +86,12 @@ final class Jam {
     private float speedNow = 1f;
     private long lastSeek = 0, seekLead = 300;
     private boolean afterSeek = false;
+    // staying in time: the middle of the last few readings (one shaky reading can't set it off), a pause to settle after a
+    // jump, at most a few jumps a while, and small gaps closed by playing a touch faster or slower instead of jumping
+    private final long[] driftWin = new long[5];
+    private int driftN = 0, seekCount = 0;
+    private long settleUntil = 0, seekWindowStart = 0;
+    private boolean fixing = false;
 
     private Jam(Context ctx, Nearby near, Consumer<String> emit, JSONObject me, boolean host, String token) {
         this.ctx = ctx.getApplicationContext();
@@ -817,6 +823,8 @@ final class Jam {
             ExoPlayer p = player();
             if (p != null && curItem != null && !key.equals(loadedKey)) {
                 loadedKey = key;
+                driftN = 0; // a new song: start the readings fresh, after it settles
+                settleUntil = SystemClock.elapsedRealtime() + 1000;
                 p.setMediaItem(mediaItem(curItem), Math.max(0, target(st) + 250));
                 p.prepare();
                 p.setPlayWhenReady(st.optBoolean("playing") && !localPause);
@@ -848,25 +856,42 @@ final class Jam {
                 } else {
                     if (!p.getPlayWhenReady()) p.play();
                     if (p.getPlaybackState() == Player.STATE_READY && p.isPlaying()) {
-                        long drift = p.getCurrentPosition() - target(st);
                         long now = SystemClock.elapsedRealtime();
-                        if (afterSeek) {
-                            // the first look after a jump: if we still landed behind (or ahead), aim further (or less) next time
-                            afterSeek = false;
-                            seekLead = Math.max(100, Math.min(4000, seekLead - drift));
+                        if (now >= settleUntil) {
+                            driftWin[driftN % driftWin.length] = p.getCurrentPosition() - target(st);
+                            driftN++;
+                            if (driftN >= 3) {
+                                int n = Math.min(driftN, driftWin.length);
+                                long[] w = java.util.Arrays.copyOf(driftWin, n);
+                                java.util.Arrays.sort(w);
+                                long drift = w[n / 2];
+                                if (afterSeek) {
+                                    // the first settled look after a jump: learn how far ahead to aim next time (gently)
+                                    afterSeek = false;
+                                    seekLead = Math.max(0, Math.min(3000, seekLead - drift * 7 / 10));
+                                }
+                                if (now - seekWindowStart > 30_000) {
+                                    seekWindowStart = now;
+                                    seekCount = 0;
+                                }
+                                if (Math.abs(drift) > 1500 && seekCount < 3) {
+                                    p.seekTo(Math.max(0, target(st) + seekLead));
+                                    setSpeed(p, 1f);
+                                    seekCount++;
+                                    lastSeek = now;
+                                    afterSeek = true;
+                                    fixing = false;
+                                    driftN = 0;
+                                    settleUntil = now + 1500;
+                                } else {
+                                    // start fixing past 60 ms, stop once within 15 ms (so it doesn't flutter around the line)
+                                    if (Math.abs(drift) > 60) fixing = true;
+                                    else if (Math.abs(drift) < 15) fixing = false;
+                                    // in steps of 1% (not a new speed 5 times a second: some phones stumble each time the speed changes)
+                                    setSpeed(p, fixing ? 1f - Math.round(Math.max(-0.05f, Math.min(0.05f, drift / 1500f)) * 100f) / 100f : 1f);
+                                }
+                            }
                         }
-                        if (Math.abs(drift) > 400 && now - lastSeek > 2500) {
-                            p.seekTo(target(st) + seekLead);
-                            setSpeed(p, 1f);
-                            lastSeek = now;
-                            afterSeek = true;
-                        } else if (Math.abs(drift) > 400) {
-                            // just jumped: catch up smoothly instead of jumping again
-                            setSpeed(p, drift > 0 ? 0.96f : 1.04f);
-                        } else if (Math.abs(drift) > 15) {
-                            // close: play up to 4% faster or slower until it lines up (too little to hear)
-                            setSpeed(p, 1f - Math.max(-0.04f, Math.min(0.04f, drift / 1200f)));
-                        } else setSpeed(p, 1f);
                     }
                 }
             }
