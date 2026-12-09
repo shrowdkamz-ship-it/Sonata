@@ -1,11 +1,11 @@
 name: Build Sonata Test (laptop)
 
-# Builds "Sonata Test" for Windows from the waiting branch (next): a separate app beside the real Sonata for PC.
+# Builds "Sonata Test" for Windows in the private Sonata-Test repository (a copy of the waiting branch): a separate app beside the real Sonata for PC.
 # Always at one link (a pre-release, ignored by update checks):
-# https://github.com/shrowdkamz-ship-it/Sonata/releases/download/pc-test-latest/Sonata-Test-Setup.exe
+# https://github.com/shrowdkamz-ship-it/Sonata-Test/releases/download/pc-test-latest/Sonata-Test-Setup.exe
 on:
   push:
-    branches: [next]
+    branches: [main]
     paths:
       - 'pc/**'
       - '.github/workflows/pc-test.yml'
@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   build:
+    # only runs in the Sonata-Test repository
+    if: github.repository == 'shrowdkamz-ship-it/Sonata-Test'
     runs-on: windows-latest
     defaults:
       run:

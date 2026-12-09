@@ -16,6 +16,8 @@ permissions:
 
 jobs:
   build:
+    # only runs in the Sonata repository
+    if: github.repository == 'shrowdkamz-ship-it/Sonata'
     runs-on: windows-latest
     defaults:
       run:

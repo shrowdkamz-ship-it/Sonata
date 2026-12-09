@@ -20,6 +20,8 @@ permissions:
 
 jobs:
   build:
+    # only runs in the Sonata repository
+    if: github.repository == 'shrowdkamz-ship-it/Sonata'
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.SONATA_KEYSTORE_B64 != '' && secrets.SONATA_STORE_PASSWORD != '' }}

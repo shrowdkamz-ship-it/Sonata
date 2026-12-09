@@ -1,11 +1,11 @@
 name: Build Sonata Test (phone)
 
-# Builds "Sonata Test" from the waiting branch (next): a separate app that installs beside the real Sonata,
+# Builds "Sonata Test" in the private Sonata-Test repository (a copy of the waiting branch): a separate app that installs beside the real Sonata,
 # so changes can be tried before they're released. Always at one link (a pre-release, so update banners ignore it):
-# https://github.com/shrowdkamz-ship-it/Sonata/releases/download/test-latest/sonata-test.apk
+# https://github.com/shrowdkamz-ship-it/Sonata-Test/releases/download/test-latest/sonata-test.apk
 on:
   push:
-    branches: [next]
+    branches: [main]
     paths:
       - 'index.html'
       - 'vendor/**'
@@ -20,14 +20,12 @@ permissions:
 
 jobs:
   build:
+    # only runs in the Sonata-Test repository
+    if: github.repository == 'shrowdkamz-ship-it/Sonata-Test'
     runs-on: ubuntu-latest
     env:
-      HAS_KEY: ${{ secrets.SONATA_KEYSTORE_B64 != '' && secrets.SONATA_STORE_PASSWORD != '' }}
+      HAS_KEY: 'true' # test builds sign with the test-only key kept in Sonata-Test (test-signing/)
     steps:
-      - name: Waiting for the signing secrets
-        if: env.HAS_KEY != 'true'
-        run: echo "::notice::Add the SONATA_KEYSTORE_B64 and SONATA_STORE_PASSWORD secrets, then run this workflow again."
-
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
 
@@ -50,9 +48,9 @@ jobs:
 
       - name: Restore signing key
         if: env.HAS_KEY == 'true'
-        env:
-          KEYSTORE_B64: ${{ secrets.SONATA_KEYSTORE_B64 }}
-        run: echo "$KEYSTORE_B64" | base64 -d > android/sonata.jks
+        run: |
+          cp test-signing/test.jks android/sonata.jks
+          echo "TEST_PW=$(cat test-signing/password.txt)" >> "$GITHUB_ENV"
 
       - name: Work out the version
         run: echo "V=test.${{ github.run_number }}" >> "$GITHUB_ENV"
@@ -61,7 +59,7 @@ jobs:
         if: env.HAS_KEY == 'true'
         working-directory: android
         env:
-          SONATA_STORE_PASSWORD: ${{ secrets.SONATA_STORE_PASSWORD }}
+          SONATA_STORE_PASSWORD: ${{ env.TEST_PW }}
           SONATA_VERSION_CODE: ${{ github.run_number }}
           SONATA_VERSION_NAME: ${{ env.V }}
         run: |
