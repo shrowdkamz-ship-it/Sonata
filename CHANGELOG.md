@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.7
+- **Drag songs in playlists.** When a playlist is in custom order, every song has a handle on the right: grab it and drag the song where you want it. No need to go into Edit first.
+
 ## 1.1.6
 - **Fixed: couldn't stop playing on a "Music" TV.** Tapping Stop playing on TV told the TV to stop but left your phone muted, still "playing" silently. Now it stops cleanly and the music comes back on your phone.
 

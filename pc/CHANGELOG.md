@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.4
+- **Drag songs in playlists.** When a playlist is in custom order, every song has a handle on the right: grab it and drag the song where you want it. No need to go into Edit first.
+
 ## 1.1.3
 - **Fixed: the background didn't follow the cover in a Jam.** For songs coming from another device, the laptop couldn't read the cover's colours, so the old colours stayed. Now it matches.
 - **Fixed: handing the Jam between a laptop and a phone** (the phone side of this is in Sonata 1.1.3 for phones: update both).
