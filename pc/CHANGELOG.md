@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.5
+- **Fixed: the – button took about 3 seconds.** Sonata now minimises the moment you click it, and the song's cover shrinks into the floating bubble on its way. The animation is prepared in advance, so nothing waits for it; if it isn't ready, the bubble just bounces in.
+- **Fixed: the background mixing old songs' colours.** When you came back to Sonata after it played in the background, the moving background could stay stuck on a blend of earlier songs' colours. It now catches up with the song that's playing.
+
 ## 1.1.4
 - **Drag songs in playlists.** When a playlist is in custom order, every song has a handle on the right: grab it and drag the song where you want it. No need to go into Edit first.
 
