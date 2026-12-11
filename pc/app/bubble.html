@@ -12,7 +12,7 @@ button{font:inherit;border:0;cursor:pointer;background:transparent;color:inherit
 #b{position:absolute;left:8px;top:8px;width:68px;height:68px;border-radius:50%;background:#15121f;box-shadow:0 8px 20px rgba(0,0,0,.45),0 0 0 3px rgba(201,194,255,.2);display:grid;place-items:center;cursor:grab;transition:transform .15s}
 #b:hover{transform:scale(1.05)}
 /* the x: hides the bubble until Sonata is minimised again */
-#x{position:absolute;right:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#2c2838;color:#e8e8ee;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.14);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;z-index:2}
+#x{position:absolute;left:56px;top:2px;width:24px;height:24px;border-radius:50%;background:#2c2838;color:#e8e8ee;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5),0 0 0 1.5px rgba(255,255,255,.14);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;z-index:2}
 body:not(.bar):hover #x,#x:focus-visible{opacity:1;transform:none}#x:hover{background:#c42b1c;color:#fff}body.bar #x{display:none}
 /* appearing: a bounce in, or a soft landing after Sonata shrank into it */
 #b.pop{animation:bpop .42s cubic-bezier(.3,1.5,.5,1)}@keyframes bpop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}

@@ -368,17 +368,27 @@ function bubSide() {
 function bubSend(extra) {
   if (bub && !bub.isDestroyed()) bub.webContents.send('bub:state', { ...bubSt, mode: bubMode, side: bubSide(), ...(extra || {}) });
 }
+// Windows can refuse to make a non-resizable window smaller (bar back to bubble): allow it for a moment.
+// The shape keeps clicks only on what you can see, so a too-wide window never blocks what's behind it.
+function bubFit(b) {
+  bub.setResizable(true);
+  bub.setBounds(b);
+  bub.setResizable(false);
+  try {
+    if (process.platform !== 'darwin') bub.setShape(bubMode === 'bubble' ? [{ x: 0, y: 0, width: BUB.w, height: BUB.h }] : [{ x: 0, y: 0, width: BAR.w, height: BAR.h }]);
+  } catch {}
+}
 function bubPlace() {
   if (!bub || bub.isDestroyed()) return;
   const p = bubHome();
-  if (bubMode === 'bubble') bub.setBounds({ x: p.x, y: p.y, width: BUB.w, height: BUB.h });
+  if (bubMode === 'bubble') bubFit({ x: p.x, y: p.y, width: BUB.w, height: BUB.h });
   else {
     const a = bubArea(p.x, p.y);
     // the bar opens from the bubble towards the middle of the screen
     let x = bubSide() === 'left' ? p.x : p.x + BUB.w - BAR.w;
     x = Math.max(a.x + 4, Math.min(x, a.x + a.width - BAR.w - 4));
     const y = Math.max(a.y + 4, Math.min(p.y - (BAR.h - BUB.h) / 2, a.y + a.height - BAR.h - 4));
-    bub.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
+    bubFit({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
   }
 }
 // force: Sonata was just minimised (Windows doesn't always say "minimised" yet at that moment)
