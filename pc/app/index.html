@@ -1166,10 +1166,10 @@ postMessage('hi')`;
  }catch(e){flowW=false}}
 function flowKick(){
  if(flowW){const on=flowOn(),cv=on?flowCanvas():null,act=cv?+cv.dataset.fi:-1,size=cv?flowSize(cv):null,key=act+'|'+size;
-  if(key!==flowSent){flowSent=key;flowW.postMessage({on:!!cv,act,size,cols:flowColsNow()})}return}
+  if(key!==flowSent){flowSent=key;flowW.postMessage({on:!!cv,act,size,cols:flowColsNow()});if(cv)flowColour()}return}
  if(!flowRaf&&flowOn())flowRaf=requestAnimationFrame(flowDraw)}
 // the song's colours fade over about half a second, so keep the thread's copy fresh while that happens
-let flowColTm=0;function flowColour(){if(!flowW)return;clearInterval(flowColTm);let n=0;flowColTm=setInterval(()=>{if(flowW&&flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()});if(++n>=8)clearInterval(flowColTm)},150)}
+let flowColTm=0;function flowColour(){if(!flowW)return;clearInterval(flowColTm);let n=0;flowColTm=setInterval(()=>{if(flowW&&flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()});if(++n>=12)clearInterval(flowColTm)},150)}
 new MutationObserver(flowColour).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
 function flowDraw(t){flowRaf=0;if(!flowOn()||flowW)return;const cv=flowCanvas();if(cv&&t-flowLast>=40){flowLast=t;
   if(!flowCols||t-flowColT>500){flowColT=t;flowCols=flowColsNow()}
@@ -1178,7 +1178,7 @@ function flowDraw(t){flowRaf=0;if(!flowOn()||flowW)return;const cv=flowCanvas();
  flowRaf=requestAnimationFrame(flowDraw)}
 document.addEventListener('visibilitychange',flowKick);addEventListener('resize',flowKick);['pl','ly'].forEach(id=>{const e=$('#'+id);if(e)new MutationObserver(flowKick).observe(e,{attributes:true,attributeFilter:['hidden']})});flowRM.addEventListener&&flowRM.addEventListener('change',flowKick);
 new MutationObserver(flowKick).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-setInterval(()=>{if(flowW)flowKick()},1000); // catches the player moving between views
+setInterval(()=>{if(!flowW)return;flowKick();if(flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()})},1000); // (the colours are re-read every second too, so they can't get stuck on an old song's) // catches the player moving between views
 flowSet();flowStart();
 $('#s-sleep').onclick=()=>sheet({title:'Sleep timer',items:[['Off',()=>setSleep(0)],['15 minutes',()=>setSleep(15)],['30 minutes',()=>setSleep(30)],['45 minutes',()=>setSleep(45)],['1 hour',()=>setSleep(60)],['At the end of this song',()=>setSleep('end')]]});
 $('#s-queue').onclick=()=>sheet({title:'Queue settings',sub:'What happens when you tap a song in a list',items:[[(cfg.qm==='all'?'✓  ':'')+'Play all songs in the list',()=>{cfg.qm='all';saveCfg();setUI()}],[(cfg.qm==='one'?'✓  ':'')+'Play only the song you tap',()=>{cfg.qm='one';saveCfg();setUI()}]]});

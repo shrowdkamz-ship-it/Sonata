@@ -305,6 +305,13 @@ app.whenReady().then(() => {
 
   // the bubble and the window buttons first, so a Wi-Fi problem can never take them down
   bubbleWire();
+  setTimeout(() => {
+    try {
+      shrPrepare();
+    } catch (e) {
+      console.error('shrink window', e);
+    }
+  }, 2500);
   ipcMain.on('sonata:winMin', () => minToBubble());
   ipcMain.on('sonata:winFull', (_e, on) => win && win.setFullScreen(!!on));
   ipcMain.on('sonata:winClose', () => win && win.close());
@@ -378,7 +385,7 @@ function bubPlace() {
 // pop: 'pop' bounces the bubble in, 'land' is the softer landing after Sonata shrank into it
 function bubbleMaybe(force, pop = 'pop') {
   if (!bubSt.has || !bubSt.playing || bubSt.off || bubGone) return;
-  if (!win || win.isDestroyed() || shr) return;
+  if (!win || win.isDestroyed() || shrBusy) return;
   if (!force && !(win.isMinimized() || !win.isVisible())) return;
   if (win.isFocused()) return;
   const was = !!(bub && !bub.isDestroyed() && bub.isVisible());
@@ -404,75 +411,68 @@ function bubbleMaybe(force, pop = 'pop') {
   bub.showInactive();
 }
 
-/* The – button: Sonata shrinks into the floating bubble (when the bubble is going to show).
-   A see-through window above everything plays it: a picture of Sonata shrinks into a circle where the bubble sits.
-   Without music playing (no bubble), Sonata simply minimises. */
-let shr = null;
-async function minToBubble() {
-  if (!win || win.isDestroyed()) return;
-  if (!(bubSt.has && bubSt.playing && !bubSt.off) || shr) {
-    win.minimize();
-    return;
-  }
-  const from = win.getContentBounds(), d = screen.getDisplayMatching(from).bounds, to = bubHome();
-  let shot = '';
-  try {
-    const img = await win.webContents.capturePage();
-    const w = img.getSize().width;
-    shot = 'data:image/jpeg;base64,' + (w > 1280 ? img.resize({ width: 1280 }) : img).toJPEG(75).toString('base64');
-  } catch {}
+/* The – button: Sonata minimises straight away and (when the bubble is going to show) the song's cover
+   shrinks into the spot where the bubble sits. The see-through window that plays this is made once, ahead of time,
+   so a click never waits for anything. If it isn't ready, Sonata simply minimises and the bubble bounces in. */
+let shr = null, shrReady = false, shrBusy = false;
+function shrPrepare() {
+  if (shr && !shr.isDestroyed()) return;
+  shrReady = false;
   const o = new BrowserWindow({
-    x: d.x, y: d.y, width: d.width, height: d.height, frame: false, transparent: true, resizable: false, movable: false, focusable: false,
+    width: 400, height: 300, frame: false, transparent: true, resizable: false, movable: false, focusable: false,
     skipTaskbar: true, alwaysOnTop: true, hasShadow: false, show: false, enableLargerThanScreen: true, title: 'Sonata',
-    webPreferences: { preload: path.join(__dirname, 'bubble-preload.js'), contextIsolation: true, sandbox: true, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'bubble-preload.js'), contextIsolation: true, sandbox: true, spellcheck: false, backgroundThrottling: false },
   });
   shr = o;
   o.setAlwaysOnTop(true, 'screen-saver');
   o.setIgnoreMouseEvents(true);
   o.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   o.webContents.on('will-navigate', (e) => e.preventDefault());
-  let ended = false;
-  const end = () => {
-    if (ended) return;
-    ended = true;
-    if (!o.isDestroyed()) o.destroy();
-    shr = null;
-    if (win && !win.isDestroyed()) {
-      if (win.isVisible() && !win.isMinimized()) win.minimize();
-      win.setOpacity(1); // (it's minimised by now, so this can't be seen; it comes back normally)
-    }
-    bubbleMaybe(true, 'land');
-  };
-  const guard = setTimeout(end, 3000);
-  o.on('closed', () => {
-    if (shr === o) shr = null;
-  });
-  // the picture is on screen at Sonata's size: hide the real window and start shrinking
-  o.webContents.ipc.on('shr:ready', () => {
-    if (ended || o.isDestroyed()) return;
-    o.showInactive();
-    setTimeout(() => {
-      if (ended || o.isDestroyed()) return;
-      if (win && !win.isDestroyed()) {
-        win.setOpacity(0);
-        win.minimize();
-      }
-      o.webContents.send('shr:run');
-    }, 40);
-  });
-  o.webContents.ipc.on('shr:done', () => {
-    clearTimeout(guard);
-    end();
-  });
   o.webContents.once('did-finish-load', () => {
-    o.webContents.send('shr:go', {
-      shot,
-      from: { x: from.x - d.x, y: from.y - d.y, w: from.width, h: from.height },
-      to: { x: to.x - d.x + 8, y: to.y - d.y + 8, w: 68, h: 68 },
-      ac: bubSt.ac || '',
-    });
+    shrReady = true;
+  });
+  o.webContents.ipc.on('shr:done', () => shrEnd());
+  o.on('closed', () => {
+    if (shr === o) {
+      shr = null;
+      shrReady = shrBusy = false;
+    }
   });
   o.loadURL('app://sonata/shrink.html');
+}
+let shrGuard = 0;
+function shrEnd() {
+  clearTimeout(shrGuard);
+  if (!shrBusy) return;
+  shrBusy = false;
+  if (shr && !shr.isDestroyed()) shr.hide();
+  if (win && !win.isDestroyed()) win.setOpacity(1); // (minimised by now, so this can't be seen)
+  bubbleMaybe(true, 'land');
+}
+function minToBubble() {
+  if (!win || win.isDestroyed()) return;
+  const will = bubSt.has && bubSt.playing && !bubSt.off;
+  if (!will || !shrReady || shrBusy || !shr || shr.isDestroyed()) {
+    win.minimize();
+    if (!shr || shr.isDestroyed()) shrPrepare();
+    return;
+  }
+  const from = win.getContentBounds(), d = screen.getDisplayMatching(from).bounds, to = bubHome();
+  shrBusy = true;
+  // the window goes at once; the cover carries on into the bubble
+  win.setOpacity(0);
+  win.minimize();
+  shr.setBounds({ x: d.x, y: d.y, width: d.width, height: d.height });
+  shr.webContents.send('shr:go', {
+    cover: bubSt.cover || '',
+    from: { x: from.x - d.x, y: from.y - d.y, w: from.width, h: from.height },
+    to: { x: to.x - d.x + 8, y: to.y - d.y + 8, w: 68, h: 68 },
+    ac: bubSt.ac || '',
+  });
+  setTimeout(() => {
+    if (shrBusy && shr && !shr.isDestroyed()) shr.showInactive();
+  }, 16);
+  shrGuard = setTimeout(shrEnd, 1200); // if the animation never reports back, show the bubble anyway
 }
 function bubbleHide() {
   if (bub && !bub.isDestroyed()) bub.hide();
