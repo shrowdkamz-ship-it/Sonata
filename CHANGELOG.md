@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.1.8
+- **Tap to connect works much better.** Two problems: Sonata told you to touch the *tops* of the phones, but on Android phones the NFC chip is in the middle of the *back*. And when both phones had the tap screen open, both just listened and neither answered, so it only worked by luck. Now the screen says **hold your phones back to back**, and each phone switches between listening and answering at random, so two phones find each other within a second or two.
+
 ## 1.1.7
 - **Drag songs in playlists.** When a playlist is in custom order, every song has a handle on the right: grab it and drag the song where you want it. No need to go into Edit first.
 

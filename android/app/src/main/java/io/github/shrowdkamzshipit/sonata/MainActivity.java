@@ -115,7 +115,9 @@ public class MainActivity extends Activity {
             reading = !reading;
             if (reading) readerOn();
             else readerOff();
-            main.postDelayed(this, reading ? 900 + rnd.nextInt(500) : 400 + rnd.nextInt(600));
+            // About half the time reading, half answering (a bit longer: the chip needs a moment to switch over),
+            // at random, so two phones on this screen soon land on opposite roles and find each other
+            main.postDelayed(this, reading ? 500 + rnd.nextInt(400) : 650 + rnd.nextInt(500));
         }
     };
 
