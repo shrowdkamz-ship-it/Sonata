@@ -5,6 +5,7 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 const { Net, onLan } = require('./net');
 const { Cast } = require('./cast');
+const id3 = require('./id3');
 
 // The app's own pages are served from app://sonata/, which behaves like a normal secure website
 // (saved data, folder access and online lyrics all work), but everything comes from inside the app.
@@ -329,6 +330,19 @@ app.whenReady().then(() => {
       return true;
     } catch {
       return false;
+    }
+  });
+
+  // Renaming a song also writes the new title into the file (MP3 only)
+  ipcMain.handle('sonata:tagTitle', async (_e, fp, t) => {
+    if (typeof fp !== 'string' || typeof t !== 'string' || !SONG.test(fp) || !allowed(fp)) return 'err';
+    t = t.trim().slice(0, 200);
+    if (!t) return 'err';
+    if (!/\.mp3$/i.test(fp)) return 'type';
+    try {
+      return id3.setTitle(path.resolve(fp), t) === 'ok' ? 'ok' : 'type';
+    } catch {
+      return 'err';
     }
   });
 

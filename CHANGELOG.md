@@ -3,7 +3,8 @@
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
 ## 1.1.9
-- **Rename songs.** In Track details, tap the title to give a song a new name. The new name stays even after restarting or rescanning, and shows everywhere in the app, in search and on the lock screen. Tap **Use this** next to the original title to undo it. The file on your device isn't changed.
+- **Rename songs.** In Track details, tap the title to give a song a new name. It shows everywhere in the app, in search and on the lock screen, and stays after restarting. For MP3 files the new name is written into the file too (your phone asks for permission first), so other apps see it as well. Tap **Use this** next to the original title to undo it.
+- **Select many songs in one go.** Press and hold a song, then slide your finger up or down over the others to select them all. Slide back to unselect. Hold near the top or bottom edge and the list scrolls for you. While selecting, hold and slide over picked songs to unpick them.
 
 ## 1.1.8
 - **Tap to connect works much better.** Two problems: Sonata told you to touch the *tops* of the phones, but on Android phones the NFC chip is in the middle of the *back*. And when both phones had the tap screen open, both just listened and neither answered, so it only worked by luck. Now the screen says **hold your phones back to back**, and each phone switches between listening and answering at random, so two phones find each other within a second or two.

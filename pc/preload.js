@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('SonataPC', {
   addFolder: () => ipcRenderer.invoke('sonata:addFolder'),
   removeFolder: (f) => ipcRenderer.invoke('sonata:removeFolder', String(f)),
   trash: (fp) => ipcRenderer.invoke('sonata:trash', String(fp)),
+  tagTitle: (fp, t) => ipcRenderer.invoke('sonata:tagTitle', String(fp), String(t)),
   // the floating bubble: what's playing goes to it, its buttons come back here
   bubble: {
     state: (st) => ipcRenderer.send('sonata:bubState', st),

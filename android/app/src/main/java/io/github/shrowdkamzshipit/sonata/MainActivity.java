@@ -76,7 +76,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3, REQ_WRITE = 4;
+    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3, REQ_WRITE = 4, REQ_TAG = 5, REQ_TAGPERM = 6;
     private static final int BG = 0xFF0F1014;
 
     private WebView web;
@@ -789,6 +789,65 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- writing a new title into the song file ----------
+    private String[] pendTag;
+    private final java.util.concurrent.ExecutorService tagExec = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private void tagTitle(String id, String title) {
+        pendTag = new String[]{id, title};
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_TAGPERM);
+            return;
+        }
+        tagExec.execute(() -> doTag(id, title, true));
+    }
+
+    private void emitTag(String id, boolean ok, String why) {
+        emit("{\"t\":\"tag\",\"id\":" + JSONObject.quote(id) + ",\"ok\":" + ok + ",\"why\":" + JSONObject.quote(why) + "}");
+    }
+
+    private void doTag(String id, String title, boolean mayAsk) {
+        final Uri u;
+        try { u = songUri(id); } catch (Exception e) { emitTag(id, false, "err"); return; }
+        String res;
+        try (android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(u, "rw")) {
+            if (pfd == null) { emitTag(id, false, "err"); return; }
+            // Only pfd closes the file; the streams just borrow it (closing them too would close it twice).
+            java.io.FileInputStream in = new java.io.FileInputStream(pfd.getFileDescriptor());
+            FileOutputStream out = new FileOutputStream(pfd.getFileDescriptor());
+            res = Id3.setTitle(in.getChannel(), out.getChannel(), title, getCacheDir());
+        } catch (SecurityException se) {
+            if (!mayAsk) { emitTag(id, false, "denied"); return; }
+            main.post(() -> askTagAccess(u, se));
+            return;
+        } catch (Exception e) {
+            emitTag(id, false, "err");
+            return;
+        }
+        if (!"ok".equals(res)) { emitTag(id, false, "type"); return; }
+        try {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.Audio.Media.TITLE, title);
+            getContentResolver().update(u, v, null, null);
+        } catch (Exception ignored) {
+        }
+        emitTag(id, true, "");
+    }
+
+    private void askTagAccess(Uri u, SecurityException se) {
+        String id = pendTag != null ? pendTag[0] : "";
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                PendingIntent request = MediaStore.createWriteRequest(getContentResolver(), Collections.singletonList(u));
+                startIntentSenderForResult(request.getIntentSender(), REQ_TAG, null, 0, 0, 0);
+            } else if (Build.VERSION.SDK_INT >= 29 && se instanceof android.app.RecoverableSecurityException) {
+                startIntentSenderForResult(((android.app.RecoverableSecurityException) se).getUserAction().getActionIntent().getIntentSender(), REQ_TAG, null, 0, 0, 0);
+            } else emitTag(id, false, "denied");
+        } catch (Exception e) {
+            emitTag(id, false, "denied");
+        }
+    }
+
     private void emitDeleted(boolean ok) {
         emit("{\"t\":\"del\",\"ok\":" + ok + "}");
     }
@@ -798,6 +857,10 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_DELETE) {
             emitDeleted(resultCode == RESULT_OK);
+        } else if (requestCode == REQ_TAG && pendTag != null) {
+            String[] pt = pendTag;
+            if (resultCode == RESULT_OK) tagExec.execute(() -> doTag(pt[0], pt[1], false));
+            else emitTag(pt[0], false, "denied");
         } else if (requestCode == REQ_FILE && fileCallback != null) {
             Uri[] result = null;
             if (resultCode == RESULT_OK && data != null) {
@@ -815,6 +878,12 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_TAGPERM && pendTag != null) {
+            String[] pt = pendTag;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) tagExec.execute(() -> doTag(pt[0], pt[1], false));
+            else emitTag(pt[0], false, "denied");
+            return;
+        }
         if (requestCode == REQ_WRITE) {
             boolean w = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             emit("{\"t\":\"wperm\",\"ok\":" + w + "}");
@@ -1436,6 +1505,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void del(String id) { main.post(() -> deleteSong(id)); }
+
+        @JavascriptInterface public void tagTitle(String id, String title) { main.post(() -> MainActivity.this.tagTitle(id, title)); }
 
         @JavascriptInterface public void openUrl(String url) { main.post(() -> openExternal(Uri.parse(url))); }
     }

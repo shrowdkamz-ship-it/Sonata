@@ -340,6 +340,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 :root.selm .r[data-i] .dt:before{content:"";width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--mu)}
 :root.selm .r[data-i].sel .dt:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
 :root.selm .r[data-i].sel{background:color-mix(in srgb,var(--ac) 14%,transparent);border-radius:16px}
+:root.selm .r[data-i].kc{box-shadow:inset 0 0 0 2px var(--ac)}
 :root.selm #bar,:root.selm #mini,:root.selm .fab,:root.selm #btt{display:none!important}
 #selbar{position:fixed;left:0;right:0;top:0;z-index:25;display:flex;align-items:center;gap:12px;padding:max(env(safe-area-inset-top),14px) 16px 12px;background:var(--bg);box-shadow:0 1px 0 var(--gb2)}
 #selbar b{flex:1;font-size:19px;font-weight:800}
@@ -805,7 +806,7 @@ function wave(p){p=Math.min(1,Math.max(0,+p||0));const x=3+p*328,n=Math.max(0,Ma
 const sk=$('#sk'),at=e=>{const r=sk.getBoundingClientRect(),p=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));wave(p);if(au.duration)au.currentTime=p*au.duration};
 sk.onpointerdown=e=>{drag=true;sk.setPointerCapture(e.pointerId);at(e)};sk.onpointermove=e=>drag&&at(e);sk.onpointerup=()=>drag=false;
 let LY={},cl=null,li=-1,favs={},shelf='all',azd=false,needRf=false;
-const cs=()=>JAM&&JAM.song?JAM.song:songs[cur],cmp=(a,b)=>norm(NM[a.path]||a.title).localeCompare(norm(NM[b.path]||b.title));
+const cs=()=>JAM&&JAM.song?JAM.song:songs[cur],cmp=(a,b)=>norm(NM[a.path]?NM[a.path].t:a.title).localeCompare(norm(NM[b.path]?NM[b.path].t:b.title));
 function rec(){qs.rcn=Object.entries(stats).filter(([,e])=>e.t).sort((a,b)=>b[1].t-a[1].t).map(([p])=>PI.get(p)).filter(i=>i!==undefined).slice(0,30);shelfR()}
 
 function shelfR(){const k=shelf,el=$('#shv'),all=k==='all';$('#alh').hidden=$('#ls').hidden=$('#alacts').hidden=!all;el.hidden=all;$('#shn').hidden=all;fabSync();setTimeout(azSync,0);if(all)return;const by=f=>Object.keys(f).sort((a,b)=>(+f[b]||0)-(+f[a]||0)).map(p=>PI.get(p)).filter(i=>i!==undefined);let ids=[],msg='',ex=null,pre='';
@@ -952,7 +953,7 @@ const savePls=()=>kv('pls',pls.map(({_u,...r})=>r)).catch(()=>{});
 const lt=s=>((norm(s)[0]||'#').toUpperCase()).replace(/[^A-Z]/,'#');
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function prev(){if(au.currentTime>3)au.currentTime=0;else nxt(-1)}
-function nmApply(){for(const s of songs){const n=NM[s.path];if(n){if(s.t0==null)s.t0=s.title;if(s.title!==n){s.title=n;delete s._k}}else if(s.t0!=null){s.title=s.t0;delete s.t0;delete s._k}}}
+function nmApply(){for(const s of songs){let n=NM[s.path];if(typeof n==='string')n=NM[s.path]={t:n,o:s.t0!=null?s.t0:s.title};if(n){s.t0=n.o;if(s.title!==n.t){s.title=n.t;delete s._k}}else if(s.t0!=null){s.title=s.t0;delete s.t0;delete s._k}}}
 function reindex(){nmApply();PI=new Map(songs.map((s,i)=>[s.path,i]))}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.toggle('top',!$('#pl').hidden||!$('#ly').hidden||!$('#qp').hidden);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
 /* ---------- sheets ---------- */
@@ -985,15 +986,16 @@ async function details(i){const s=songs[i],st=stats[s.path]||{};let f=null,d=0;i
  const row=(k,v)=>`<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>`,L=LY[s.path];
  const go=(kind,v)=>`<button class="kvl" data-go${kind}="${esc(v)}">${esc(v)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`,
   arts=s.artist&&s.artist!=='Unknown artist'?artistsOf(s.artist).slice(0,3):[];
- const ren=s.t0!=null;sheet({title:'Track details',html:[`<div class="kv"><span>Title</span><b><button class="kvl" id="dren" aria-label="Rename this song">${esc(s.title)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></b></div>`,ren?`<div class="kv"><span>Original title</span><b><button class="kvl" id="dorig">${esc(s.t0)} · Use this</button></b></div>`:'',arts.length?`<div class="kv"><span>${arts.length>1?'Artists':'Artist'}</span><b>${arts.map(a=>go('ar',a)).join('')}</b></div>`:row('Artist',s.artist),s.album?`<div class="kv"><span>Album</span><b>${go('al',s.album)}</b></div>`:row('Album','None'),row('Length',d?fmt(d):'Unknown'),row('Format',f?(f.name.split('.').pop()||'').toUpperCase():'Unknown'),row('Size',f?(f.size/1048576).toFixed(1)+' MB':'Unknown'),row('Location',s.path),row('Plays',String(st.p||0)),row('Last played',st.t?new Date(st.t).toLocaleString():'Never'),row('Lyrics',L?(L.s?'Synced, saved':'Saved'):'None')].join(''),
+ const ren=s.t0!=null&&s.t0!==s.title;sheet({title:'Track details',html:[`<div class="kv"><span>Title</span><b><button class="kvl" id="dren" aria-label="Rename this song">${esc(s.title)}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></b></div>`,ren?`<div class="kv"><span>Original title</span><b><button class="kvl" id="dorig">${esc(s.t0)} · Use this</button></b></div>`:'',arts.length?`<div class="kv"><span>${arts.length>1?'Artists':'Artist'}</span><b>${arts.map(a=>go('ar',a)).join('')}</b></div>`:row('Artist',s.artist),s.album?`<div class="kv"><span>Album</span><b>${go('al',s.album)}</b></div>`:row('Album','None'),row('Length',d?fmt(d):'Unknown'),row('Format',f?(f.name.split('.').pop()||'').toUpperCase():'Unknown'),row('Size',f?(f.size/1048576).toFixed(1)+' MB':'Unknown'),row('Location',s.path),row('Plays',String(st.p||0)),row('Last played',st.t?new Date(st.t).toLocaleString():'Never'),row('Lyrics',L?(L.s?'Synced, saved':'Saved'):'None')].join(''),
   init:el=>{el.querySelector('#dren').onclick=()=>renameSong(s);const o=el.querySelector('#dorig');if(o)o.onclick=()=>setName(s,null);el.querySelectorAll('[data-goar]').forEach(b=>b.onclick=()=>{closeSheet();goArtist(b.dataset.goar)});el.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{closeSheet();goAlbum(b.dataset.goal)})}})}
-function renameSong(s){const orig=s.t0!=null?s.t0:s.title;ask('Rename song',s.title,v=>setName(s,v===orig?null:v),'Save',150)}
-function setName(s,v){const p=s.path;if(v)NM[p]=v;else delete NM[p];kv('names',NM);
+function renameSong(s){ask('Rename song',s.title,v=>setName(s,v),'Save',150)}
+function setName(s,v){const p=s.path,orig=NM[p]?NM[p].o:(s.t0!=null?s.t0:s.title);if(v&&v!==orig)NM[p]={t:v,o:orig};else delete NM[p];kv('names',NM);const ft=v||orig,mp3=/\.mp3$/i.test(s.path),wr=mp3&&((NATIVE&&SN.tagTitle&&s.nid!=null)||(typeof PC!=='undefined'&&PC&&PC.tagTitle&&s.fp));
  const oc=cur>=0&&songs[cur]?songs[cur].path:null,qp=q.map(k=>songs[k]?songs[k].path:null);
  nmApply();songs.sort(cmp);reindex();q=qp.map(x=>x==null?x:PI.get(x));if(oc!=null)cur=PI.get(oc);
  if(!NATIVE)kv('songs',songs);list();if(typeof renderPl==='function'&&typeof curPl!=='undefined'&&curPl&&!$('#pp').hidden)renderPl();if(!$('#qp').hidden&&typeof renderQ==='function')renderQ();
  const c=cs();if(c)ui(c);if(NATIVE&&typeof nResync==='function'&&q.includes(PI.get(p)))nResync();
- toast(v?'Renamed to "'+v+'"':'Back to the original title');const k=PI.get(p);if(k!=null)setTimeout(()=>details(k),60)}
+ if(wr){if(NATIVE)SN.tagTitle(String(s.nid),ft);else PC.tagTitle(s.fp,ft).then(tagDone)}else toast((v?'Renamed to "'+v+'"':'Back to the original title')+(NATIVE||(typeof PC!=='undefined'&&PC)?". This file type can't hold the new name, so other apps still show the old one":''));const k=PI.get(p);if(k!=null)setTimeout(()=>details(k),60)}
+function tagDone(r){toast(r==='ok'?'Renamed. The file has the new name too':r==='denied'?"Renamed in Sonata only. The file wasn't changed":r==='type'?"Renamed in Sonata. This file can't hold the new name, so other apps still show the old one":"Renamed in Sonata, but the file couldn't be changed")}
 function delSong(s){confirmS('Delete this song from your phone?','"'+s.title+'" will be permanently deleted from your phone. This can\'t be undone.','Delete',async()=>{
  if(NATIVE){pendDel=s;SN.del(s.nid);return}
  if(!dir||!dir.getDirectoryHandle){toast("Songs picked one by one can't be deleted from here");return}
@@ -1236,6 +1238,7 @@ window.__nat=e=>{try{
  else if(e.t==='st')nst(e);
  else if(e.t==='err'){const s=songs[q[e.idx]];toast(`Couldn't play "${s?s.title:'a song'}", so it was skipped`)}
  else if(e.t==='rescanned'){rescanned()}
+ else if(e.t==='tag'){tagDone(e.ok?'ok':e.why)}
  else if(e.t==='del'&&pendMany){const L=pendMany;pendMany=null;if(e.ok){nScan.sig='';nScan(L.map(s=>s.nid));L.forEach(forget);kv('favs',favs);kv('stats',stats);savePls();if(curPl&&!$('#pp').hidden)renderPl();toast(`Deleted ${L.length} ${L.length===1?'song':'songs'}`)}else toast('Nothing was deleted')}
  else if(e.t==='del'){const s=pendDel;pendDel=null;if(e.ok&&s){nScan.sig='';removeSong(s);toast('Deleted "'+s.title+'"')}else if(s)toast("The song wasn't deleted")}
  else if(e.t==='open'){nOpen()}
@@ -1755,6 +1758,54 @@ document.addEventListener('pointerdown',e=>{clearTimeout(lpT);if(SEL||e.button>0
 document.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10){clearTimeout(lpT);lpXY=null}},{passive:true});
 ['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,()=>{clearTimeout(lpT);lpXY=null},{passive:true,capture:true}));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.r'))e.preventDefault()});
+/* ---------- sweep to select: hold a song and slide over others; mouse drag, Shift/Ctrl+click, Shift+Up/Down ---------- */
+let DS=null,DSP=null,KA=null,KC=null,KB=null,HV=null;
+const dsRows=()=>SEL?[...SEL.box.querySelectorAll('.r[data-i]')].filter(r=>r.offsetParent):[];
+const inBox=r=>!!(r&&SEL&&r.parentElement===SEL.box&&r.isConnected);
+function dsRange(a,b,base,add){const R=dsRows(),ia=R.indexOf(a),ib=R.indexOf(b);if(ia<0||ib<0)return;const lo=Math.min(ia,ib),hi=Math.max(ia,ib),S=new Set(base);
+ for(let k=lo;k<=hi;k++){const i=+R[k].dataset.i;if(add)S.add(i);else S.delete(i)}SEL.set=S;R.forEach(r=>r.classList.toggle('sel',S.has(+r.dataset.i)));selUI()}
+function dsBegin(row,add){DS={row,add,base:new Set(SEL.set),last:row,x:0,y:0,raf:0};KA=row;KC=null;dsRange(row,row,DS.base,add);if(navigator.vibrate)try{navigator.vibrate(12)}catch{}}
+function dsScroller(el){for(let e=el;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight)return e}return document.scrollingElement}
+function dsMove(x,y){if(!DS)return;DS.x=x;DS.y=y;const sb=$('#selbar').getBoundingClientRect(),sa=$('#selact').getBoundingClientRect(),el=document.elementFromPoint(x,Math.max((sb.bottom||0)+6,Math.min(y,(sa.top||innerHeight)-6))),r=el&&el.closest('.r[data-i]');if(inBox(r)&&r!==DS.last){DS.last=r;dsRange(DS.row,r,DS.base,DS.add)}if(!DS.raf)DS.raf=requestAnimationFrame(dsAuto)}
+function dsAuto(){if(!DS)return;DS.raf=0;const sb=$('#selbar').getBoundingClientRect(),sa=$('#selact').getBoundingClientRect(),top=(sb.bottom||0)+56,bot=(sa.top||innerHeight)-56;
+ let v=0;if(DS.y<top)v=-Math.min(16,(top-DS.y)/4+3);else if(DS.y>bot)v=Math.min(16,(DS.y-bot)/4+3);
+ if(v){const sc=dsScroller(SEL.box),b4=sc.scrollTop;sc.scrollTop+=v;if(sc.scrollTop!==b4){DS.last=null;dsMove(DS.x,DS.y)}if(DS&&!DS.raf)DS.raf=requestAnimationFrame(dsAuto)}}
+function dsEnd(){if(!DS)return;cancelAnimationFrame(DS.raf);DS=null;lpEat=true;setTimeout(()=>lpEat=false,350)}
+document.addEventListener('touchmove',e=>{if(DS){e.preventDefault();const t=e.touches[0];if(t)dsMove(t.clientX,t.clientY)}},{passive:false});
+document.addEventListener('pointermove',e=>{if(DS){dsMove(e.clientX,e.clientY);return}
+ if(DSP&&e.pointerType==='mouse'&&e.buttons===1){const el=document.elementFromPoint(e.clientX,e.clientY),r=el&&el.closest('.r[data-i]');
+  if(r&&r!==DSP.row&&r.parentElement===DSP.row.parentElement){clearTimeout(lpT);const i=+DSP.row.dataset.i;if(!SEL)selStart(DSP.row.parentElement);dsBegin(DSP.row,!SEL.set.has(i));DSP=null;dsMove(e.clientX,e.clientY)}}},{passive:true});
+['touchend','touchcancel','pointerup'].forEach(t=>document.addEventListener(t,e=>{if(t==='pointerup'){DSP=null;if(e.pointerType!=='mouse'&&DS&&'ontouchend' in window)return}dsEnd()},{passive:true,capture:true}));
+document.addEventListener('pointerdown',e=>{DSP=null;if(e.button>0||e.shiftKey||e.ctrlKey||e.metaKey)return;const r=e.target.closest('.r[data-i]');if(!r||r.closest('#sheet,#qp,#stats')||e.target.closest('[data-m],.hd2'))return;
+ if(e.pointerType==='mouse')DSP={row:r};
+ if(SEL&&inBox(r)){const i=+r.dataset.i;clearTimeout(lpT);lpXY=[e.clientX,e.clientY];lpT=setTimeout(()=>{lpXY=null;DSP=null;dsBegin(r,!SEL.set.has(i))},420)}},{passive:true});
+/* the long press that starts selecting also starts a sweep */
+const _selStart=selStart;selStart=function(box,i){_selStart(box,i);if(i!=null&&lpEat){const r=[...box.querySelectorAll(`.r[data-i="${i}"]`)][0];if(r){DSP=null;DS={row:r,add:true,base:new Set(SEL.set),last:r,x:0,y:0,raf:0};KA=r;KC=null}}};
+const _selEnd=selEnd;selEnd=function(){if(DS)dsEnd();KA=KC=KB=null;document.querySelectorAll('.r.kc').forEach(r=>r.classList.remove('kc'));_selEnd()};
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('.r[data-i]'))e.preventDefault()});
+document.addEventListener('mouseover',e=>{const r=e.target.closest&&e.target.closest('.r[data-i]');if(r&&!r.closest('#sheet,#qp,#stats'))HV=r},{passive:true});
+/* Shift+click picks everything between, Ctrl+click picks one more */
+addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.r[data-i]');if(!r||r.closest('#sheet,#qp,#stats')||e.target.closest('[data-m],.hd2'))return;
+ if(!(e.shiftKey||e.ctrlKey||e.metaKey)){if(SEL&&inBox(r)){KA=r;KC=null}return}
+ e.preventDefault();e.stopPropagation();const i=+r.dataset.i;
+ if(SEL&&!inBox(r))selEnd();
+ if(!SEL){selStart(r.parentElement,i);KA=r;KC=null;return}
+ if(e.shiftKey&&inBox(KA)){dsRange(KA,r,SEL.set,true);KC=null}else{selToggle(i);KA=r;KC=null}},true);
+/* Shift+Down / Shift+Up grow or shrink the selection one song at a time */
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,[contenteditable]'))return;if(!$('#sheet').hidden)return;
+ if(SEL&&e.key==='Escape'){e.preventDefault();selEnd();return}
+ if(SEL&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();SEL.set.clear();$('#selall').click();return}
+ if(!e.shiftKey||e.ctrlKey||e.altKey||(e.key!=='ArrowDown'&&e.key!=='ArrowUp'))return;
+ const d=e.key==='ArrowDown'?1:-1;
+ if(!SEL){let r=[KA,HV].find(x=>x&&x.isConnected&&x.offsetParent&&!x.closest('#sheet,#qp,#stats'));
+  if(!r)r=[...document.querySelectorAll('.r[data-i]')].find(x=>{if(!x.offsetParent||x.closest('#sheet,#qp,#stats,#selbar'))return false;const b=x.getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight});
+  if(!r)return;e.preventDefault();selStart(r.parentElement,+r.dataset.i);KA=r;KC=null}
+ else e.preventDefault();
+ const R=dsRows();if(!inBox(KA))KA=R.find(r=>SEL.set.has(+r.dataset.i))||R[0];if(!KA)return;
+ if(!KC||!inBox(KC)){KC=KA;KB=new Set(SEL.set);KB.delete(+KA.dataset.i)}
+ const n=R[R.indexOf(KC)+d];if(!n)return;KC=n;dsRange(KA,KC,KB,true);
+ R.forEach(r=>r.classList.toggle('kc',r===KC));KC.scrollIntoView({block:'nearest'})});
+
 
 /* ---------- back to top ---------- */
 const BTT=['home','search','folders','pp','rap','settings'];
