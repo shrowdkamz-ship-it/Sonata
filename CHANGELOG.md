@@ -2,6 +2,16 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.0
+A new look for the **Search** tab. Instead of a row of shelf buttons, it's now one page you scroll through:
+- **Three big cards you swipe between:** **Favorites** (play them all, or tap a song), **All songs** (three different picks every day, plus shuffle) and **Albums**. Each card shows three songs or albums and a **See all** link, and takes its colours from your covers.
+- **Most replayed** comes in pages of four songs you swipe sideways, with your play counts and ranks.
+- **Playlists** scroll sideways like records in a crate, the same way Recently added works on Home. The playlist in the middle stands up and its record slides out.
+- **Your listening:** the stats from the computer version are now on your phone too: time listened, songs played, your streak, a bar chart, your top songs and artists, and the time of day you listen most. Switch between this week, month, year and all time.
+- Listening time now also counts music played with the screen off, so your stats match how you really listen.
+- Tap **‹ Library**, use your phone's back gesture or tap the Search tab again to get back to the page from any list. Inside a list, swipe left or right to slide to the next one.
+- Searching works just like before.
+
 ## 1.1.9
 - **Rename songs.** In Track details, tap the title to give a song a new name. It shows everywhere in the app, in search and on the lock screen, and stays after restarting. For MP3 files the new name is written into the file too (your phone asks for permission first), so other apps see it as well. Tap **Use this** next to the original title to undo it.
 - **Select many songs in one go.** Press and hold a song, then slide your finger up or down over the others to select them all. Slide back to unselect. Hold near the top or bottom edge and the list scrolls for you. While selecting, hold and slide over picked songs to unpick them.

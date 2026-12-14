@@ -58,7 +58,7 @@ jobs:
 
       # Version: 1.1.x from here on (run 31 was the first 1.1 build)
       - name: Work out the version
-        run: echo "V=1.1.$(( ${{ github.run_number }} - 31 ))" >> "$GITHUB_ENV"
+        run: echo "V=1.2.$(( ${{ github.run_number }} - 41 ))" >> "$GITHUB_ENV"
 
       - name: Build APK
         if: env.HAS_KEY == 'true'
