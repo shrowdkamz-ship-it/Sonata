@@ -854,7 +854,8 @@ $('#chips').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;shelf=
 /* ---------- Library overview (Search tab): big cards, swipe pages, playlist tiles ---------- */
 const LIBN={fav:'Favorites',top:'Most replayed',pl:'Playlists',alb:'Albums',rec:'Recently played',all:'All songs'};
 let libKey='';
-function libOn(k){const t=cfg.tabs.find(x=>x[0]===k);return !t||!!t[1]}
+/* the Library page always shows every section; the old Manage tabs switches only set the order you swipe through lists in */
+function libOn(k){return true}
 function libOpen(k){shelf=k;$('#sres').hidden=true;$('#shelves').hidden=false;$('#search').scrollTop=0;chips();shelfR();const b=$('#lbk b');if(b)b.remove();if(k!=='all')$('#lbk').insertAdjacentHTML('beforeend',`<b>${LIBN[k]||''}</b>`)}
 function libHome(){shelf='lib';$('#sres').hidden=true;$('#shelves').hidden=false;shelfR();$('#search').scrollTop=0}
 $('#lbkb').onclick=libHome;

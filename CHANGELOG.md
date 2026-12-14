@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.1
+- **The Albums card always shows.** If you had switched off a shelf in Settings → Manage tabs before 1.2.0, its card or section was hidden on the new Search page. Now every card and section shows no matter what.
+
 ## 1.2.0
 A new look for the **Search** tab. Instead of a row of shelf buttons, it's now one page you scroll through:
 - **Three big cards you swipe between:** **Favorites** (play them all, or tap a song), **All songs** (three different picks every day, plus shuffle) and **Albums**. Each card shows three songs or albums and a **See all** link, and takes its colours from your covers.
