@@ -3,6 +3,8 @@
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
 ## 1.2.1
+- **Connect card.** The third big card on the Search page is now **Connect**: start a Jam, play on your TV, tap phones, find people nearby, see your friends and show your QR code, all in one place. The squares light up while you're in a Jam or playing on a TV, and the **Visible** button hides you from people nearby.
+- **Albums** moved to their own record crate under Playlists, scrolling sideways the same way.
 - **The Albums card always shows.** If you had switched off a shelf in Settings → Manage tabs before 1.2.0, its card or section was hidden on the new Search page. Now every card and section shows no matter what.
 
 ## 1.2.0
