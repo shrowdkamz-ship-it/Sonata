@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.3
+- **Hold and drag to select works reliably.** Before, it often didn't start: Android's own long press could cancel it, and so could anything else on screen moving at the time (like lyrics or a rack). A slightly wobbly finger while holding no longer cancels it either.
+- **All songs is the first big card** on the Search page, then Albums, then Connect.
+
 ## 1.2.2
 - **Endless racks.** The Playlists, Favorites and Albums racks loop: keep swiping and you come back round to the start, in either direction. Spin them with your finger and they settle on the nearest cover; tap a cover at the side to bring it to the middle.
 - **Glass cards.** The big cards on the Search page are now see-through tinted glass: your cover colours glow through softly, with a bright edge along the top.

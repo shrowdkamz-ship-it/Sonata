@@ -383,6 +383,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 :root.selm .r[data-i] .dt:before{content:"";width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--mu)}
 :root.selm .r[data-i].sel .dt:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
 :root.selm .r[data-i].sel{background:color-mix(in srgb,var(--ac) 14%,transparent);border-radius:16px}
+.r[data-i],.r[data-i] img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 :root.selm .r[data-i].kc{box-shadow:inset 0 0 0 2px var(--ac)}
 :root.selm #bar,:root.selm #mini,:root.selm .fab,:root.selm #btt{display:none!important}
 #selbar{position:fixed;left:0;right:0;top:0;z-index:25;display:flex;align-items:center;gap:12px;padding:max(env(safe-area-inset-top),14px) 16px 12px;background:var(--bg);box-shadow:0 1px 0 var(--gb2)}
@@ -909,10 +910,10 @@ function libR(){const by=f=>Object.keys(f).sort((a,b)=>(+f[b]||0)-(+f[a]||0)).ma
  const keep={},keepO={};el.querySelectorAll('[id^=lx]').forEach(x=>{keep[x.id]=x.scrollLeft;if(x._o!=null)keepO[x.id]=x._o});
  qs.lfav=fav;qs.ltop=top;qs.lrec=rc;let h='';
  const cards=[];
- if(libOn('alb')){const A=an.slice(0,3),mi=an.slice(0,4).map(a=>am[a][0]),aRow=a=>{const s=songs[am[a][0]],u=cu(s),n=am[a].length;return`<button class="r" data-a="${esc(a)}" style="padding:5px 0"><span class="cv" style="background:${u?`center/cover url(${u}),${grad(a)}`:grad(a)}"></span><span class="tx"><b>${esc(a)}</b><i>${esc(s.artist||'')}${s.artist?' · ':''}${n} ${n===1?'song':'songs'}</i></span></button>`};
-  cards.push(`<div class="lcard"><span class="lbg" style="background-image:${libBg(mi)}"></span><div class="lch"><button class="lch" data-lo="alb" style="flex:1;min-width:0">${libMos(mi,'mos')}<span style="min-width:0"><span class="k">Your records</span><b>Albums</b><span class="k">${an.length} ${an.length===1?'album':'albums'}</span></span></button></div><div style="margin-top:8px">${A.length?A.map(aRow).join('')+(an.length>3?`<button data-lo="alb" class="k" style="padding:6px 0;font-weight:700;color:#fff">See all ${an.length} albums ›</button>`:''):'<div class="lnone" style="color:rgba(255,255,255,.75)">No album names found in your songs.</div>'}</div></div>`)}
  if(libOn('all')||true){const pick=cur>=0&&songs[cur]?[cur]:songs.map((_,i)=>i).slice(0,8);const arts=new Set(songs.map(s=>s.artist).filter(Boolean)).size;
   cards.push(`<div class="lcard"><span class="lbg" style="background-image:${libBg(pick)}"></span><div class="lch"><button class="lch" data-lo="all" style="flex:1;min-width:0"><span class="mos one az" style="background:rgba(255,255,255,.14);font-size:24px;font-weight:800;color:#fff;white-space:nowrap">A–Z</span><span style="min-width:0"><span class="k">Today's picks from</span><b>All songs</b><span class="k">${songs.length} songs · ${arts} ${arts===1?'artist':'artists'}</span></span></button>${songs.length?`<button class="lpl" data-lp="shuf" aria-label="Shuffle all songs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>`:''}</div><div class="lday" style="margin-top:8px">${(qs.lday=libDay()).map(i=>rowH(i)).join('')}${songs.length?'<button data-lo="all" class="k" style="padding:6px 0;font-weight:700;color:#fff">See all songs ›</button>':''}</div></div>`)}
+ if(libOn('alb')){const A=an.slice(0,3),mi=an.slice(0,4).map(a=>am[a][0]),aRow=a=>{const s=songs[am[a][0]],u=cu(s),n=am[a].length;return`<button class="r" data-a="${esc(a)}" style="padding:5px 0"><span class="cv" style="background:${u?`center/cover url(${u}),${grad(a)}`:grad(a)}"></span><span class="tx"><b>${esc(a)}</b><i>${esc(s.artist||'')}${s.artist?' · ':''}${n} ${n===1?'song':'songs'}</i></span></button>`};
+  cards.push(`<div class="lcard"><span class="lbg" style="background-image:${libBg(mi)}"></span><div class="lch"><button class="lch" data-lo="alb" style="flex:1;min-width:0">${libMos(mi,'mos')}<span style="min-width:0"><span class="k">Your records</span><b>Albums</b><span class="k">${an.length} ${an.length===1?'album':'albums'}</span></span></button></div><div style="margin-top:8px">${A.length?A.map(aRow).join('')+(an.length>3?`<button data-lo="alb" class="k" style="padding:6px 0;font-weight:700;color:#fff">See all ${an.length} albums ›</button>`:''):'<div class="lnone" style="color:rgba(255,255,255,.75)">No album names found in your songs.</div>'}</div></div>`)}
  {const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i)).length,nfc=NATIVE&&SN.nfcState?SN.nfcState():'none',fr=friends.slice(0,4),jm=JAM?((JAM.st&&JAM.st.members||[]).length):0;
   const IC=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const tile=(k,ic,b,i,on)=>`<button class="cnt${on?' live':''}" data-cn="${k}">${IC(ic)}<b>${b}</b><i>${i}</i></button>`;
@@ -1688,7 +1689,7 @@ swipeSongs($('#pl .art.big'),()=>coverSheet());swipeSongs($('#mini'));
 /* ---------- swipe Search left/right to go from shelf to shelf ---------- */
 {let x0=0,y0=0,on=false,dx=0;const SR=$('#search'),SV=$('#shelves');
  SR.addEventListener('touchstart',e=>{on=false;dx=0;if(SEL||shelf==='lib'||e.target.closest('#chips,#az,.sr,input,#rac,.lx,.rac')||!$('#sres').hidden||e.touches.length>1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
- SR.addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;if(!on){if(Math.abs(mx)>24&&Math.abs(mx)>Math.abs(my)*1.6)on=true;else{if(Math.abs(my)>16)x0=null;return}}dx=mx;SV.style.transition='none';SV.style.transform=`translateX(${dx*.35}px)`;SV.style.opacity=String(1-Math.min(.5,Math.abs(dx)/500))},{passive:true});
+ SR.addEventListener('touchmove',e=>{if(x0==null)return;if(DS||SEL){x0=null;return}const t=e.touches[0],mx=t.clientX-x0,my=t.clientY-y0;if(!on){if(Math.abs(mx)>24&&Math.abs(mx)>Math.abs(my)*1.6)on=true;else{if(Math.abs(my)>16)x0=null;return}}dx=mx;SV.style.transition='none';SV.style.transform=`translateX(${dx*.35}px)`;SV.style.opacity=String(1-Math.min(.5,Math.abs(dx)/500))},{passive:true});
  SR.addEventListener('touchend',()=>{if(!on){x0=null;return}on=false;x0=null;const B=cfg.tabs.filter(t=>t[1]).map(t=>t[0]),k=B.indexOf(shelf),n=dx<0?k+1:k-1;
   if(Math.abs(dx)<70||k<0||n<0||n>=B.length){SV.style.transition='transform .2s,opacity .2s';SV.style.transform='';SV.style.opacity='';return}
   libOpen(B[n]);SV.style.transition='none';SV.style.transform=`translateX(${dx<0?60:-60}px)`;SV.style.opacity='0';requestAnimationFrame(()=>{SV.style.transition='transform .22s ease-out,opacity .22s';SV.style.transform='';SV.style.opacity=''})},{passive:true})}
@@ -1871,11 +1872,15 @@ $('#selact').onclick=e=>{const b=e.target.closest('[data-sa]');if(!b||!SEL||!SEL
  sheet({title:ids.length+(ids.length===1?' song':' songs'),items:it})};
 document.addEventListener('pointerdown',e=>{clearTimeout(lpT);if(SEL||e.button>0)return;const r=e.target.closest('.r[data-i]');if(!r||r.closest('#sheet,#qp,#stats'))return;lpXY=[e.clientX,e.clientY];
  lpT=setTimeout(()=>{lpEat=true;setTimeout(()=>lpEat=false,700);selStart(r.parentElement,+r.dataset.i)},480)},{passive:true});
-document.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10){clearTimeout(lpT);lpXY=null}},{passive:true});
-['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,()=>{clearTimeout(lpT);lpXY=null},{passive:true,capture:true}));
+document.addEventListener('pointermove',e=>{if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>16){clearTimeout(lpT);lpXY=null}},{passive:true});
+['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,e=>{if(t==='scroll'&&lpXY){const pt=document.elementFromPoint(lpXY[0],lpXY[1]),tg=e.target;if(pt&&tg&&tg.contains&&!tg.contains(pt))return}if(t==='pointercancel'&&lpPT==='touch'&&lpXY&&performance.now()-lpT0>300)return;clearTimeout(lpT);lpXY=null},{passive:true,capture:true}));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.r'))e.preventDefault()});
 /* ---------- sweep to select: hold a song and slide over others; mouse drag, Shift/Ctrl+click, Shift+Up/Down ---------- */
-let DS=null,DSP=null,KA=null,KC=null,KB=null,HV=null;
+let DS=null,DSP=null,KA=null,KC=null,KB=null,HV=null,lpPT='',lpT0=0;
+document.addEventListener('pointerdown',e=>{lpPT=e.pointerType;lpT0=performance.now()},{passive:true,capture:true});
+/* Android's own long-press can beat our timer: treat it as the start of selecting */
+document.addEventListener('contextmenu',e=>{if(lpPT!=='touch')return;const r=e.target.closest&&e.target.closest('.r[data-i]');if(!r||r.closest('#sheet,#qp,#stats')||e.target.closest('[data-m],.hd2'))return;e.preventDefault();if(DS)return;clearTimeout(lpT);
+ if(!SEL){lpEat=true;setTimeout(()=>lpEat=false,700);selStart(r.parentElement,+r.dataset.i)}else if(inBox(r)){lpXY=null;DSP=null;dsBegin(r,!SEL.set.has(+r.dataset.i))}});
 const dsRows=()=>SEL?[...SEL.box.querySelectorAll('.r[data-i]')].filter(r=>r.offsetParent):[];
 const inBox=r=>!!(r&&SEL&&r.parentElement===SEL.box&&r.isConnected);
 function dsRange(a,b,base,add){const R=dsRows(),ia=R.indexOf(a),ib=R.indexOf(b);if(ia<0||ib<0)return;const lo=Math.min(ia,ib),hi=Math.max(ia,ib),S=new Set(base);

@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.8
+- **Click and drag to select works more reliably.** Holding on a song is no longer cancelled by something else on screen scrolling at the same time.
+
 ## 1.1.7
 - **Rename songs.** In Track details, click the title to give a song a new name. It shows everywhere in the app and stays after restarting. For MP3 files the new name is written into the file too, so other apps see it as well. Click **Use this** next to the original title to undo it.
 - **Select many songs in one go.** Click and drag down a list to select songs. **Shift+click** selects everything between two songs, **Ctrl+click** adds or removes one, and **Shift+Down / Shift+Up** grows or shrinks the selection. **Ctrl+A** selects all and **Esc** stops selecting.
