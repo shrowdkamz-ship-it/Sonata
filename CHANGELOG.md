@@ -2,6 +2,13 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.2
+- **Glass cards.** The big cards on the Search page are now see-through tinted glass: your cover colours glow through softly, with a bright edge along the top.
+- **Albums is the first big card again**, and **Favorites** now scroll sideways like records in a crate, under Playlists. Tap the middle one to play, or use **Play all**.
+- Each big card is only as tall as what's in it, so there's no empty space at the bottom.
+- **See all** on Albums (and any other list) now opens the list, even if that shelf was switched off in the old Manage tabs.
+- The letter bar on the side only shows inside long lists like All songs, not on the Search page itself.
+
 ## 1.2.1
 - **Connect card.** The third big card on the Search page is now **Connect**: start a Jam, play on your TV, tap phones, find people nearby, see your friends and show your QR code, all in one place. The squares light up while you're in a Jam or playing on a TV, and the **Visible** button hides you from people nearby.
 - **Albums** moved to their own record crate under Playlists, scrolling sideways the same way.

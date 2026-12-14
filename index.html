@@ -126,9 +126,9 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .lh .lk{font-size:14px;font-weight:700;color:var(--mu);padding:6px 0}
 .lx{display:flex;gap:12px;overflow-x:auto;margin:0 -24px;padding:0 24px;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;overscroll-behavior-x:contain}
 #lxc{align-items:flex-start}.lx::-webkit-scrollbar{display:none}.lx>*{scroll-snap-align:start;flex:none}
-.lcard{position:relative;overflow:hidden;width:min(320px,calc(100vw - 72px));border-radius:24px;padding:16px;border:1px solid var(--gb2);background:var(--sf);isolation:isolate}
-.lcard .lbg{position:absolute;inset:-30px;z-index:-2;background-size:cover;background-position:center;filter:blur(34px) saturate(1.5)}
-.lcard::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(15,16,20,.38),rgba(15,16,20,.72))}
+.lcard{position:relative;overflow:hidden;width:min(320px,calc(100vw - 72px));border-radius:24px;padding:16px;isolation:isolate;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06),0 14px 34px rgba(0,0,0,.3)}
+.lcard .lbg{position:absolute;inset:-30px;z-index:-2;background-size:cover;background-position:center;filter:blur(40px) saturate(1.8);opacity:.5}
+.lcard::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 30%,rgba(15,16,20,.35) 100%)}
 .lch{display:flex;gap:14px;align-items:center;width:100%;text-align:left}
 .lch .mos{width:80px;height:80px;border-radius:14px;overflow:hidden;flex:none;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .lch .mos.one{display:block}.lch .mos.az{display:flex;align-items:center;justify-content:center;text-align:center}.lch .mos span{display:block;width:100%;height:100%}
@@ -901,7 +901,7 @@ function libR(){const by=f=>Object.keys(f).sort((a,b)=>(+f[b]||0)-(+f[a]||0)).ma
  {const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i)).length,nfc=NATIVE&&SN.nfcState?SN.nfcState():'none',fr=friends.slice(0,4),jm=JAM?((JAM.st&&JAM.st.members||[]).length):0;
   const IC=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const tile=(k,ic,b,i,on)=>`<button class="cnt${on?' live':''}" data-cn="${k}">${IC(ic)}<b>${b}</b><i>${i}</i></button>`;
-  cards.push(`<div class="lcard" style="background:linear-gradient(160deg,#3a2f72,#1d1a2c)"><div class="lch"><span class="cnic">${IC('<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>')}</span><span style="min-width:0"><span class="k">Friends and devices</span><b>Connect</b></span><button class="cvz${vis?'':' off'}" data-cn="vis">${vis?'● Visible':'Hidden'}</button></div>
+  cards.push(`<div class="lcard"><span class="lbg" style="background-image:linear-gradient(160deg,#6a55d8,#2b2357)"></span><div class="lch"><span class="cnic">${IC('<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>')}</span><span style="min-width:0"><span class="k">Friends and devices</span><b>Connect</b></span><button class="cvz${vis?'':' off'}" data-cn="vis">${vis?'● Visible':'Hidden'}</button></div>
   <div class="cng">${tile('jam','<path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2.5" y="14" width="4.5" height="7" rx="1.5"/><rect x="17" y="14" width="4.5" height="7" rx="1.5"/>',JAM?(JAM.role==='host'?'Your Jam':'In a Jam'):'Start a Jam',JAM?jm+(jm===1?' person':' people')+' listening':'Same song on every phone',!!JAM)}
   ${tile('tv','<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',CAST?'On your TV':'Play on TV',CAST?'Playing on '+esc(CAST.n||'your TV'):'Chromecast or smart TV',!!CAST)}
   ${tile('tap','<rect x="4" y="3" width="7" height="14" rx="2"/><rect x="13" y="7" width="7" height="14" rx="2"/>','Tap phones',nfc==='none'?'No NFC here: use a QR code':nfc==='off'?'NFC is off: tap to turn it on':'Hold them back to back')}
