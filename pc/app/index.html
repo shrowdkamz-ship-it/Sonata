@@ -1151,13 +1151,20 @@ function ask(title,val,ok,label,max){sheet({title,html:`<input type="text" id="a
 function confirmS(title,sub,label,ok){sheet({title,sub,html:`<div class="row2"><button class="bt" id="cfc">Cancel</button><button class="bt m dgb" id="cfo">${esc(label)}</button></div>`,init:el=>{el.querySelector('#cfc').onclick=closeSheet;el.querySelector('#cfo').onclick=()=>{closeSheet();ok()}}})}
 /* ---------- drag to reorder ---------- */
 function sortable(box,done){box.addEventListener('pointerdown',e=>{const h=e.target.closest('.hd2');if(!h||!box.contains(h))return;const it=h.closest('.si'),sc=box.closest('.scr,.sp');if(!it||!sc)return;e.preventDefault();try{h.setPointerCapture(e.pointerId)}catch{}
- let y0=e.clientY+sc.scrollTop,ly=e.clientY,run=true;const R=sc.getBoundingClientRect();it.classList.add('drg');
- const step=()=>{const y=ly+sc.scrollTop;let dy=y-y0;const nx=it.nextElementSibling,pv=it.previousElementSibling;if(nx&&dy>nx.offsetHeight/2){box.insertBefore(nx,it);y0+=nx.offsetHeight;dy=y-y0}else if(pv&&dy<-pv.offsetHeight/2){box.insertBefore(it,pv);y0-=pv.offsetHeight;dy=y-y0}it.style.transform=`translateY(${dy}px)`};
- const tick=()=>{if(!run)return;if(ly<R.top+90)sc.scrollTop-=12;else if(ly>R.bottom-110)sc.scrollTop+=12;step();requestAnimationFrame(tick)};requestAnimationFrame(tick);
- const mv=ev=>{ly=ev.clientY};let ended=false;
+ /* the dragged row follows the finger; rows are swapped by comparing real on-screen positions, so scrolling under the finger can't throw it off */
+ const before=[...box.children].map(x=>x.dataset.k).join('|'),grab=e.clientY-it.getBoundingClientRect().top;let ly=e.clientY,tr=0,run=true,ended=false;
+ const oa=[sc.style.overflowAnchor,box.style.overflowAnchor];sc.style.overflowAnchor=box.style.overflowAnchor='none';it.classList.add('drg');
+ const natTop=el=>el.getBoundingClientRect().top-(el===it?tr:0);
+ const place=()=>{const want=ly-grab;let pv=it.previousElementSibling,nx=it.nextElementSibling,g=0;
+  while(pv&&g++<500&&want<natTop(pv)+pv.offsetHeight/2){box.insertBefore(it,pv);pv=it.previousElementSibling}
+  while(nx&&g++<500&&want+it.offsetHeight>natTop(nx)+nx.offsetHeight/2){box.insertBefore(nx,it);nx=it.nextElementSibling}
+  tr=want-(it.getBoundingClientRect().top-tr);it.style.transform=`translateY(${tr}px)`};
+ const edges=()=>{const R=sc.getBoundingClientRect(),m=$('#mini'),bar=$('#bar');let bot=R.bottom;if(m&&!m.hidden)bot=Math.min(bot,m.getBoundingClientRect().top);else if(bar&&!bar.hidden)bot=Math.min(bot,bar.getBoundingClientRect().top);return[Math.max(R.top,0),bot]};
+ const tick=()=>{if(!run)return;const[t,b]=edges();let v=0;if(ly<t+70)v=-Math.min(16,(t+70-ly)/5+2);else if(ly>b-70)v=Math.min(16,(ly-(b-70))/5+2);if(v){const s0=sc.scrollTop;sc.scrollTop+=v}place();requestAnimationFrame(tick)};requestAnimationFrame(tick);
+ const mv=ev=>{ly=ev.clientY};
  /* Android can cancel the pointer when its own long-press fires; the finger's touch events keep the drag going until it lifts */
  const tmv=ev=>{const t=ev.touches[0];if(!t)return;ly=t.clientY;if(ev.cancelable)ev.preventDefault()};
- const up=()=>{if(ended)return;ended=true;run=false;it.classList.remove('drg');it.style.transform='';h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',cancel);document.removeEventListener('touchmove',tmv);document.removeEventListener('touchend',up);document.removeEventListener('touchcancel',up);done([...box.children].map(x=>x.dataset.k))};
+ const up=()=>{if(ended)return;ended=true;run=false;it.classList.remove('drg');it.style.transform='';sc.style.overflowAnchor=oa[0];box.style.overflowAnchor=oa[1];h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',cancel);document.removeEventListener('touchmove',tmv);document.removeEventListener('touchend',up);document.removeEventListener('touchcancel',up);const ord=[...box.children].map(x=>x.dataset.k);if(ord.join('|')!==before)done(ord)};
  const cancel=()=>{if(e.pointerType!=='touch')up()};
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',cancel);
  if(e.pointerType==='touch'){document.addEventListener('touchmove',tmv,{passive:false});document.addEventListener('touchend',up);document.addEventListener('touchcancel',up)}})}

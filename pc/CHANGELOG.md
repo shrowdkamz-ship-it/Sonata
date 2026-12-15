@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.2.3
+- Dragging songs to reorder (playlists and queue) scrolls the right way near the edges and lands where you drop it.
+
 ## 1.2.2
 - **A song counts as played after 1 minute** (was 30 seconds). Songs shorter than a minute count once they've nearly finished.
 

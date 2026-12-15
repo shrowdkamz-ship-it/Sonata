@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.8
+- **Dragging songs in a playlist fixed properly.** Holding a song near the top of the screen made the list scroll the wrong way and shake, and the song jumped back when you let go. Now the list scrolls smoothly in the direction you're heading and the song lands where you drop it. Same for the queue.
+
 ## 1.2.7
 - **A song counts as played after 1 minute** (was 30 seconds). Songs shorter than a minute count once they've nearly finished. This applies to Most replayed, your listening stats and Daily Mix.
 
