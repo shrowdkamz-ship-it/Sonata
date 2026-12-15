@@ -3,6 +3,7 @@
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
 ## 1.2.8
+- **The fast-scroll handle works everywhere.** In playlists sorted in your own order it did nothing at all. And dragging it to the very top or bottom now goes to the real top (with the playlist's cover and title) and the real bottom of the page.
 - **Dragging songs in a playlist fixed properly.** Holding a song near the top of the screen made the list scroll the wrong way and shake, and the song jumped back when you let go. Now the list scrolls smoothly in the direction you're heading and the song lands where you drop it. Same for the queue.
 
 ## 1.2.7

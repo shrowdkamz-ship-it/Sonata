@@ -5,6 +5,7 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
 ## 1.2.3
+- The fast-scroll handle works in playlists in your own order, and its very top and bottom reach the real top and bottom of the page.
 - Dragging songs to reorder (playlists and queue) scrolls the right way near the edges and lands where you drop it.
 
 ## 1.2.2
