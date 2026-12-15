@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.4
+- **Favorites card.** Favorites are now a big card on the Search page, right after All songs, with their own endless record wheel inside it: spin through your hearted songs and tap the middle one to play. **View all** at the top right opens the full list.
+- The separate Favorites rack further down the page is gone.
+
 ## 1.2.3
 - **Hold and drag to select works reliably.** Before, it often didn't start: Android's own long press could cancel it, and so could anything else on screen moving at the time (like lyrics or a rack). A slightly wobbly finger while holding no longer cancels it either.
 - **All songs is the first big card** on the Search page, then Albums, then Connect.
