@@ -3,6 +3,8 @@
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
 ## 1.2.5
+- **Lists stay correct after deleting or renaming.** Recently added (See all), album and artist lists, search results and folders now update straight away. Before, a deleted song could still show there, and tapping it played a different song.
+
 **Sonata on iPhone (web).** Open https://shrowdkamz-ship-it.github.io/Sonata/ in Safari on an iPhone:
 - **Your songs stay.** Pick songs from the Files app and Sonata keeps a copy of each one, so they're still there next time. **+ Add songs** (next to Play and Shuffle in All songs) adds more without losing the ones you have.
 - **Add to Home Screen.** A tip shows how (Share → Add to Home Screen) so Sonata opens like an app.
