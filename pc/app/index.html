@@ -834,9 +834,9 @@ $('#mxm').onclick=()=>{const o=$('#mxf').classList.toggle('open');$('#mxm').setA
 const SH=[[6,0,100,100,'50%',0],[34,6,176,92,'46px',-26],[62,34,112,112,'34px',14],[16,34,128,124,'58% 42% 55% 45% / 48% 58% 42% 52%',0]];
 function home(){$('#shp').innerHTML=qs.dm.slice(0,4).map((i,k)=>{const s=songs[i],u=cu(s),[l,t,w,h,r,a]=SH[k];return `<button data-i="${i}" aria-label="Play ${esc(s.title)}" style="left:${l}%;top:${t}%;width:${w}px;height:${h}px;border-radius:${r};transform:rotate(${a}deg);background:${u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title)}"></button>`}).join('')}
 $('#shf').onclick=$('#mshuf').onclick=()=>shufPlay(qs.dm);
-/* A song counts as played after 30 seconds (or half of a short song), so skipping past it doesn't count. */
+/* A song counts as played after 1 minute (or, for a song shorter than that, once it has nearly finished), so skipping past it doesn't count. */
 let pc={k:null,done:false,t:0};
-function countPlay(){const s=cs();if(!s)return;const t=au.currentTime||0;if(pc.k!==s.path||(t<2&&pc.t>t+5))pc={k:s.path,done:false,t};pc.t=t;if(!pc.done&&t>=Math.min(30,(au.duration||60)/2)){pc.done=true;bump(s)}}
+function countPlay(){const s=cs();if(!s)return;const t=au.currentTime||0;if(pc.k!==s.path||(t<2&&pc.t>t+5))pc={k:s.path,done:false,t};pc.t=t;if(!pc.done&&t>=Math.min(60,Math.max(1,(au.duration||120)-2))){pc.done=true;bump(s)}}
 function bump(s){HIST.ev.push([Date.now(),s.path,s.artist||'']);saveHist();const e=stats[s.path]||(stats[s.path]={p:0,t:0});e.p++;e.t=Date.now();kv('stats',stats).catch(()=>{});rec()}
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 function lev(a,b){const m=a.length,n=b.length,d=[];for(let i=0;i<=m;i++)d[i]=[i];for(let j=1;j<=n;j++)d[0][j]=j;for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
