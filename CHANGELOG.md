@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.6
+- **Dragging songs to reorder works reliably** in playlists and the queue. If you held the grip still for a moment before moving, Android's own long press could cancel the drag, so the song didn't move. Now the drag keeps following your finger until you let go.
+
 ## 1.2.5
 - **Lists stay correct after deleting or renaming.** Recently added (See all), album and artist lists, search results and folders now update straight away. Before, a deleted song could still show there, and tapping it played a different song.
 

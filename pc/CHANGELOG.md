@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.2.1
+- Dragging songs to reorder in playlists and the queue is steadier.
+
 ## 1.1.9
 A new **Library** page, made for a wide screen (the same idea as the phone's new Search tab):
 - **Three glass cards side by side:** **All songs** (three picks every day, plus shuffle), **Albums** and **Connect** (Jam, play on TV, tap phones, nearby, friends and your QR code).
