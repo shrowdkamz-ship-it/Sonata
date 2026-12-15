@@ -2,6 +2,13 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.5
+**Sonata on iPhone (web).** Open https://shrowdkamz-ship-it.github.io/Sonata/ in Safari on an iPhone:
+- **Your songs stay.** Pick songs from the Files app and Sonata keeps a copy of each one, so they're still there next time. **+ Add songs** (next to Play and Shuffle in All songs) adds more without losing the ones you have.
+- **Add to Home Screen.** A tip shows how (Share → Add to Home Screen) so Sonata opens like an app.
+- Removing a song only removes Sonata's copy; the original in your Files app stays.
+- Things an iPhone browser can't do are hidden: Connect (Jam, TV, tap phones, nearby), the volume slider (use the side buttons), crossfade and skip silence.
+
 ## 1.2.4
 - **Favorites card.** Favorites are now a big card on the Search page, right after All songs, with their own endless record wheel inside it: spin through your hearted songs and tap the middle one to play. **View all** at the top right opens the full list.
 - The separate Favorites rack further down the page is gone.
