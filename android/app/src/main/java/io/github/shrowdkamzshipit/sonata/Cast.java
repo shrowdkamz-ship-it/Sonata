@@ -402,13 +402,16 @@ final class Cast {
         if (m.albumTitle != null) md.putString(MediaMetadata.KEY_ALBUM_TITLE, m.albumTitle.toString());
         md.addImage(new WebImage(Uri.parse(base + "art/" + token + "/" + id)));
         JSONObject cd = new JSONObject();
+        String nextId = null;
         try {
             cd.put("phone", phoneName);
             JSONObject ex = extras.get(id);
             if (ex != null && ex.has("colors")) cd.put("colors", ex.getJSONArray("colors"));
             int ni = local.getNextMediaItemIndex();
             if (ni != -1) {
-                androidx.media3.common.MediaMetadata nm = local.getMediaItemAt(ni).mediaMetadata;
+                MediaItem nmi = local.getMediaItemAt(ni);
+                if (nmi.mediaId != null && nmi.mediaId.matches("\\d+")) nextId = nmi.mediaId;
+                androidx.media3.common.MediaMetadata nm = nmi.mediaMetadata;
                 cd.put("next", new JSONObject().put("title", nm.title == null ? "" : nm.title.toString()).put("artist", nm.artist == null ? "" : nm.artist.toString()));
             }
         } catch (Exception ignored) {
@@ -431,10 +434,12 @@ final class Cast {
         }
         quietUntil = System.currentTimeMillis() + 2500;
         final String title = m.title == null ? "" : m.title.toString();
+        final String nid = nextId;
         rmc.load(req).setResultCallback(r -> {
             if (r.getStatus().isSuccess()) {
                 sendArt(id);
                 sendLyrics(id);
+                sendNextArt(id, nid);
                 return;
             }
             // Some TVs report a problem even though the song plays fine. Look again a moment later,
@@ -444,6 +449,7 @@ final class Cast {
                 if (tvHasSong()) {
                     sendArt(id);
                     sendLyrics(id);
+                    sendNextArt(id, nid);
                 } else state("songfail", title);
             }, 2500);
         });
@@ -536,6 +542,30 @@ final class Cast {
                         }
                     }
                 }
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** A small cover of the song that plays next, for the TV's "Up next" pill (the TV only had its title before). */
+    private void sendNextArt(String forId, String nextId) {
+        if (nextId == null) return;
+        new Thread(() -> {
+            try {
+                byte[] b = Art.jpeg(ctx, Long.parseLong(nextId));
+                if (b == null) return;
+                Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+                if (bm == null) return;
+                int w = Math.min(160, bm.getWidth());
+                Bitmap sm = Bitmap.createScaledBitmap(bm, w, Math.max(1, bm.getHeight() * w / bm.getWidth()), true);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                sm.compress(Bitmap.CompressFormat.JPEG, 80, out);
+                String data = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                if (data.length() > 55000) return;
+                JSONObject msg = new JSONObject().put("t", "nextart").put("data", data);
+                main.post(() -> {
+                    if (forId.equals(loadedId)) send(msg);
+                });
             } catch (Exception ignored) {
             }
         }).start();

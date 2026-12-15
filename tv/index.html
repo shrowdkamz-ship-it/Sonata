@@ -52,10 +52,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 .ctl{display:flex;align-items:center;justify-content:center;gap:90px;margin-top:44px;color:#f4f4f6}
 .ctl .pp{width:132px;height:132px;border-radius:50%;background:#f4f4f6;color:#15121f;display:grid;place-items:center;box-shadow:0 16px 40px rgba(0,0,0,.35)}
 .ctl .pp .pl{display:none}.ctl .pp.off .ps{display:none}.ctl .pp.off .pl{display:block;margin-left:8px}
-#next{right:120px;padding:14px 26px 14px 14px;border-radius:26px;gap:18px}
-#next .na{width:60px;height:60px;border-radius:14px;background:#2a2b33 center/cover}
+/* kept short: a long title ends in "…" instead of stretching across the screen */
+#next{right:120px;max-width:620px;padding:14px 26px 14px 14px;border-radius:26px;gap:18px}
+#next .na{flex:none;width:60px;height:60px;border-radius:14px;background:#2a2b33 center/cover}
+#next>div:last-child{min-width:0}
 #next small{display:block;font-size:17px;letter-spacing:.08em;color:rgba(244,244,246,.6)}
-#next span{font-size:24px;font-weight:800;color:#f4f4f6}
+#next span{display:block;font-size:24px;font-weight:800;color:#f4f4f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* waiting */
 #ready{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle 700px at 50% 110%,rgba(124,108,255,.45),transparent 100%),#0f1014}
 #ready .logo{width:180px;height:180px;border-radius:42px;background:#0f1730;display:grid;place-items:center;box-shadow:0 0 120px 20px rgba(96,165,250,.25)}
@@ -171,6 +173,8 @@ if(!DEMO){
  ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};view();renderLy()}
   else if(d.t==='next'){song.next=d.next;showSong(song)}
+  /* the next song's cover (a small JPEG), sent once the current song has loaded */
+  else if(d.t==='nextart'&&song.next&&typeof d.data==='string'&&/^data:image\/(jpeg|png);base64,/.test(d.data)){song.next.art=d.data;$('#next .na').style.backgroundImage=`url("${d.data}")`}
   else if(d.t==='offset'&&ly){ly.o=+d.o||0}
   else if(d.t==='art'&&d.data&&/^data:image\/(jpeg|png);base64,/.test(d.data)){if(!song.sharp){song.art=d.data;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${d.data}")`)}}
   /* the sharp cover comes in pieces (one message can't be bigger than 64 KB) */

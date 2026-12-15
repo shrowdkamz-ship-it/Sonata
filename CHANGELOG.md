@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.2.10
+- **Up next on the TV shows the next song's cover.** The phone only sent the TV the next song's name, so that square was always empty. It now sends a small copy of the cover too.
+- **Long song names no longer stretch the Up next box across the TV.** The box keeps a set width and a long name ends in "…".
+
 ## 1.2.9
 - **Smoother lyrics on the TV with Flowing background on.** While a song plays on a TV, the phone's moving background now rests (it comes back when you stop casting), so the phone can keep feeding the TV steadily.
 
