@@ -3,6 +3,7 @@
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
 ## 1.2.6
+- **Scroll your songs right on the All songs card.** The card now holds your whole library, A to Z, in a small list you can scroll up and down and tap to play, without opening All songs. **See all songs** still opens the full list.
 - **Dragging songs to reorder works reliably** in playlists and the queue. If you held the grip still for a moment before moving, Android's own long press could cancel the drag, so the song didn't move. Now the drag keeps following your finger until you let go.
 
 ## 1.2.5
