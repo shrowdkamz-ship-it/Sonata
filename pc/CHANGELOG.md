@@ -4,6 +4,14 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.1.9
+A new **Library** page, made for a wide screen (the same idea as the phone's new Search tab):
+- **Three glass cards side by side:** **All songs** (three picks every day, plus shuffle), **Albums** and **Connect** (Jam, play on TV, tap phones, nearby, friends and your QR code).
+- **Most replayed** shows your top 12 songs at once, ranked, with play counts.
+- **Playlists** and **Favorites** sit next to each other as endless record wheels. Drag them with the mouse or click the arrows on the sides; they loop forever.
+- Click **See all** on anything to open the full list. Press **Esc**, the mouse's back button or **Library** in the sidebar to come back.
+- Your listening stats stay on Home.
+
 ## 1.1.8
 - **Click and drag to select works more reliably.** Holding on a song is no longer cancelled by something else on screen scrolling at the same time.
 
