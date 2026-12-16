@@ -2,6 +2,13 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.0
+- **A new logo.** Sonata's icon is now a record painted like a wave of sea foam, on a deep ocean blue. It shows on your home screen, in the app, in the media pop-up and on the TV. On Android 13 and newer, themed icons use a matching one-colour record.
+- **Sending songs never makes duplicates.** When you send a playlist, songs your friend already has aren't downloaded again; the playlist is simply arranged from their own copies, in your order. Only the songs they're missing come across.
+- **Better at spotting songs you already have**, even when the tags differ a little: different capital letters, extras like "(Official Audio)", "[Lyrics]" or "feat. …", the artist's name at the start of the title, or an unknown artist. A live version or remix of a clearly different length still counts as a different song.
+- **The same goes for sending a few songs** (not a playlist): your friend sees "✓ You have it" next to songs they already have, and only the new ones download.
+- When your friend already had some of the songs, the sending card on your phone now finishes properly instead of waiting.
+
 ## 1.2.10
 - **Up next on the TV shows the next song's cover.** The phone only sent the TV the next song's name, so that square was always empty. It now sends a small copy of the cover too.
 - **Long song names no longer stretch the Up next box across the TV.** The box keeps a set width and a long name ends in "…".

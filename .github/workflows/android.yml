@@ -56,9 +56,9 @@ jobs:
           KEYSTORE_B64: ${{ secrets.SONATA_KEYSTORE_B64 }}
         run: echo "$KEYSTORE_B64" | base64 -d > android/sonata.jks
 
-      # Version: 1.1.x from here on (run 31 was the first 1.1 build)
+      # Version: 1.3.x from here on (run 52 is 1.3.0, the new record logo)
       - name: Work out the version
-        run: echo "V=1.2.$(( ${{ github.run_number }} - 41 ))" >> "$GITHUB_ENV"
+        run: echo "V=1.3.$(( ${{ github.run_number }} - 52 ))" >> "$GITHUB_ENV"
 
       - name: Build APK
         if: env.HAS_KEY == 'true'

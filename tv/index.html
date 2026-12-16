@@ -64,7 +64,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 #next span{display:block;font-size:24px;font-weight:800;color:#f4f4f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* waiting */
 #ready{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle 700px at 50% 110%,rgba(124,108,255,.45),transparent 100%),#0f1014}
-#ready .logo{width:180px;height:180px;border-radius:42px;background:#0f1730;display:grid;place-items:center;box-shadow:0 0 120px 20px rgba(96,165,250,.25)}
+#ready .logo{width:180px;height:180px;border-radius:42px;display:grid;place-items:center;box-shadow:0 0 120px 20px rgba(96,165,250,.25)}
 #ready h1{margin:56px 0 0;font-size:72px;font-weight:800;letter-spacing:-.025em}
 #ready p{margin:16px 0 0;font-size:32px;font-weight:600;color:rgba(244,244,246,.7)}
 cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
@@ -74,7 +74,7 @@ cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-event
 <cast-media-player></cast-media-player>
 <div id="stage">
  <div id="bg"></div><div id="shade"></div>
- <div class="brand"><svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="#fff"/><path d="M50.5 70V22" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>Sonata</div>
+ <div class="brand"><img src="../icons/record.png" width="34" height="34" alt="" style="display:block">Sonata</div>
 
  <section id="withLy" hidden>
   <div class="side"><div class="cover"></div><div class="t"></div><div class="a"></div>
@@ -97,7 +97,7 @@ cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-event
  <div class="pill" id="from" style="left:120px" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/></svg><span></span></div>
 
  <section id="ready">
-  <div class="logo"><svg width="132" height="132" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><ellipse cx="38" cy="72" rx="14" ry="10.5" transform="rotate(-22 38 72)" fill="url(#g)"/><path d="M50.5 70V22" stroke="#3b82f6" stroke-width="7" stroke-linecap="round"/><path d="M50.5 22c12 2 20 9 16 19-3 7 4 12 9 9" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round"/></svg></div>
+  <div class="logo"><img src="../icons/icon-512.png" width="180" height="180" alt="" style="display:block;border-radius:42px"></div>
   <h1>Sonata is ready</h1>
   <p id="readyMsg">Play any song on your phone and it starts here.</p>
  </section>

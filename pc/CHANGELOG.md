@@ -4,6 +4,12 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.0
+- **A new logo.** Sonata's icon is now a record painted like a wave of sea foam, on a deep ocean blue: on the taskbar, the Start menu, the installer, the window and inside the app.
+- **Sending songs never makes duplicates.** When you send a playlist, songs your friend already has aren't sent again; the playlist is arranged from their own copies, in your order. Only the missing songs come across. The same goes for receiving.
+- **Better at spotting songs you already have**, even when the tags differ a little ("(Official Audio)", "[Lyrics]", "feat. …", capital letters, an unknown artist). A live version or remix of a clearly different length still counts as different.
+- Sending a few songs (not a playlist) also skips the ones your friend already has.
+
 ## 1.2.3
 - The fast-scroll handle works in playlists in your own order, and its very top and bottom reach the real top and bottom of the page.
 - Dragging songs to reorder (playlists and queue) scrolls the right way near the edges and lands where you drop it.
