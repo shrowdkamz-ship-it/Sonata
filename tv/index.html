@@ -19,8 +19,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 /* the cover's colours drift slowly behind everything, like on the phone.
    Drawn small (480x270) and stretched up: the colours are soft anyway, and a full-size moving layer made
    weaker TVs (Chromecast) stutter. Only transform moves, and nothing turns (turning made some TVs slant the lyrics). */
-#bg{position:absolute;left:0;top:0;width:480px;height:270px;transform-origin:0 0;background:radial-gradient(circle at 30% 35%,var(--c1) 0%,transparent 45%),radial-gradient(circle at 72% 68%,var(--c2) 0%,transparent 50%),radial-gradient(circle at 58% 22%,var(--c3) 0%,transparent 42%),#15121f;opacity:.9;will-change:transform;animation:dr 26s ease-in-out infinite alternate}
-@keyframes dr{0%{transform:translate(-260px,-60px) scale(4.8)}100%{transform:translate(-120px,-160px) scale(5.1)}}
+#bg{position:absolute;left:0;top:0;width:480px;height:270px;transform-origin:0 0;background:radial-gradient(circle at 18% 30%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 46% 72%,var(--c2) 0%,transparent 34%),radial-gradient(circle at 70% 24%,var(--c3) 0%,transparent 30%),radial-gradient(circle at 86% 70%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 30% 92%,var(--c3) 0%,transparent 26%),#15121f;opacity:.95;will-change:transform;animation:dr 40s ease-in-out infinite alternate}
+/* the colours wander across the screen: a small picture, stretched up and slid around (only transform moves, so the TV stays smooth) */
+@keyframes dr{0%{transform:translate(-1100px,-640px) scale(6.6)}33%{transform:translate(-250px,-520px) scale(6.8)}66%{transform:translate(-700px,-80px) scale(6.6)}100%{transform:translate(-150px,-300px) scale(7)}}
 #shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.35),rgba(10,10,14,.62))}
 .brand{position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:14px;opacity:.75;font-size:26px;font-weight:800}
 .cover{border-radius:40px;background:#2a2b33 center/cover;box-shadow:0 40px 120px rgba(0,0,0,.45)}
