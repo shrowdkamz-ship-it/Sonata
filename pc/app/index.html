@@ -604,6 +604,7 @@ html[data-th=light].pcapp ::-webkit-scrollbar-thumb{background-color:rgba(0,0,0,
 <label class="sr" id="r-bub" hidden><span><b>Floating bubble</b><i>When Sonata is minimised and music plays</i></span><input type="checkbox" class="tg" id="i-bub"></label>
 </div>
 <div class="sl">Connect</div><div class="card">
+<button class="sr" id="s-lyx" hidden><span><b>Send my lyrics</b><i>All your saved lyrics and timing, to your other phone or computer or a friend</i></span></button>
 <button class="sr" id="s-cn"><span><b>Connect and friends</b><i id="v-cn">Tap phones, find people nearby, QR codes</i></span></button></div>
 <div class="sl">Playlists</div><div class="card">
 <button class="sr" id="s-queue"><span><b>Queue settings</b><i id="v-queue"></i></span></button>
@@ -733,7 +734,7 @@ const SN=window.SonataNative||null,NATIVE=!!SN,PC=window.SonataPC||null;
 /* Connect (friends and songs over the Wi-Fi): the phone app does it in Android code, Sonata for PC in pc/net.js.
    CN is whichever one is here, with the same names, so the Connect code below works on both. */
 const PCN=PC&&PC.net?{nearStart:()=>PC.net.start(),nearStop:()=>PC.net.stop(),setProfile:j=>PC.net.setProfile(JSON.parse(j)),setVisible:v=>PC.net.setVisible(!!v),sendFriend:(h,p)=>PC.net.sendFriend(h,p),
- nfcState:()=>'none',nfcTap(){},sendSong:(fp,h,p,m)=>PC.net.sendSong(fp,h,p,JSON.parse(m)),sendSongs:(L,h,p,b)=>PC.net.sendSongs(L,h,p,b),receiveSong:(u,n,m)=>PC.net.receiveSong(u,n,m),cancelSend:(b,h,p)=>PC.net.cancelSend(b,h,p),cancelReceive:(h,p,b)=>PC.net.cancelReceive(h,p,b)}:null;
+ nfcState:()=>'none',nfcTap(){},sendSong:(fp,h,p,m)=>PC.net.sendSong(fp,h,p,JSON.parse(m)),sendSongs:(L,h,p,b)=>PC.net.sendSongs(L,h,p,b),receiveSong:(u,n,m)=>PC.net.receiveSong(u,n,m),cancelSend:(b,h,p)=>PC.net.cancelSend(b,h,p),cancelReceive:(h,p,b)=>PC.net.cancelReceive(h,p,b),sendLyrics:(h,p,j,b)=>PC.net.sendLyrics(h,p,j,b)}:null;
 const CN=NATIVE?SN:PCN,NET=!!CN;
 const NA={src:'',paused:true,_run:false,_t:0,_at:0,_pp:true,duration:NaN,volume:1,playbackRate:1,defaultPlaybackRate:1,get currentTime(){return this._run?this._t+(performance.now()-this._at)/1000*this.playbackRate:this._t},set currentTime(v){v=Math.max(0,v);this._t=v;this._at=performance.now();SN.seek(Math.round(v*1000))},play(){SN.play();this.paused=false;return Promise.resolve()},pause(){SN.pause();this.paused=true},getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){}};
 const A=NATIVE?[NA]:[$('#au'),new Audio()];let au=A[0];if(!NATIVE)A[1].preload='metadata';
@@ -1191,7 +1192,7 @@ function songMenu(i,ctx){const s=songs[i];if(!s)return;const it=[['Add to playli
  if(ctx!=='player'){const r=visRow(i);if(r)it.push(['Select songs',()=>selStart(r.parentElement,i)])}
  if(ctx==='pl'&&curPl)it.push(['Remove from this playlist',()=>{curPl.ids=curPl.ids.filter(x=>x!==s.path);savePls();renderPl();shelfR();toast('Removed from '+curPl.name)}]);
  if(ctx==='player'&&(NATIVE||PC))it.unshift(['Audio space: '+['Off','3D','8D'][cfg.space||0],()=>sheet({title:'Audio space',sub:'Best with headphones',items:[0,1,2].map(v=>[(v===(cfg.space||0)?'✓  ':'')+['Off','3D: music sits around you','8D: music circles your head'][v],()=>setSpace(v)])})]);
- it.push(['Share',()=>shareSong(s)],...(NET?[['Send to a friend',()=>sendSheet(i)]]:[]),['Track details',()=>details(i)]);
+ it.push(['Share',()=>shareSong(s)],...(NET?[['Send to a friend',()=>sendSheet(i)]]:[]),...(LY[s.path]&&xnet()&&xnet().sendLyrics?[['Send lyrics',()=>lySendSheet([i],`“${s.title}”`)]]:[]),['Track details',()=>details(i)]);
  it.push([PC?'Delete from computer':'Delete from phone',()=>delSong(s),'dg']);sheet({title:s.title,sub:s.artist,items:it})}
 function enqueue(i,next,quiet){if(cur<0||!q.length){play(i,[i]);return}
  if(q[qi]===i&&cfg.nodup){if(!quiet)toast('That song is already playing');return}
@@ -1260,6 +1261,7 @@ function sortSheet(){const p=curPl;if(!p)return;sheet({title:'Order songs by',it
 function plMenu(id){const p=pls.find(x=>x.id===id);if(!p)return;const it=[['Edit',()=>{openPl(id);p.sort='custom';ppEdit=true;savePls();renderPl()}],['Rename',()=>ask('Rename playlist',p.name,v=>{p.name=v;savePls();renderPl();shelfR()})],['Change cover',()=>{coverFor=p;$('#pcf').click()}]];
  if(p.cover)it.push(['Use song covers instead',()=>{if(p._u)URL.revokeObjectURL(p._u);delete p._u;p.cover=null;savePls();renderPl();shelfR()}]);
  if(NET&&(CN.sendSongs||CN.sendSong))it.push(['Send to a friend',()=>sendPl(p)]);
+ if(xnet()&&xnet().sendLyrics&&plSongs(p).some(i=>LY[songs[i].path]))it.push(['Send lyrics',()=>lySendSheet(plSongs(p),`“${p.name}”`)]);
  it.push(['Settings',()=>plSettings(p)]);sheet({title:p.name,sub:plSongs(p).length+' songs',items:it})}
 function plSettings(p){sheet({title:'Playlist settings',sub:p.name,items:[['Order songs by: '+SORTN[p.sort],()=>{if(curPl!==p)openPl(p.id);sortSheet()}],['Shuffle when I tap Play: '+(p.shuf?'On':'Off'),()=>{p.shuf=!p.shuf;savePls();plSettings(p)}],['Delete playlist',()=>confirmS('Delete this playlist?','"'+p.name+'" will be removed. Your songs stay on your phone.','Delete',()=>{pls=pls.filter(x=>x!==p);savePls();if(curPl===p){curPl=null;if(!$('#pp').hidden)show('search')}shelfR();toast('Playlist deleted')}),'dg']]})}
 function addSongs(p){const sel=new Set();sheet({title:'Add songs to '+p.name,html:`<input type="text" id="asq" placeholder="Search your songs" aria-label="Search your songs"><div id="asl"></div><div class="row2 stick"><button class="bt" id="asc">Cancel</button><button class="bt m" id="aso">Add</button></div>`,init:el=>{const L=el.querySelector('#asl'),O=el.querySelector('#aso'),R=v=>{const ids=v?find(v).map(x=>x.i):songs.map((_,i)=>i);L.innerHTML=ids.map(i=>{const s=songs[i],has=p.ids.includes(s.path);return `<label class="ck"><input type="checkbox" data-c="${i}" ${sel.has(i)||has?'checked':''} ${has?'disabled':''}><span class="tx"><b>${esc(s.title)}</b><i>${esc(s.artist)}${has?' · already added':''}</i></span></label>`}).join('')||'<div class="mu" style="padding:14px 2px">No matches.</div>'};R('');
@@ -1468,7 +1470,7 @@ window.__nat=e=>{try{
  else if(e.t==='open'){nOpen()}
  else if(e.t==='likes'){likesTake()}
  else if(e.t==='near'){nearL=(e.list||[]).filter(p=>p&&p.i&&(!me||p.i!==me.i));{const n=nearL.filter(p=>isFriend(p.i)).length;$('#hcd').hidden=$('#dkcd').hidden=!n;$('#hcd').textContent=$('#dkcd').textContent=n}jamCards();friends.forEach(f=>{const n=nearBy(f.i);if(n&&(n.h!==f.h||n.port!==f.port)){f.h=n.h;f.port=n.port;saveFriends()}});const nsig=JSON.stringify(nearL.map(p=>[p.i,p.n,p.c,p.j||'']));if(nsig!==window.__nsig){window.__nsig=nsig;
-  if(cnOn&&!$('#sheet').hidden){const k=$('#sheet').dataset.k;sheetQuiet=true;try{if(k==='near')nearSheet();else if(k==='send'){try{sendSheet(JSON.parse($('#sheet').dataset.si),$('#sheet').dataset.spl||'')}catch{}}else if(k==='cn')cnRender()}finally{sheetQuiet=false}}}}
+  if(cnOn&&!$('#sheet').hidden){const k=$('#sheet').dataset.k;sheetQuiet=true;try{if(k==='near')nearSheet();else if(k==='send'){try{sendSheet(JSON.parse($('#sheet').dataset.si),$('#sheet').dataset.spl||'')}catch{}}else if(k==='lysend'){try{lySendSheet(JSON.parse($('#sheet').dataset.si),$('#sheet').dataset.lyl||'')}catch{}}else if(k==='cn')cnRender()}finally{sheetQuiet=false}}}}
  else if(e.t==='tap'){tapHit(e.p)}
  else if(e.t==='qr'){if(e.err)toast("The QR scanner couldn't open");else qrGot(e.text)}
  else if(e.t==='friendreq'){friendReq(e.p)}
@@ -1478,6 +1480,8 @@ window.__nat=e=>{try{
  else if(e.t==='sending'){sendingGot(e)}
  else if(e.t==='recv'){recvGot(e)}
  else if(e.t==='xcancel'){xCancelGot(e.p)}
+ else if(e.t==='lyrics'){lyRecv(e.p)}
+ else if(e.t==='lysent'){lySent(e)}
  else if(e.t==='jam'){jamGot(e)}else if(e.t==='jampromote'){if(e.ok){jamMore=null;toast(`${e.n||'Your friend'} is the host now`)}else toast("Couldn't hand over the Jam. Check you're both on the same Wi-Fi and try again")}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
  else if(e.t==='cast'){castGot(e)}
@@ -2092,6 +2096,45 @@ function lyClean(x){if(!x||typeof x!=='object')return null;const v={};
 function lyGive(path,ly,onlyIfNone){const v=lyClean(ly);if(!path||!v)return;if(onlyIfNone&&LY[path])return;LY[path]=v;kv('lyr',LY).catch(()=>{});
  const c=typeof cs==='function'&&cur>=0?cs():null;if(c&&c.path===path){cl=v;if(!$('#ly').hidden)renderLy()}}
 function lyOwned(L,hv){L.forEach((g,k)=>{if(hv&&hv[k]>=0&&songs[hv[k]])lyGive(songs[hv[k]].path,g.ly,true)})}
+/* Send lyrics: only the words and their timing, never the songs, to your other phone or computer or a friend.
+   The other side matches the songs it has, fills in missing lyrics, upgrades untimed ones to timed, and asks
+   before replacing timed lyrics of its own. A big batch goes in parts. */
+let lyOut=null;const lyIn={};
+function lyItems(ids){const out=[];for(const i of ids){const s=songs[i];const L=s&&LY[s.path]&&lyClean(LY[s.path]);if(!L)continue;if(JSON.stringify(L).length>12000)continue;
+ out.push({t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,d:s.dur||0,ly:L})}return out}
+function lySendSheet(ids,label){const all=ids==='all',items=lyItems(all?songs.map((_,i)=>i):ids);const N=xnet();if(!N||!N.sendLyrics)return;
+ if(!items.length){toast(all?'You have no saved lyrics yet':'No saved lyrics here yet');return}if(!me){profileSheet(()=>lySendSheet(ids,label));return}
+ if(N.nearStart&&!nearOn){nearOn=true;N.nearStart()}cnOn=true;
+ const P=[...nearL].sort((a,b)=>(isFriend(b.i)?1:0)-(isFriend(a.i)?1:0)),n=items.length,timed=items.filter(m=>m.ly.s).length;
+ sheet({title:'Send lyrics',sub:`${label?label+' · ':''}${n} ${n===1?'song':'songs'} with lyrics${timed?`, ${timed} timed`:''}. Only the lyrics go, not the songs. Both need to be on the same Wi-Fi.`,
+  html:P.length?`<div class="sbub">${P.map(p=>`<button class="cfb" data-sp="${esc(p.i)}" aria-label="Send lyrics to ${esc(p.n)}">${avH(p)}<span>${esc(p.n)}</span></button>`).join('')}</div>`:`<div class="nrow"><span class="spn"></span><span class="tx"><i>Looking for Sonata on this Wi-Fi… open it on the other device</i></span></div>`,
+  init:el=>{el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const p=nearBy(b.dataset.sp);closeSheet();if(p)lySend(items,p)})}});
+ const sh=$('#sheet');sh.dataset.k='lysend';sh.dataset.si=JSON.stringify(ids);sh.dataset.lyl=label||''}
+function lySend(items,p){const N=xnet();if(!N||!N.sendLyrics)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi`);return}
+ const batch=Date.now().toString(36)+Math.random().toString(36).slice(2,6),parts=[];let cur=[],sz=0;
+ for(const m of items){const k=JSON.stringify(m).length;if(cur.length&&sz+k>700000){parts.push(cur);cur=[];sz=0}cur.push(m);sz+=k}if(cur.length)parts.push(cur);
+ lyOut={batch,n:parts.length,ok:0,fail:0,to:p.n||'your friend',count:items.length};
+ parts.forEach((L,k)=>N.sendLyrics(p.h,+p.port,JSON.stringify({i:me.i,n:me.n,c:me.c,batch,part:k,parts:parts.length,items:L}),batch));
+ toast(`Sending lyrics for ${items.length} ${items.length===1?'song':'songs'} to ${lyOut.to}…`)}
+function lySent(e){const o=lyOut;if(!o||e.batch!==o.batch)return;e.ok?o.ok++:o.fail++;if(o.ok+o.fail<o.n)return;lyOut=null;
+ toast(o.fail?`Couldn't reach ${o.to}. Open Sonata there, on the same Wi-Fi, and try again`:`Lyrics sent to ${o.to}. They choose what to keep`)}
+function lyRecv(p){if(!p||!Array.isArray(p.items))return;const bt=String(p.batch||'').slice(0,40),key=String(p.i||p.h)+'|'+bt,now=Date.now();
+ for(const k in lyIn)if(now-lyIn[k].at>300000)delete lyIn[k];
+ const n=Math.max(1,Math.min(12,+p.parts||1)),part=Math.max(0,Math.min(n-1,+p.part||0)),B=lyIn[key]||(lyIn[key]={n,got:{},at:now});if(B.done||B.got[part])return;B.got[part]=p.items.slice(0,3000);
+ if(Object.keys(B.got).length<B.n)return;B.done=true;
+ const who=String(p.n||'Someone').slice(0,20),list=[].concat(...Object.values(B.got)).map(g=>g&&({t:String(g.t||g.n||'').slice(0,120),a:String(g.a||'').slice(0,80),n:String(g.n||'').slice(0,160),sz:+g.sz||0,d:+g.d||0,ly:lyClean(g.ly)})).filter(g=>g&&g.ly);
+ if(!list.length)return;const have=haveFn(),add=[],up=[],conf=[];let miss=0,same=0,keep=0;
+ const sig=v=>JSON.stringify(v.s?v.s.map(r=>[Math.round(r[0]*10)/10,r[1].trim()]):String(v.p||'').trim());
+ for(const g of list){const i=have(g);if(i<0){miss++;continue}const path=songs[i].path,c=LY[path];
+  if(!c||(!c.s&&!c.p))add.push([path,g.ly]);else if(sig(c)===sig(g.ly))same++;else if(!c.s&&g.ly.s)up.push([path,g.ly]);else if(c.s&&g.ly.s)conf.push([path,g.ly]);else keep++}
+ const where=PC?'computer':'phone',bits=[add.length&&`${add.length} new`,up.length&&`${up.length} untimed made timed`,conf.length&&`${conf.length} where you have different timing`,(same+keep)&&`${same+keep} you already have`,miss&&`${miss} not on this ${where}`].filter(Boolean).join(' · ');
+ if(!add.length&&!up.length&&!conf.length){toast(`${who} sent lyrics for ${list.length} ${list.length===1?'song':'songs'}: ${bits}`);return}
+ const apply=L=>{for(const [path,v] of L)LY[path]=v;kv('lyr',LY).catch(()=>{});const c=cur>=0?cs():null;if(c&&L.some(x=>x[0]===c.path)){cl=LY[c.path];if(!$('#ly').hidden)renderLy()}
+  toast(`Lyrics added to ${L.length} ${L.length===1?'song':'songs'}`)};
+ const items=[];if(add.length||up.length)items.push([`Add ${add.length+up.length} ${add.length+up.length===1?'song\'s lyrics':'songs\' lyrics'}`,()=>apply([...add,...up])]);
+ if(conf.length)items.push([add.length||up.length?`Add, and replace my ${conf.length} timed`:`Replace my ${conf.length} timed with theirs`,()=>apply([...add,...up,...conf])]);
+ items.push(['Not now',()=>{}]);
+ sheet({title:`${who} sent lyrics`,sub:bits+'. Only lyrics, no songs.',items})}
 /* Cancel, on either side. The sender stops handing out the songs (one already on its way stops too); the
    one receiving stops downloading and deletes a half-downloaded song. Songs that already arrived stay.
    Each side tells the other, so both cards close with a note. */
@@ -2534,6 +2577,8 @@ if(PC){document.documentElement.classList.add('pcapp');setTimeout(pcUpdate,4000)
 async function pcNetInit(){if(!PCN)return;for(let k=0;k<50&&!pcNetInit.ok;k++)await new Promise(r=>setTimeout(r,100));meSync();try{(await PC.net.takePending()||[]).forEach(m=>{try{__nat(m)}catch{}})}catch{}}
 if(PCN)setTimeout(pcNetInit,600);
 if(!PC&&!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+{const b=$('#s-lyx');if(b){b.hidden=!(xnet()&&xnet().sendLyrics);b.onclick=()=>lySendSheet('all','All your lyrics')}}
 </script>
 </body>
 </html>

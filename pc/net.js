@@ -227,7 +227,7 @@ class Net {
     let size = 0;
     req.on('data', (c) => {
       size += c.length;
-      if (size > (url.startsWith("/jam/") ? 2000000 : url.startsWith("/offer") ? 400000 : 65536)) req.destroy(); // a Jam handover carries the whole list (with lyrics)
+      if (size > (url.startsWith("/jam/") || url.startsWith("/lyrics") ? 2000000 : url.startsWith("/offer") ? 400000 : 65536)) req.destroy(); // a Jam handover carries the whole list (with lyrics)
       else chunks.push(c);
     });
     req.on('end', () => {
@@ -240,6 +240,11 @@ class Net {
       if (req.method === 'POST' && url.startsWith('/friend')) {
         this.send({ t: 'friendreq', p });
         return json(this.me);
+      }
+      if (req.method === 'POST' && url.startsWith('/lyrics')) {
+        // lyrics and timing only (no songs), from a friend or your own phone: the app matches them to songs here
+        this.send({ t: 'lyrics', p });
+        return json({});
       }
       if (req.method === 'POST' && url.startsWith('/xcancel')) {
         // the friend you're sending to (or receiving from) pressed Cancel
@@ -518,6 +523,15 @@ class Net {
     this.recvCur = cur;
     r.on('timeout', () => r.destroy());
     r.on('error', () => fail(tmp));
+  }
+
+  // Send lyrics and their timing (no songs) to a friend's Sonata, reporting a "lysent" event.
+  async sendLyrics(host, port, json, batch) {
+    let ok = false;
+    try {
+      if (host && port > 0) ok = await this.post(host, port, '/lyrics', JSON.parse(json), 15000);
+    } catch {}
+    this.send({ t: 'lysent', ok, batch: String(batch || '') });
   }
 
   // Cancel while sending: the friend can't fetch the rest of that batch (a song on its way stops), and is told.

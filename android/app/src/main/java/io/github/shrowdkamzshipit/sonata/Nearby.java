@@ -226,6 +226,11 @@ class Nearby {
                 JSONObject p = new JSONObject(bodyStr);
                 p.put("h", sock.getInetAddress().getHostAddress());
                 send(new JSONObject().put("t", "xcancel").put("p", p).toString());
+            } else if (path.startsWith("/lyrics") && first.startsWith("POST")) {
+                // a friend (or your own other device) sent lyrics and timing only: the app matches them to songs here
+                JSONObject p = new JSONObject(bodyStr);
+                p.put("h", sock.getInetAddress().getHostAddress());
+                send(new JSONObject().put("t", "lyrics").put("p", p).toString());
             } else if (path.startsWith("/offer") && first.startsWith("POST")) {
                 // a friend wants to send us a song: the app asks whether to accept
                 JSONObject p = new JSONObject(new String(body, 0, got));
@@ -408,6 +413,29 @@ class Nearby {
             }
             try {
                 send(new JSONObject().put("t", "offered").put("ok", ok).toString());
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
+    /** Sends lyrics (with their timing) to a friend's Sonata; no audio. Reports a "lysent" event. */
+    void sendLyrics(String host, int toPort, String json, String batch) {
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL("http://" + (host.contains(":") ? "[" + host + "]" : host) + ":" + toPort + "/lyrics").openConnection();
+                c.setConnectTimeout(5000);
+                c.setReadTimeout(15000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write(json.getBytes(StandardCharsets.UTF_8));
+                ok = c.getResponseCode() == 200;
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+            try {
+                send(new JSONObject().put("t", "lysent").put("ok", ok).put("batch", batch).toString());
             } catch (Exception ignored) {
             }
         }).start();

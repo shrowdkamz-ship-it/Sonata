@@ -1291,6 +1291,12 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Send lyrics and their timing (no songs) to a friend or your other device. */
+        @JavascriptInterface public void sendLyrics(String host, int port, String json, String batch) {
+            if (host == null || json == null || port <= 0) return;
+            near.sendLyrics(host, port, json, batch == null ? "" : batch);
+        }
+
         /** Cancel while sending: the friend can't fetch the rest, and is told. */
         @JavascriptInterface public void cancelSend(String batch, String host, int port) {
             near.cancelSend(batch == null ? "" : batch, host == null ? "" : host, port);

@@ -633,6 +633,7 @@ function wifi() {
   ipcMain.on('sonata:netSendSong', (_e, fp, h, port, meta) => near.offerSong(str(fp, 2000), meta && typeof meta === 'object' ? meta : {}, str(h, 64), +port || 0));
   ipcMain.on('sonata:netSendSongs', (_e, list, h, port, batch) => near.offerSongs(Array.isArray(list) ? list.slice(0, 200).map((x) => ({ fp: str(x && x.fp, 2000), meta: x && x.meta && typeof x.meta === 'object' ? x.meta : {}, cover: x && typeof x.cover === 'string' && x.cover.length < 3000000 ? x.cover : '' })) : [], str(h, 64), +port || 0, str(batch, 40)));
   ipcMain.on('sonata:netReceive', (_e, url, name, mime) => near.receiveSong(str(url, 300), str(name, 200), str(mime, 40)));
+  ipcMain.on('sonata:netLyrics', (_e, h, port, json, batch) => { if (typeof json === 'string' && json.length < 2000000) near.sendLyrics(str(h, 64), +port || 0, json, str(batch, 40)); });
   ipcMain.on('sonata:netCancelSend', (_e, batch, h, port) => near.cancelSend(str(batch, 40), str(h, 64), +port || 0));
   ipcMain.on('sonata:netCancelRecv', (_e, h, port, batch) => near.cancelReceive(str(h, 64), +port || 0, str(batch, 40)));
   ipcMain.handle('sonata:netCard', () => near.card());
