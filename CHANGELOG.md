@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.1
+- **The home-screen icon now matches the logo on the download page.** The record was drawn too big for the way Android crops app icons, so it filled almost the whole icon. It now has the same space of ocean around it as everywhere else.
+
 ## 1.3.0
 - **A new logo.** Sonata's icon is now a record painted like a wave of sea foam, on a deep ocean blue. It shows on your home screen, in the app, in the media pop-up and on the TV. On Android 13 and newer, themed icons use a matching one-colour record.
 - **Sending songs never makes duplicates.** When you send a playlist, songs your friend already has aren't downloaded again; the playlist is simply arranged from their own copies, in your order. Only the songs they're missing come across.
