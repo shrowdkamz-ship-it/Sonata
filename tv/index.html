@@ -126,12 +126,14 @@ let song=null,ly=null,clock=()=>({t:0,d:0,playing:false}),artParts={};
 let lead=0;try{lead=Math.max(-2,Math.min(2,+localStorage.getItem('sonataLead')||0))}catch(e){}
 function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||!song.phone;
  const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
+/* the "Up next" box; also redrawn on its own when the queue changes on the phone */
+function nextUI(){const n=song&&song.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}}
 function showSong(s){song=s;ly=s.lyrics||null;lyIdx=-1;lyCache={k:-1};
  const art=s.art&&/^(https:|data:)/.test(s.art)?`url("${String(s.art).replace(/"/g,'%22')}")`:'';
  $$('.cover').forEach(e=>e.style.backgroundImage=art);$$('.t').forEach(e=>e.textContent=s.title||'Unknown song');$$('.a').forEach(e=>e.textContent=[s.artist,s.album].filter(Boolean).join(' · ')||'Unknown artist');
  const c=s.colors||[];['--c1','--c2','--c3'].forEach((v,i)=>{if(c[i])document.documentElement.style.setProperty(v,c[i])});
  $('#from span').textContent='Playing from '+(s.phone||'your phone');
- const n=s.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}
+ nextUI();
  renderLy();view()}
 function renderLy(){const L=$('#lyl');L.style.transform='';L.classList.toggle('plain',!!(ly&&ly.p&&!(ly.s&&ly.s.length)));
  if(ly&&ly.s&&ly.s.length)L.innerHTML=ly.s.map(l=>`<p>${words.html(l[1])}</p>`).join('');
@@ -176,9 +178,9 @@ if(!DEMO){
  // the phone sends lyrics found later, timing nudges and the next song here
  ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};view();renderLy()}
-  else if(d.t==='next'){song.next=d.next;showSong(song)}
+  else if(d.t==='next'){song.next=d.next||null;nextUI()}
   /* the next song's cover (a small JPEG), sent once the current song has loaded */
-  else if(d.t==='nextart'&&song.next&&typeof d.data==='string'&&/^data:image\/(jpeg|png);base64,/.test(d.data)){song.next.art=d.data;$('#next .na').style.backgroundImage=`url("${d.data}")`}
+  else if(d.t==='nextart'&&song.next&&typeof d.data==='string'&&/^data:image\/(jpeg|png);base64,/.test(d.data)){song.next.art=d.data;nextUI()}
   else if(d.t==='offset'&&ly){ly.o=+d.o||0}
   else if(d.t==='art'&&d.data&&/^data:image\/(jpeg|png);base64,/.test(d.data)){if(!song.sharp){song.art=d.data;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${d.data}")`)}}
   /* the sharp cover comes in pieces (one message can't be bigger than 64 KB) */

@@ -347,6 +347,11 @@ final class Cast {
     private final Player.Listener follow = new Player.Listener() {
         @Override public void onMediaItemTransition(MediaItem item, int reason) { loadCurrent(); }
 
+        // "Play next", reordering, removing songs, shuffle or repeat: the TV's "Up next" box follows
+        @Override public void onTimelineChanged(androidx.media3.common.Timeline t, int reason) { sendNext(); }
+        @Override public void onShuffleModeEnabledChanged(boolean on) { sendNext(); }
+        @Override public void onRepeatModeChanged(int mode) { sendNext(); }
+
         @Override public void onPlayWhenReadyChanged(boolean pwr, int reason) {
             if (rmc == null || loadedId == null) return;
             long now = System.currentTimeMillis();
@@ -403,6 +408,7 @@ final class Cast {
         md.addImage(new WebImage(Uri.parse(base + "art/" + token + "/" + id)));
         JSONObject cd = new JSONObject();
         String nextId = null;
+        sentNext = "";
         try {
             cd.put("phone", phoneName);
             JSONObject ex = extras.get(id);
@@ -411,6 +417,7 @@ final class Cast {
             if (ni != -1) {
                 MediaItem nmi = local.getMediaItemAt(ni);
                 if (nmi.mediaId != null && nmi.mediaId.matches("\\d+")) nextId = nmi.mediaId;
+                sentNext = nmi.mediaId == null ? "" : nmi.mediaId;
                 androidx.media3.common.MediaMetadata nm = nmi.mediaMetadata;
                 cd.put("next", new JSONObject().put("title", nm.title == null ? "" : nm.title.toString()).put("artist", nm.artist == null ? "" : nm.artist.toString()));
             }
@@ -545,6 +552,31 @@ final class Cast {
             } catch (Exception ignored) {
             }
         }).start();
+    }
+
+    /** Tells the TV which song plays next, when that changes while a song is playing. */
+    private String sentNext = "";
+    private void sendNext() {
+        if (rmc == null || local == null || loadedId == null) return;
+        MediaItem mi = local.getCurrentMediaItem();
+        if (mi == null || !loadedId.equals(mi.mediaId)) return; // a new song is loading: it carries its own "next"
+        try {
+            int ni = local.getNextMediaItemIndex();
+            String nid = null;
+            JSONObject nx = null;
+            if (ni != -1) {
+                MediaItem nmi = local.getMediaItemAt(ni);
+                nid = nmi.mediaId;
+                androidx.media3.common.MediaMetadata nm = nmi.mediaMetadata;
+                nx = new JSONObject().put("title", nm.title == null ? "" : nm.title.toString()).put("artist", nm.artist == null ? "" : nm.artist.toString());
+            }
+            String key = nid == null ? "" : nid;
+            if (key.equals(sentNext)) return;
+            sentNext = key;
+            send(new JSONObject().put("t", "next").put("next", nx == null ? JSONObject.NULL : nx));
+            if (nid != null && nid.matches("\\d+")) sendNextArt(loadedId, nid);
+        } catch (Exception ignored) {
+        }
     }
 
     /** A small cover of the song that plays next, for the TV's "Up next" pill (the TV only had its title before). */
