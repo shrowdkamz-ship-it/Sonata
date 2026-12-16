@@ -4,6 +4,12 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.1
+- **Send lyrics.** Send the lyrics you pasted and timed, without the songs, to your phone or a friend: from a song's menu, a playlist's menu, or Settings → Connect → "Send my lyrics". The other side fills in missing lyrics, turns untimed ones into timed ones, and only replaces its own different timing if asked.
+- **Cancel while sending or receiving songs.** Both sides are told, and a half-downloaded song is deleted.
+- **Shared songs bring their lyrics**, with the timing. A song your friend already has only gets them if it has none.
+- **Time lyrics in parts.** "Finish later" keeps your progress, and "Continue timing from line …" picks up where you stopped.
+
 ## 1.3.0
 - **A new logo.** Sonata's icon is now a record painted like a wave of sea foam, on a deep ocean blue: on the taskbar, the Start menu, the installer, the window and inside the app.
 - **Sending songs never makes duplicates.** When you send a playlist, songs your friend already has aren't sent again; the playlist is arranged from their own copies, in your order. Only the missing songs come across. The same goes for receiving.

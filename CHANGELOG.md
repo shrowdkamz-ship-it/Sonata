@@ -2,6 +2,12 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.3
+- **Send lyrics.** Send the lyrics you pasted and timed, without the songs, to your other phone, your computer or a friend. It's in a song's menu, a playlist's menu, and in Settings → Connect as "Send my lyrics" (all of them at once). The other side matches them to the songs it has and shows what it got: new lyrics, untimed lyrics that become timed, and any songs where it already has its own different timing, which are only replaced if you choose to. One tap adds them.
+- **Cancel while sending or receiving songs.** The sending card has a Cancel button on both sides. The other person is told, and a half-downloaded song is deleted.
+- **Shared songs bring their lyrics.** When you send a song you've pasted or timed lyrics for, they come along with the timing. A song your friend already has only gets them if it has no lyrics yet.
+- **Time lyrics in parts.** When timing lyrics yourself, press Done partway and choose "Finish later". Every line and your progress are kept, and "Continue timing from line …" picks up where you stopped. You can also save only the lines you've timed so far.
+
 ## 1.3.2
 - **"Up next" on the TV follows your queue.** Choosing "Play next", reordering or removing songs, or turning shuffle or repeat on or off now updates the TV's "Up next" box straight away, with the new song's cover. Before, it only changed when the next song started.
 - **The TV's background flows.** The cover's colours now drift slowly across the whole TV screen instead of barely moving. It still uses the light kind of movement, so the lyrics stay smooth.
