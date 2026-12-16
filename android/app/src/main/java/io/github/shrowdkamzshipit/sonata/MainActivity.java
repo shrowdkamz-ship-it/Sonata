@@ -1291,6 +1291,16 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Cancel while sending: the friend can't fetch the rest, and is told. */
+        @JavascriptInterface public void cancelSend(String batch, String host, int port) {
+            near.cancelSend(batch == null ? "" : batch, host == null ? "" : host, port);
+        }
+
+        /** Cancel while receiving: stops the download (the unfinished song is deleted), and tells the sender. */
+        @JavascriptInterface public void cancelReceive(String host, int port, String batch) {
+            near.cancelReceive(host == null ? "" : host, port, batch == null ? "" : batch);
+        }
+
         /** Accepts a song a friend sent: downloads it into Music/Sonata ("recv" events report progress). */
         @JavascriptInterface public void receiveSong(String url, String name, String mime) {
             if (url == null || !url.startsWith("http://")) return;

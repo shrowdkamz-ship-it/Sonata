@@ -156,6 +156,9 @@ class Net {
     this.cache = { srv: new Map(), txt: new Map(), a: new Map() };
     this.offered = new Map(); // secret -> { fp, name }
     this.offerSeen = new Map(); // sender + batch -> when we last asked
+    this.batchToks = new Map(); // batch of songs sent -> its secrets (so Cancel can call them off)
+    this.streams = new Map(); // secret -> the reply carrying that song right now
+    this.recvCur = null; // the download in progress
     // Jam and Play on TV: this PC's songs get a number (phones only understand numbers), and only someone
     // who knows the Jam's (or the TV's) secret code can fetch them
     this.shares = new Map(); // number -> { fp, art }
@@ -238,6 +241,11 @@ class Net {
         this.send({ t: 'friendreq', p });
         return json(this.me);
       }
+      if (req.method === 'POST' && url.startsWith('/xcancel')) {
+        // the friend you're sending to (or receiving from) pressed Cancel
+        this.send({ t: 'xcancel', p });
+        return json({});
+      }
       if (req.method === 'POST' && url.startsWith('/offer')) {
         // the sender retries when it can't hear back; only ask once per batch of songs
         const first = p.song && typeof p.song === 'object' ? p.song : {};
@@ -286,7 +294,13 @@ class Net {
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': size, Connection: 'close' });
     let sent = 0, last = 0;
     const rs = fs.createReadStream(o.fp).on('error', () => res.destroy());
+    this.streams.set(tk, res);
+    res.on('close', () => this.streams.delete(tk));
     rs.on('data', (c) => {
+      if (!this.offered.has(tk)) { // you pressed Cancel
+        rs.destroy();
+        return res.destroy();
+      }
       sent += c.length;
       if (size > 0 && sent - last > 256 * 1024 && sent < size) {
         last = sent;
@@ -426,6 +440,11 @@ class Net {
           if (typeof x.cover === 'string' && x.cover.length < 3000000) cover = Buffer.from(x.cover, 'base64');
         } catch {}
         this.offered.set(tok, { fp: x.fp, name: x.meta && x.meta.t, cover: cover && cover.length ? cover : null });
+        if (batch) {
+          const b = String(batch);
+          if (!this.batchToks.has(b)) this.batchToks.set(b, []);
+          this.batchToks.get(b).push(tok);
+        }
         songs.push({ ...(x.meta || {}), tok });
       }
       if (songs.length) ok = await this.post(host, port, '/offer', { ...this.me, port: this.port, batch: String(batch || ''), songs, song: songs[0], tok: songs[0].tok }, 8000);
@@ -436,10 +455,16 @@ class Net {
   // Downloads a song a friend sent into <music folder>\Sonata, reporting progress as "recv" events.
   receiveSong(url, fileName, mime) {
     if (!/^http:\/\/(\[[0-9a-fA-F:.]+\]|[0-9.]+):\d{1,5}\/song\/[0-9a-f]{16,40}$/.test(String(url))) return;
+    let failed = false;
     const fail = (tmp) => {
-      if (tmp) fs.promises.unlink(tmp).catch(() => {});
-      this.send({ t: 'recv', done: true, ok: false });
+      if (failed) return;
+      failed = true;
+      const cancelled = !!(cur && cur.cancelled);
+      if (this.recvCur === cur) this.recvCur = null;
+      if (tmp) setTimeout(() => fs.promises.unlink(tmp).catch(() => {}), 300); // after the file is closed
+      this.send({ t: 'recv', done: true, ok: false, cancelled });
     };
+    const cur = { req: null, out: null, cancelled: false, fail: null, tmp: null };
     const { dir, root } = this.saveDir();
     let name = String(fileName || 'song').replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^[. ]+|[. ]+$/g, '').slice(0, 150) || 'song';
     if (!/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(name)) name += { 'audio/mp4': '.m4a', 'audio/aac': '.aac', 'audio/wav': '.wav', 'audio/flac': '.flac', 'audio/ogg': '.ogg' }[mime] || '.mp3';
@@ -460,6 +485,8 @@ class Net {
       const total = +res.headers['content-length'] || 0;
       let got = 0, last = 0;
       const out = fs.createWriteStream(tmp);
+      cur.out = out;
+      cur.tmp = tmp;
       res.on('data', (c) => {
         got += c.length;
         if (total > 0 && got - last > 256 * 1024) {
@@ -473,6 +500,8 @@ class Net {
       out.on('finish', async () => {
         if (total > 0 && got < total) return fail(tmp);
         try {
+          if (cur.cancelled) return fail(tmp);
+          if (this.recvCur === cur) this.recvCur = null;
           await fs.promises.rename(tmp, target);
           const st = await fs.promises.stat(target);
           const nm = path.basename(target);
@@ -484,8 +513,37 @@ class Net {
         }
       });
     });
+    cur.req = r;
+    cur.fail = fail;
+    this.recvCur = cur;
     r.on('timeout', () => r.destroy());
     r.on('error', () => fail(tmp));
+  }
+
+  // Cancel while sending: the friend can't fetch the rest of that batch (a song on its way stops), and is told.
+  cancelSend(batch, host, port) {
+    const b = String(batch || ''), L = this.batchToks.get(b) || [];
+    this.batchToks.delete(b);
+    for (const t of L) {
+      this.offered.delete(t);
+      const r = this.streams.get(t);
+      if (r) r.destroy();
+    }
+    if (host && port > 0) this.post(host, port, '/xcancel', { batch: b, by: 'send', i: this.me.i, n: this.me.n }, 4000);
+  }
+
+  // Cancel while receiving: the download stops (its unfinished file is deleted), and the sender is told.
+  cancelReceive(host, port, batch) {
+    const c = this.recvCur;
+    if (c) {
+      c.cancelled = true;
+      try {
+        if (c.req) c.req.destroy();
+        if (c.out) c.out.destroy();
+      } catch {}
+      if (c.fail) c.fail(c.tmp); // reports it and deletes the unfinished file
+    }
+    if (host && port > 0) this.post(host, port, '/xcancel', { batch: String(batch || ''), by: 'recv', i: this.me.i, n: this.me.n }, 4000);
   }
 
   // The sender's cover for a song we just got, as base64 ('' when there is none). Never waits long.

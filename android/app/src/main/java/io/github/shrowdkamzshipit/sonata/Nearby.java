@@ -67,6 +67,11 @@ class Nearby {
     private final Map<String, android.net.Uri> offered = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, Long> offerSeen = new java.util.HashMap<>();
     private final Map<String, String> offeredName = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The tokens of each batch of songs sent, so a batch can be called off. */
+    private final Map<String, java.util.List<String>> batchToks = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The song download in progress (so Cancel can stop it). */
+    private volatile HttpURLConnection recvConn = null;
+    private volatile boolean recvStop = false;
     private boolean resolving = false;
 
     static synchronized Nearby get(Context c) {
@@ -216,6 +221,11 @@ class Nearby {
                 p.put("h", sock.getInetAddress().getHostAddress());
                 send(new JSONObject().put("t", "friendreq").put("p", p).toString());
                 out = me.toString();
+            } else if (path.startsWith("/xcancel") && first.startsWith("POST")) {
+                // the friend you're sending to (or receiving from) pressed Cancel
+                JSONObject p = new JSONObject(bodyStr);
+                p.put("h", sock.getInetAddress().getHostAddress());
+                send(new JSONObject().put("t", "xcancel").put("p", p).toString());
             } else if (path.startsWith("/offer") && first.startsWith("POST")) {
                 // a friend wants to send us a song: the app asks whether to accept
                 JSONObject p = new JSONObject(new String(body, 0, got));
@@ -317,7 +327,9 @@ class Nearby {
             byte[] buf = new byte[64 * 1024];
             int n;
             long sent = 0, lastReport = 0;
+            String key = token.replaceAll("[^A-Za-z0-9]", "");
             while ((n = in.read(buf)) > 0) {
+                if (!offered.containsKey(key)) throw new java.io.IOException("cancelled"); // you pressed Cancel
                 o.write(buf, 0, n);
                 sent += n;
                 if (size > 0 && sent - lastReport > 256 * 1024) {
@@ -342,6 +354,7 @@ class Nearby {
                     JSONObject m = new JSONObject(metas.getJSONObject(k).toString());
                     offered.put(token, songs.get(k));
                     offeredName.put(token, m.optString("t"));
+                    if (batch != null && !batch.isEmpty()) batchToks.computeIfAbsent(batch, b -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(token);
                     m.put("tok", token);
                     list.put(m);
                 }
@@ -400,13 +413,57 @@ class Nearby {
         }).start();
     }
 
+    /** Cancel on the sending side: the songs of that batch can't be fetched any more (one on its way stops), and the friend is told. */
+    void cancelSend(String batch, String host, int toPort) {
+        java.util.List<String> L = batchToks.remove(batch);
+        if (L != null) for (String t : L) {
+            offered.remove(t);
+            offeredName.remove(t);
+        }
+        if (!host.isEmpty() && toPort > 0) tellCancel(host, toPort, batch, "send");
+    }
+
+    /** Cancel on the receiving side: the download stops (the half-downloaded song is deleted), and the sender is told. */
+    void cancelReceive(String host, int toPort, String batch) {
+        recvStop = true;
+        HttpURLConnection c = recvConn;
+        if (c != null) new Thread(() -> {
+            try {
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+        }).start();
+        if (!host.isEmpty() && toPort > 0) tellCancel(host, toPort, batch, "recv");
+    }
+
+    private void tellCancel(String host, int toPort, String batch, String by) {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL("http://" + (host.contains(":") ? "[" + host + "]" : host) + ":" + toPort + "/xcancel").openConnection();
+                c.setConnectTimeout(4000);
+                c.setReadTimeout(4000);
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                JSONObject p = new JSONObject().put("batch", batch).put("by", by).put("i", me.optString("i")).put("n", me.optString("n"));
+                c.setRequestProperty("Content-Type", "application/json");
+                c.getOutputStream().write(p.toString().getBytes(StandardCharsets.UTF_8));
+                c.getResponseCode();
+                c.disconnect();
+            } catch (Exception ignored) {
+            }
+        }).start();
+    }
+
     /** Downloads a song a friend sent into Music/Sonata, reporting progress as "recv" events. */
     void receiveSong(String url, String fileName, String mime) {
         new Thread(() -> {
             String name = fileName.replaceAll("[\\\\/:*?\"<>|]", "_");
             android.net.Uri target = null;
+            java.io.File partFile = null;
+            recvStop = false;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                recvConn = c;
                 c.setConnectTimeout(6000);
                 c.setReadTimeout(15000);
                 long total = c.getContentLengthLong();
@@ -426,6 +483,7 @@ class Nearby {
                     java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "Sonata");
                     if (!dir.exists()) dir.mkdirs();
                     file = new java.io.File(dir, name);
+                    partFile = file;
                     out = new java.io.FileOutputStream(file);
                 }
                 long got = 0, lastReport = 0;
@@ -433,6 +491,7 @@ class Nearby {
                     byte[] buf = new byte[64 * 1024];
                     int n;
                     while ((n = in.read(buf)) > 0) {
+                        if (recvStop) throw new java.io.IOException("cancelled"); // you pressed Cancel
                         o.write(buf, 0, n);
                         got += n;
                         if (got - lastReport > 256 * 1024 && total > 0) {
@@ -450,8 +509,11 @@ class Nearby {
                 } else {
                     android.media.MediaScannerConnection.scanFile(ctx, new String[]{file.getAbsolutePath()}, null, null);
                 }
+                recvConn = null;
                 send(new JSONObject().put("t", "recv").put("done", true).put("ok", true).put("name", name).toString());
             } catch (Exception e) {
+                recvConn = null;
+                if (partFile != null) partFile.delete();
                 if (target != null) {
                     try {
                         ctx.getContentResolver().delete(target, null, null);
@@ -459,7 +521,7 @@ class Nearby {
                     }
                 }
                 try {
-                    send(new JSONObject().put("t", "recv").put("done", true).put("ok", false).toString());
+                    send(new JSONObject().put("t", "recv").put("done", true).put("ok", false).put("cancelled", recvStop).toString());
                 } catch (Exception ignored) {
                 }
             }
