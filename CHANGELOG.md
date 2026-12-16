@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.2
+- **"Up next" on the TV follows your queue.** Choosing "Play next", reordering or removing songs, or turning shuffle or repeat on or off now updates the TV's "Up next" box straight away, with the new song's cover. Before, it only changed when the next song started.
+- **The TV's background flows.** The cover's colours now drift slowly across the whole TV screen instead of barely moving. It still uses the light kind of movement, so the lyrics stay smooth.
+
 ## 1.3.1
 - **The home-screen icon now matches the logo on the download page.** The record was drawn too big for the way Android crops app icons, so it filled almost the whole icon. It now has the same space of ocean around it as everywhere else.
 
