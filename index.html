@@ -1769,9 +1769,11 @@ let sendJob=null;
 function sendSong(ids,p){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>songs[i]);if(!ids.length||!p)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi to get songs`);return}
  sendTo=p.n||'your friend';const pl=sendPlName;sendPlName='';sendJob={ids,p,pl,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NATIVE&&!nearOn&&SN.nearStart){nearOn=true;SN.nearStart()}sendTry();
  xfer={dir:'out',who:p,n:ids.length,k:0,pct:0,name:songs[ids[0]].title,st:'wait',ids,pl,batch:sendJob.batch,p};xferUI()}
-function sendMeta(s){return{t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,m:s.mime||'audio/mpeg',d:s.dur||0}}
-function sendTry(){const j=sendJob;if(!j)return;const live=j.p.i&&nearBy(j.p.i),a=live||j.p;
- if(SN.sendSongs)SN.sendSongs(JSON.stringify(j.ids.map(i=>String(songs[i].nid))),a.h,+a.port,JSON.stringify(j.ids.map(i=>({...sendMeta(songs[i]),...(j.pl?{pl:j.pl}:{})}))),j.batch);
+function sendMeta(s,B){const o={t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,m:s.mime||'audio/mpeg',d:s.dur||0};const v=LY[s.path];
+ /* the lyrics you saved for this song go with it, timing included (capped, so a big playlist still arrives) */
+ if(v&&(v.s||v.p)){const L=lyClean(v),j=L&&JSON.stringify(L);if(j&&j.length<=12000&&(!B||B.left>=j.length)){if(B)B.left-=j.length;o.ly=L}}return o}
+function sendTry(){const j=sendJob;if(!j)return;const B={left:300000};const live=j.p.i&&nearBy(j.p.i),a=live||j.p;
+ if(SN.sendSongs)SN.sendSongs(JSON.stringify(j.ids.map(i=>String(songs[i].nid))),a.h,+a.port,JSON.stringify(j.ids.map(i=>({...sendMeta(songs[i],B),...(j.pl?{pl:j.pl}:{})}))),j.batch);
  else{const s=songs[j.ids[0]];SN.sendSong(String(s.nid),a.h,+a.port,JSON.stringify(sendMeta(s)))}}
 function sendResult(ok){const j=sendJob;if(ok){sendJob=null;if(xfer&&xfer.dir==='out'&&xfer.st==='wait'){const x=xfer;x.st='ask';xferUI();clearTimeout(sendIdle);sendIdle=setTimeout(()=>{if(xfer===x&&x.st==='ask')xferEnd()},90000)}return}
  if(!j){toast("Couldn't reach your friend. Are you both on the same Wi-Fi?");return}
@@ -1792,7 +1794,7 @@ function offerGot(p){if(!offerOk(p))return;
  for(const k in offSeen)if(now-offSeen[k]>6e5)delete offSeen[k];
  if(offSeen[key])return;offSeen[key]=now;if(!$('#tap').hidden)tapClose();
  const base=`http://${p.h.includes(':')?'['+p.h+']':p.h}:${+p.port}/song/`,items=L.map(g=>({url:base+g.tok,name:String(g.n||g.t||'song.mp3').slice(0,120),mime:String(g.m||'audio/mpeg'),t:String(g.t||g.n||'A song').slice(0,80),a:String(g.a||'').slice(0,60),sz:+g.sz||0}));
- const pl=String(L[0].pl||'').replace(/[\u0000-\u001f]/g,'').slice(0,60);items.forEach((g,k)=>{g.d=+L[k].d||0;g.bt=String(p.batch||'').slice(0,40);g.h=p.h;g.port=+p.port});
+ const pl=String(L[0].pl||'').replace(/[\u0000-\u001f]/g,'').slice(0,60);items.forEach((g,k)=>{g.d=+L[k].d||0;g.ly=lyClean(L[k].ly);g.bt=String(p.batch||'').slice(0,40);g.h=p.h;g.port=+p.port});
  // the same friend sent more before we answered: put them on the same screen (not for playlists: each is its own)
  if(!pl&&offOpen&&!offOpen.pl&&offOpen.from===from&&!$('#sheet').hidden&&$('#sheet').dataset.k==='offer'){offOpen.items.push(...items);offerSheet();return}
  offOpen={from,who:{n:String(p.n||'Someone').slice(0,20),c:p.c,i:p.i},items,pl};offerSheet()}
@@ -1821,15 +1823,16 @@ function offerSheet(){const o=offOpen;if(!o)return;const L=o.items,n=L.length,mb
  const need=L.filter((g,k)=>hv[k]<0),had=n-need.length,nmb=need.reduce((a,g)=>a+g.sz,0)/1048576;
  if(!need.length){sheet({title:n>1?`${who} wants to send you ${n} songs`:`${who} wants to send you a song`,sub:`You already have ${n>1?'all of them':'it'}, so nothing needs to download.`,
   html:n>1?`<div class="ofl">${L.slice(0,6).map(g=>`<div><b>${esc(g.t)}</b><i>${esc(g.a)} · <span style="color:#86efac">✓ You have it</span></i></div>`).join('')}${n>6?`<div><i>and ${n-6} more</i></div>`:''}</div>`:'',
-  items:[['OK',()=>{offOpen=null}]]});$('#sheet').dataset.k='offer';return}
+  items:[['OK',()=>{offOpen=null;lyOwned(L,hv)}]]});$('#sheet').dataset.k='offer';return}
  sheet({title:n>1?`${who} wants to send you ${n} songs`:`${who} wants to send you a song`,
   sub:`${n>1?'':`"${L[0].t}"${L[0].a?' · '+L[0].a:''} · `}${nmb?nmb.toFixed(1)+' MB · ':''}${had?`You already have ${had}, so only ${need.length} will download. `:''}Saved in Music/Sonata.`,
   html:n>1?`<div class="ofl">${L.slice(0,6).map((g,k)=>`<div><b>${esc(g.t)}</b><i>${esc(g.a)}${hv[k]>=0?' · <span style="color:#86efac">✓ You have it</span>':''}</i></div>`).join('')}${n>6?`<div><i>and ${n-6} more</i></div>`:''}</div>`:'',
-  items:[[had?`Accept ${need.length} new`:n>1?`Accept all ${n}`:'Accept',()=>{offOpen=null;recvStart(o.who,need)}],['Decline',()=>{offOpen=null}]]});
+  items:[[had?`Accept ${need.length} new`:n>1?`Accept all ${n}`:'Accept',()=>{offOpen=null;lyOwned(L,hv);recvStart(o.who,need)}],['Decline',()=>{offOpen=null}]]});
  $('#sheet').dataset.k='offer'}
 /* receiving: one song after another, with the progress card showing how far along we are */
 let recvQ=null;
 function recvPl(o){const have=haveFn(),order=o.items.map(g=>{const i=have(g);return i>=0?{p:songs[i].path}:{g}}),need=order.filter(x=>x.g).map(x=>x.g);
+ o.items.forEach((g,k)=>{if(order[k].p)lyGive(order[k].p,g.ly,true)});
  if(!need.length){plArrived(o.pl,o.who,order.map(x=>x.p),0);return}
  if(recvQ&&recvQ.k<recvQ.L.length){toast('Finishing the songs already coming, then the playlist');const r=recvQ;r.after=(r.after||[]).concat([o]);return}
  recvQ={who:o.who,L:need,k:0,got:[],paths:{},pl:o.pl,order};xfer={dir:'in',who:o.who,n:need.length,k:0,pct:0,name:'',st:'go',pl:o.pl};recvNext()}
@@ -1841,7 +1844,7 @@ function recvStart(who,L){if(recvQ&&recvQ.k<recvQ.L.length){if(recvQ.pl){recvQ.a
  recvQ={who,L:L.slice(),k:0,got:[]};xfer={dir:'in',who,n:L.length,k:0,pct:0,name:'',st:'go'};recvNext()}
 function recvNext(){const r=recvQ;if(!r)return;if(r.k>=r.L.length){recvDone();return}const g=r.L[r.k];xfer.k=r.k+1;xfer.n=r.L.length;xfer.name=g.t;xfer.pct=0;xferUI();SN.receiveSong(g.url,g.name,g.mime)}
 function recvGot(e){if(!recvQ){if(e.done&&e.ok)toast(`Saved "${e.name}" in Music/Sonata`);return}
- if(!e.done){xfer.pct=e.pct|0;xferUI();return}const r=recvQ;if(e.ok){r.got.push(e.name);if(r.L[r.k])(r.paths||(r.paths={}))[r.L[r.k].url]='Music/Sonata/'+e.name}r.k++;recvNext()}
+ if(!e.done){xfer.pct=e.pct|0;xferUI();return}const r=recvQ;if(e.ok){r.got.push(e.name);if(r.L[r.k]){(r.paths||(r.paths={}))[r.L[r.k].url]='Music/Sonata/'+e.name;lyGive('Music/Sonata/'+e.name,r.L[r.k].ly)}}r.k++;recvNext()}
 function recvDone(){const r=recvQ;recvQ=null;const n=r.got.length,all=r.L.length;
  const next=()=>{for(const o of r.after||[])setTimeout(()=>o.pl?recvPl(o):recvStart(o.who,o.items),1200)};
  if(r.pl){const paths=r.order.map(x=>x.p||r.paths[x.g.url]);if(typeof nScan==='function'){nScan.sig='';nScan()}plArrived(r.pl,r.who,paths,n);next();return}
@@ -1850,6 +1853,15 @@ function recvDone(){const r=recvQ;recvQ=null;const n=r.got.length,all=r.L.length
  xfer={dir:'in',who:r.who,n,k:n,pct:100,st:'done',miss:all-n,names:r.got};xferUI();
  const find=()=>{nScan.sig='';nScan();return r.got.map(nm=>songs.findIndex(s=>s.path==='Music/Sonata/'+nm)).filter(i=>i>=0)};
  let ids=find();if(ids.length<n)setTimeout(()=>{ids=find();if(xfer&&xfer.st==='done')xfer.ids=ids},1500);xfer.ids=ids}
+/* Lyrics that come with a shared song. Only timed lines, plain text, the timing nudge and the length are
+   kept, with limits. A song you already had only gets them if you have none of your own. */
+function lyClean(x){if(!x||typeof x!=='object')return null;const v={};
+ if(Array.isArray(x.s)){const L=x.s.filter(r=>Array.isArray(r)&&isFinite(+r[0])).slice(0,600).map(r=>[Math.max(0,+r[0]),String(r[1]==null?'':r[1]).slice(0,300)]);if(L.length>2)v.s=L}
+ if(!v.s&&typeof x.p==='string'&&x.p.trim())v.p=x.p.slice(0,20000);if(!v.s&&!v.p)return null;
+ if(isFinite(+x.o)&&+x.o)v.o=Math.max(-30,Math.min(30,+x.o));if(isFinite(+x.d)&&+x.d>0)v.d=+x.d;return v}
+function lyGive(path,ly,onlyIfNone){const v=lyClean(ly);if(!path||!v)return;if(onlyIfNone&&LY[path])return;LY[path]=v;kv('lyr',LY).catch(()=>{});
+ const c=typeof cs==='function'&&cur>=0?cs():null;if(c&&c.path===path){cl=v;if(!$('#ly').hidden)renderLy()}}
+function lyOwned(L,hv){L.forEach((g,k)=>{if(hv&&hv[k]>=0&&songs[hv[k]])lyGive(songs[hv[k]].path,g.ly,true)})}
 /* Cancel, on either side. The sender stops handing out the songs (one already on its way stops too); the
    one receiving stops downloading and deletes a half-downloaded song. Songs that already arrived stay.
    Each side tells the other, so both cards close with a note. */
