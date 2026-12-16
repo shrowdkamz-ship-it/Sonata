@@ -41,7 +41,14 @@ body.bar #b{display:none}body.bar #bar{display:flex}
 #lk.on{color:#f472b6}#lk.on svg{fill:currentColor}
 #sh{position:relative}#sh.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,transparent)}#sh.on::after{content:'';position:absolute;bottom:5px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ac)}
 #fold{width:34px!important;border-radius:12px!important;color:#a3a5ad}
-#pg{position:absolute;left:22px;right:22px;bottom:0;height:3px;border-radius:2px;background:rgba(255,255,255,.1)}#pg i{display:block;height:3px;border-radius:2px;background:var(--ac);width:0}
+/* the bar's background: the song's cover, blurred and drifting slowly (only while it plays), darkened so the words stay easy to read */
+#bg{position:absolute;inset:-50px;z-index:0;pointer-events:none;background:radial-gradient(60% 90% at 20% 40%,var(--ac),transparent 70%),radial-gradient(50% 80% at 80% 60%,color-mix(in srgb,var(--ac) 60%,#2a2149),transparent 70%),#1b1826;filter:blur(26px) saturate(1.5);opacity:.85;animation:drift 22s ease-in-out infinite alternate;animation-play-state:paused;will-change:transform;transition:opacity .4s}
+body.cov #bg{background:var(--art) center/cover no-repeat,#1b1826}
+body.playing #bg{animation-play-state:running}
+@keyframes drift{0%{transform:translate(-9%,-14%) scale(1.15)}50%{transform:translate(8%,10%) scale(1.35)}100%{transform:translate(-3%,16%) scale(1.2) rotate(5deg)}}
+#bar::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(18,16,28,.42),rgba(18,16,28,.62));border-radius:inherit}
+#bar>#cv,#bar>#tx,#bar>#ct{position:relative;z-index:1}#a{color:rgba(255,255,255,.72)!important}#fold{color:rgba(255,255,255,.7)!important}
+#pg{z-index:1;position:absolute;left:22px;right:22px;bottom:0;height:3px;border-radius:2px;background:rgba(255,255,255,.1)}#pg i{display:block;height:3px;border-radius:2px;background:var(--ac);width:0}
 </style>
 </head>
 <body>
@@ -53,6 +60,7 @@ body.bar #b{display:none}body.bar #bar{display:flex}
 </button>
 <button id="x" aria-label="Hide the bubble" title="Hide the bubble"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <div id="bar">
+  <span id="bg" aria-hidden="true"></span>
   <button id="cv" aria-label="Open Sonata" title="Open Sonata"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
   <div id="tx"><div id="t"></div><div id="a"></div><div id="l"></div></div>
   <div id="ct">
@@ -76,11 +84,11 @@ Bub.on(s=>{const{pop,...rest}=s;st={...st,...rest,at:s.pos!=null?Date.now():st.a
  document.body.classList.toggle('bar',st.mode==='bar');
  if(s.pop){const b=$('#b');b.classList.remove('pop','land');void b.offsetWidth;b.classList.add(s.pop==='land'?'land':'pop')}
  if(st.ac)document.body.style.setProperty('--ac',st.ac);
- $('#b').classList.toggle('paused',!st.playing);$('#b').classList.toggle('playing',!!st.playing);
+ document.body.classList.toggle('playing',!!st.playing);$('#b').classList.toggle('paused',!st.playing);$('#b').classList.toggle('playing',!!st.playing);
  $('#sh').classList.toggle('on',!!st.shuf);$('#sh').setAttribute('aria-pressed',st.shuf?'true':'false');
  $('#t').textContent=st.title||'';$('#a').textContent=st.artist||'';
  const ln=st.line||'';if(ln!==lineNow){lineNow=ln;const l=$('#l');l.classList.add('out');setTimeout(()=>{l.textContent=ln;l.classList.remove('out')},180)}
- if(st.cover!==undefined&&st.cover!==art){art=st.cover||'';$('#cv').style.backgroundImage=art?`url("${art}")`:'';$('#cv').classList.toggle('has',!!art);$('#b').style.setProperty('--art',art?`url("${art}")`:'none');$('#b').classList.toggle('cov',!!art)}
+ if(st.cover!==undefined&&st.cover!==art){art=st.cover||'';$('#cv').style.backgroundImage=art?`url("${art}")`:'';$('#cv').classList.toggle('has',!!art);document.body.style.setProperty('--art',art?`url("${art}")`:'none');document.body.classList.toggle('cov',!!art);$('#b').classList.toggle('cov',!!art)}
  $('#lk').classList.toggle('on',!!st.liked);$('#lk').setAttribute('aria-label',st.liked?'Liked':'Like');
  $('#pi').innerHTML=`<path d="${st.playing?PAUSE:PLAY}"/>`;$('#pp').setAttribute('aria-label',st.playing?'Pause':'Play');
  // the bar opens towards the middle of the screen, so the fold arrow points back to the bubble's side
