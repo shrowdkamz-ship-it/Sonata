@@ -52,8 +52,8 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #mini.on .mbg{animation-play-state:running}
 /* player background: the song's cover blurred behind glass, like the mini player (dark themes) */
 #pgl{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-#pgl .pgi{position:absolute;inset:-12%;background:center/100% 100% no-repeat;filter:blur(6px);opacity:0;transition:opacity .6s ease;will-change:transform,opacity;animation:pgd 16s ease-in-out infinite alternate;animation-play-state:paused}
-#pgl .pgi::after{content:'';position:absolute;inset:0;background:inherit;opacity:.55;animation:pge 11s ease-in-out infinite alternate;animation-play-state:inherit}
+#pgl .pgi{position:absolute;inset:-12%;background:center/100% 100% no-repeat;filter:blur(6px);opacity:0;transition:opacity .6s ease;will-change:transform,opacity;animation:pgd 30s ease-in-out infinite alternate;animation-play-state:paused}
+#pgl .pgi::after{content:'';position:absolute;inset:0;background:inherit;opacity:.55;animation:pge 22s ease-in-out infinite alternate;animation-play-state:inherit}
 #pgl .pgi.show{opacity:1}
 #pl.on #pgl .pgi{animation-play-state:running}
 :root.calm #pgl .pgi,:root.calm #pgl .pgi::after{animation:none}
