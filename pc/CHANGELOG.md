@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.2
+- **The mini player has the song's colours.** When you open the floating bubble into the bar, its background is now made from the song's cover (or its colour), drifting slowly while it plays and resting when you pause.
+- **Playlist names show in the left column again**, with a 2×2 grid of covers like in Library. Long names end in "…".
+- **Timing lyrics yourself fits the window.** The cover shrinks while you time, so Undo, Tap when it starts and Done are always on screen (and Done leads to "Finish later").
+
 ## 1.3.1
 - **Send lyrics.** Send the lyrics you pasted and timed, without the songs, to your phone or a friend: from a song's menu, a playlist's menu, or Settings → Connect → "Send my lyrics". The other side fills in missing lyrics, turns untimed ones into timed ones, and only replaces its own different timing if asked.
 - **Cancel while sending or receiving songs.** Both sides are told, and a half-downloaded song is deleted.

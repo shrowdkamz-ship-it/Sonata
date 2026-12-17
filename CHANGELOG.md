@@ -2,6 +2,11 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.4
+- **"Search" is now "Library".** The second tab in the bottom bar has a new name and a library icon. You can still search from the top of it.
+- **The cards at the top of Library are all the same height**, so swiping between All songs, Favorites, Albums and Connect doesn't jump around.
+- **Every list shows where you are.** All songs, an album, an artist and a folder now have the same "‹ Back  **Title**" row as Playlists, with the number of songs underneath. Long folder names end in "…".
+
 ## 1.3.3
 - **Send lyrics.** Send the lyrics you pasted and timed, without the songs, to your other phone, your computer or a friend. It's in a song's menu, a playlist's menu, and in Settings → Connect as "Send my lyrics" (all of them at once). The other side matches them to the songs it has and shows what it got: new lyrics, untimed lyrics that become timed, and any songs where it already has its own different timing, which are only replaced if you choose to. One tap adds them.
 - **Cancel while sending or receiving songs.** The sending card has a Cancel button on both sides. The other person is told, and a half-downloaded song is deleted.
