@@ -1095,8 +1095,12 @@ PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=p
    into the mini player when you close it. Tap the mini player, or drag it up and the animation follows your finger:
    let go past about a third (or flick) and it opens, otherwise it settles back. */
 let plCtl=null;
-function plAnims(){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');P.hidden=false;
- const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();if(!a.width||!b.width)return null;
+function plAnims(open){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');if(open)P.style.transform='';P.hidden=false;
+ const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();
+ /* no big cover on screen (playing on a TV shows the TV picture instead): the player rises out of the mini player and fades in */
+ if(!a.width||!b.width||big.offsetParent===null){const m=$('#mini').getBoundingClientRect(),dy=Math.max(0,m.top-P.getBoundingClientRect().top)*.6;
+  const anims=[P.animate([{opacity:0,translate:`0 ${dy}px`},{opacity:1,translate:'0 0'}],{duration:380,fill:'both',easing:'cubic-bezier(.2,.8,.2,1)'})];anims.forEach(x=>x.pause());
+  return{anims,g:document.createElement('div'),big,ma,T:380}}
  const g=document.createElement('div');g.className='art';g.setAttribute('aria-hidden','true');
  g.style.cssText=`position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;margin:0;z-index:70;transform-origin:0 0;pointer-events:none;box-shadow:0 18px 40px rgba(0,0,0,.35);background:${big.style.background||ma.style.background}`;
  document.body.appendChild(g);big.style.visibility='hidden';ma.style.visibility='hidden';
@@ -1111,12 +1115,12 @@ function plEnd(c,open){c.anims.forEach(x=>x.cancel());c.g.remove();c.big.style.v
 function plRun(c,open){c.anims.forEach(x=>{x.playbackRate=open?1:-1;x.play()});Promise.all(c.anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl===c)plEnd(c,open)})}
 function plFly(open){if(plCtl)return;const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||$('#mini').hidden||cur<0;
  if(still){if(open)show('pl');else show(tab);$('#pl').style.transform='';return}
- const c=plAnims();if(!c){if(open)show('pl');else show(tab);return}plCtl=c;
+ const c=plAnims(open);if(!c){$('#pl').style.transform='';if(open)show('pl');else show(tab);return}plCtl=c;
  if(!open)c.anims.forEach(x=>{x.currentTime=c.T});plRun(c,open)}
 {const m=$('#mini');let y0=0,x0=0,t0=0,on=false,dy=0,c=null;
  m.addEventListener('touchstart',e=>{const t=e.touches[0];y0=t.clientY;x0=t.clientX;t0=performance.now();on=false;dy=0;c=null},{passive:true});
  m.addEventListener('touchmove',e=>{if(DK||plCtl&&!on)return;const t=e.touches[0],my=t.clientY-y0,mx=t.clientX-x0;
-  if(!on){if(my<-12&&Math.abs(my)>Math.abs(mx)*1.2&&!m.style.transform){c=plAnims();if(!c)return;plCtl=c;on=true}else return}
+  if(!on){if(my<-12&&Math.abs(my)>Math.abs(mx)*1.2&&!m.style.transform){c=plAnims(true);if(!c)return;plCtl=c;on=true}else return}
   dy=my;const p=Math.min(1,Math.max(0,-dy/(innerHeight*.55)));c.anims.forEach(x=>{x.currentTime=p*c.T})},{passive:true});
  const end=()=>{if(!on||!c)return;on=false;m._sw=performance.now();const v=-dy/Math.max(1,performance.now()-t0),p=-dy/(innerHeight*.55);plRun(c,p>.33||v>.5)};
  m.addEventListener('touchend',end,{passive:true});m.addEventListener('touchcancel',end,{passive:true})}
