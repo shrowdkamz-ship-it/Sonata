@@ -1,5 +1,5 @@
 // Sonata for PC: the window, the app files, and a few things the page can't do by itself.
-const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog, Notification, screen } = require('electron');
+const { app, BrowserWindow, protocol, net, session, shell, ipcMain, dialog, Notification, screen, powerMonitor, powerSaveBlocker } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -410,8 +410,15 @@ function bubPlace() {
 }
 // force: Sonata was just minimised (Windows doesn't always say "minimised" yet at that moment)
 // pop: 'pop' bounces the bubble in, 'land' is the softer landing after Sonata shrank into it
+/* How long the bubble stays when nothing is happening: while music plays it never goes away by itself (only its x,
+   or opening Sonata, removes it). Once the music has been paused for 15 minutes, it goes; pressing play (media keys)
+   brings it back. */
+const BUB_IDLE = 15 * 60 * 1000;
+let bubQuietSince = 0; // when the music last stopped playing (0 while it plays)
+const bubIdle = () => !bubSt.playing && bubQuietSince && Date.now() - bubQuietSince >= BUB_IDLE;
 function bubbleMaybe(force, pop = 'pop') {
-  if (!bubSt.has || !bubSt.playing || bubSt.off || bubGone) return;
+  if (!bubSt.has || bubSt.off || bubGone) return;
+  if (!bubSt.playing && !(bub && !bub.isDestroyed() && bub.isVisible())) return; // only appears for music that plays
   if (!win || win.isDestroyed() || shrBusy) return;
   if (!force && !(win.isMinimized() || !win.isVisible())) return;
   if (win.isFocused()) return;
@@ -429,6 +436,13 @@ function bubbleMaybe(force, pop = 'pop') {
     bub.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     bub.webContents.on('will-navigate', (e) => e.preventDefault());
     bub.on('closed', () => (bub = null));
+    // if Windows ever stops or loses the bubble's page, make a fresh bubble instead of leaving it gone
+    bub.webContents.on('render-process-gone', () => {
+      const b = bub;
+      bub = null;
+      try { if (b && !b.isDestroyed()) b.destroy(); } catch {}
+      setTimeout(() => bubbleMaybe(true), 500);
+    });
   }
   bubMode = 'bubble';
   bubPlace();
@@ -505,7 +519,42 @@ function bubbleHide() {
   if (bub && !bub.isDestroyed()) bub.hide();
   bubMode = 'bubble';
 }
+/* Keeps the PC from putting Sonata to sleep while music plays, and keeps the bubble where it should be:
+   every few seconds it checks the bubble is still showing and still on top (Windows can quietly drop "always on top"
+   after a while), puts it back if not, and takes it away once the music has been paused for 15 minutes. */
+let bubAwakeId = -1;
+function bubAwake() {
+  const want = !!bubSt.playing;
+  try {
+    if (want && bubAwakeId < 0) bubAwakeId = powerSaveBlocker.start('prevent-app-suspension');
+    else if (!want && bubAwakeId >= 0) {
+      powerSaveBlocker.stop(bubAwakeId);
+      bubAwakeId = -1;
+    }
+  } catch {}
+}
+function bubWatch() {
+  if (!win || win.isDestroyed() || shrBusy) return;
+  const away = win.isMinimized() || !win.isVisible();
+  const shown = !!(bub && !bub.isDestroyed() && bub.isVisible());
+  if (shown && (bubIdle() || !bubSt.has || bubSt.off || !away)) {
+    if (!away) return; // Sonata is open: the window's own events look after the bubble
+    bubbleHide();
+    return;
+  }
+  if (!away || !bubSt.has || bubSt.off || bubGone || bubIdle()) return;
+  if (!shown) {
+    if (bubSt.playing) bubbleMaybe(true);
+    return;
+  }
+  try {
+    bub.setAlwaysOnTop(true, 'floating');
+    bub.moveTop();
+  } catch {}
+}
 function bubbleWire() {
+  setInterval(bubWatch, 5000);
+  for (const ev of ['resume', 'unlock-screen']) powerMonitor.on(ev, () => setTimeout(bubWatch, 1500));
   // what's playing, from the page (only sent while it changes)
   ipcMain.on('sonata:bubState', (_e, st) => {
     if (!st || typeof st !== 'object') return;
@@ -514,7 +563,9 @@ function bubbleWire() {
     if ('cover' in st) clean.cover = typeof st.cover === 'string' && /^data:image\/(jpeg|png);base64,/.test(st.cover) && st.cover.length < 200000 ? st.cover : '';
     for (const k of ['has', 'playing', 'liked', 'off', 'shuf']) if (k in st) clean[k] = !!st[k];
     for (const k of ['pos', 'dur']) if (k in st) clean[k] = Math.max(0, +st[k] || 0);
+    if ('playing' in clean && clean.playing !== bubSt.playing) bubQuietSince = clean.playing ? 0 : Date.now();
     bubSt = { ...bubSt, ...clean };
+    bubAwake();
     if (bub && !bub.isDestroyed() && bub.isVisible()) {
       if (!bubSt.has || bubSt.off) bubbleHide();
       else bubSend();
