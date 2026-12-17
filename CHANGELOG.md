@@ -2,6 +2,11 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.6
+- **The background keeps up when you skip.** The song's colours now change in about half a second instead of almost a second and a half, and the moving background always lands on the new song's colours (before, it could stay slightly off).
+- **Fixed old colours staying stuck on screen.** When the background was resting (Battery Saver on, or music paused), skipping a song could leave part of the last song's colours frozen on screen. It now follows the new song every time.
+- **Smoother with Battery Saver.** Skipping songs and scrolling quickly no longer stutter: the colours switch at once, and the mini player's background no longer adds work while you scroll.
+
 ## 1.3.5
 - **Battery Saver.** A new switch in Settings → General. When you turn it on, a card explains what changes, with Cancel or Turn on. While it's on, the moving backgrounds hold still, the full-screen player lets the screen turn off, 3D/8D and skipping silences pause, and Connect is off (no finding people nearby, tapping phones, Jams, playing on TV or sending). Your music, lyrics and controls work the same. Turning it off brings everything back straight away.
 - **The mini player has the song's colours.** Its background is now made from the song's cover, drifting slowly while it plays and resting when you pause.
