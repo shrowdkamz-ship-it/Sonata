@@ -946,7 +946,7 @@ function libR(){const by=f=>Object.keys(f).sort((a,b)=>(+f[b]||0)-(+f[a]||0)).ma
  const fav=libOn('fav')?by(favs):[],top=libOn('top')?Object.entries(stats).filter(([,e])=>e.p>0).sort((a,b)=>b[1].p-a[1].p||b[1].t-a[1].t).map(([p])=>PI.get(p)).filter(i=>i!==undefined).slice(0,100):[],
  L=libOn('pl')?plSorted():[],am={};if(libOn('alb'))songs.forEach((s,i)=>{if(s.album)(am[s.album]||(am[s.album]=[])).push(i)});const an=Object.keys(am).sort((a,b)=>am[b].length-am[a].length||norm(a).localeCompare(norm(b)));
  const rc=libOn('rec')?(qs.rcn||[]).slice(0,15):[];
- const key=JSON.stringify([fav.slice(0,20),fav.length,top.slice(0,12).map(i=>[i,stats[songs[i].path].p]),L.map(p=>[p.id,p.name,p.ids.length,!!p.cover]),rc.length,an.slice(0,12),songs.length,!!JAM,JAM&&JAM.role,JAM&&JAM.st&&(JAM.st.members||[]).length,CAST&&CAST.n,nearL.length,friends.length,cfg.vis,cur,Object.keys(covs).length,Object.keys(NM).length]);
+ const key=JSON.stringify([fav.slice(0,20),fav.length,top.slice(0,12).map(i=>[i,stats[songs[i].path].p]),L.map(p=>[p.id,p.name,p.ids.length,!!p.cover]),rc.length,an.slice(0,12),songs.length,!!JAM,JAM&&JAM.role,JAM&&JAM.st&&(JAM.st.members||[]).length,CAST&&CAST.n,nearL.length,friends.length,cfg.vis,cur,Object.keys(covs).length,Object.keys(NM).length,BS()]);
  const el=$('#lib');if(key===libKey&&el.children.length)return;libKey=key;
  const keep={},keepO={},keepT={};el.querySelectorAll('[id^=lx]').forEach(x=>{keep[x.id]=x.scrollLeft;keepT[x.id]=x.scrollTop;if(x._o!=null)keepO[x.id]=x._o});
  qs.lfav=fav;qs.ltop=top;qs.lrec=rc;let h='';
@@ -1786,7 +1786,7 @@ function calmApply(){const r=document.documentElement;r.classList.toggle('calm',
 function bsApply(){calmApply();if(NATIVE){try{SN.setSpace(BS()?0:(cfg.space||0));SN.setSkipSilence(!!cfg.sil&&!CAST&&!BS());meSync()}catch{}
   if(BS()){if(nearOn){nearOn=false;try{SN.nearStop()}catch{}}if(tapOn)try{tapClose()}catch{}}}
  else{try{silOn()}catch{}}
- try{fssLabel()}catch{}if(FS)try{fsScreen()}catch{}try{spaceUI()}catch{}try{if(shelf==='lib'&&!$('#search').hidden)libR()}catch{}}
+ try{fssLabel()}catch{}if(FS)try{fsScreen()}catch{}try{spaceUI()}catch{}try{libKey='';if(shelf==='lib'&&!$('#search').hidden)libR()}catch{}try{playUI()}catch{}}
 function bsBlock(){if(!BS())return false;sheet({title:'Connect is off',sub:'Battery Saver turns off finding people nearby, tapping phones, Jams, playing on TV and sending songs or lyrics.',items:[['Turn off Battery Saver',()=>{cfg.bsave=false;saveCfg();$('#i-bsave').checked=false;bsApply();toast('Battery Saver off')}],['Not now',()=>{}]]});return true}
 function nearGo(){if(BS())return;SN.nearStart()}
 /* ---------- full screen: stay bright, dim after 30 seconds, or let the screen turn off ---------- */
