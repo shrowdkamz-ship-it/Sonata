@@ -895,7 +895,7 @@ function jamShelfFrom(L,shuf){if(!JAM)return;if(JAM.role!=='host'){toast('Only t
 function jamLoadMore(){if(!JAM||JAM.role!=='host'||!jamMore||!jamMore.rest.length)return;const n=jamMore.rest.splice(0,50);if(!jamMore.rest.length)jamMore=null;JX().jamShelf(jamSongs(n),false);toast(`Added ${n.length} more songs to the Jam`);setTimeout(jamQ,300)}
 function shufPlay(L){if(!L||!L.length)return;if(JAM){jamShelfFrom(L,true);return}setShuf(true,true);play(L[Math.floor(Math.random()*L.length)],L);qShelf=true}
 function orderPlay(L){if(!L||!L.length)return;if(JAM){jamShelfFrom(L,false);return}setShuf(false,true);play(L[0],L);qShelf=true}
-$('#mtx').onclick=()=>DK?openLy():show('pl');$('#cl').onclick=()=>show(tab);
+$('#mtx').onclick=()=>DK?openLy():plFly(true);$('#cl').onclick=()=>DK?show(tab):plFly(false);
 function playUI(){try{flowKick()}catch{}const p=au.paused;if(FS)$('#fspb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');$('#pb').innerHTML=p?PLAY:PAUSE;$('#mb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'20');$('#mini').classList.toggle('on',!p);$('#pb2').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');if(DK)$('#nppb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'28');lyLoop()}
 function tu(){logListen();if(FS)fsProg();dkProg();if(!drag)wave(au.duration?au.currentTime/au.duration:0);$('#tc').textContent=fmt(au.currentTime);lyTick();xfCheck();countPlay()}
 A.forEach(el=>{el.onplay=el.onpause=()=>{if(el===au)playUI()};el.ontimeupdate=()=>{if(el===au)tu()};el.onloadedmetadata=()=>{if(el===au)$('#td').textContent=fmt(el.duration)};el.onplaying=()=>{if(el===au)fails=0};el.onended=()=>{if(el!==au||xfading)return;if(sleepEnd){sleepEnd=false;sleepLbl();toast('Sleep timer: music stopped');return}nxt(1,true)};el.onerror=()=>{if(el===au&&el.getAttribute('src'))broken(el,songs[cur])}});
@@ -1088,7 +1088,38 @@ PL.addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tx0=e.touches[0].cl
 PL.addEventListener('touchmove',e=>{if(e.target.closest('#sk')||PL.scrollTop>0)return;const t=e.touches[0],dy=t.clientY-ty;if(dy>0&&(pdy||dy>Math.abs(t.clientX-tx0)*1.2)){pdy=dy;PL.style.transform=`translateY(${dy}px)`}},{passive:true});
 const plBack=()=>{PL.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';PL.style.transform='';pdy=0};
 PL.addEventListener('touchcancel',plBack,{passive:true});
-PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=pdy/Math.max(1,performance.now()-tt0);if(pdy>130||(pdy>45&&v>.55)){PL.style.transition='transform .2s ease-in';PL.style.transform='translateY(100%)';pdy=0;setTimeout(()=>{show(tab);PL.style.transition='none';PL.style.transform=''},200)}else plBack();return}if(ty-t.clientY>80&&Math.abs(t.clientX-tx0)<70&&!e.target.closest('#sk'))openLy()},{passive:true});
+PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=pdy/Math.max(1,performance.now()-tt0);if(pdy>130||(pdy>45&&v>.55)){pdy=0;PL.style.transition='none';plFly(false)}else plBack();return}if(ty-t.clientY>80&&Math.abs(t.clientX-tx0)<70&&!e.target.closest('#sk'))openLy()},{passive:true});
+
+/* ---------- opening and closing the player: the cover flies ----------
+   The mini player's round cover grows into the big cover while the player fades in around it, and flies back
+   into the mini player when you close it. Tap the mini player, or drag it up and the animation follows your finger:
+   let go past about a third (or flick) and it opens, otherwise it settles back. */
+let plCtl=null;
+function plAnims(){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');P.hidden=false;
+ const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();if(!a.width||!b.width)return null;
+ const g=document.createElement('div');g.className='art';g.setAttribute('aria-hidden','true');
+ g.style.cssText=`position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;margin:0;z-index:70;transform-origin:0 0;pointer-events:none;box-shadow:0 18px 40px rgba(0,0,0,.35);background:${big.style.background||ma.style.background}`;
+ document.body.appendChild(g);big.style.visibility='hidden';ma.style.visibility='hidden';
+ const E='cubic-bezier(.2,.8,.2,1)',T=420,rad=getComputedStyle(big).borderRadius||'18px',
+  rest=[...P.children].filter(x=>x!==big&&x.id!=='bg'&&x.offsetParent!==null).slice(0,14);
+ const anims=[g.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`,borderRadius:`${b.width/2}px`},{transform:'none',borderRadius:rad}],{duration:T,fill:'both',easing:E}),
+  P.animate([{opacity:0},{opacity:1}],{duration:280,fill:'both',easing:'linear'}),
+  ...rest.map(el=>el.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:240,delay:170,fill:'both',easing:E}))];
+ anims.forEach(x=>x.pause());return{anims,g,big,ma,T}}
+function plEnd(c,open){c.anims.forEach(x=>x.cancel());c.g.remove();c.big.style.visibility=c.ma.style.visibility='';const P=$('#pl');P.style.transform='';P.style.transition='';plCtl=null;
+ if(open)show('pl');else show(tab)}
+function plRun(c,open){c.anims.forEach(x=>{x.playbackRate=open?1:-1;x.play()});Promise.all(c.anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl===c)plEnd(c,open)})}
+function plFly(open){if(plCtl)return;const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||$('#mini').hidden||cur<0;
+ if(still){if(open)show('pl');else show(tab);$('#pl').style.transform='';return}
+ const c=plAnims();if(!c){if(open)show('pl');else show(tab);return}plCtl=c;
+ if(!open)c.anims.forEach(x=>{x.currentTime=c.T});plRun(c,open)}
+{const m=$('#mini');let y0=0,x0=0,t0=0,on=false,dy=0,c=null;
+ m.addEventListener('touchstart',e=>{const t=e.touches[0];y0=t.clientY;x0=t.clientX;t0=performance.now();on=false;dy=0;c=null},{passive:true});
+ m.addEventListener('touchmove',e=>{if(DK||plCtl&&!on)return;const t=e.touches[0],my=t.clientY-y0,mx=t.clientX-x0;
+  if(!on){if(my<-12&&Math.abs(my)>Math.abs(mx)*1.2&&!m.style.transform){c=plAnims();if(!c)return;plCtl=c;on=true}else return}
+  dy=my;const p=Math.min(1,Math.max(0,-dy/(innerHeight*.55)));c.anims.forEach(x=>{x.currentTime=p*c.T})},{passive:true});
+ const end=()=>{if(!on||!c)return;on=false;m._sw=performance.now();const v=-dy/Math.max(1,performance.now()-t0),p=-dy/(innerHeight*.55);plRun(c,p>.33||v>.5)};
+ m.addEventListener('touchend',end,{passive:true});m.addEventListener('touchcancel',end,{passive:true})}
 let raf=0,tapS=null;
 let lyLast=0;
 function lyLoop(){if(raf||lyOff()||appAway)return;const f=t=>{if(t-lyLast>=30){lyLast=t;lyTick()}raf=lyOff()||au.paused||appAway?0:requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
