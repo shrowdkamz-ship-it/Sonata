@@ -231,7 +231,9 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .dkpls{order:5;display:flex;flex-direction:column;gap:2px;margin-top:18px;overflow:auto;min-height:0;scrollbar-width:thin}
 .dkpls .lab{font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--mu);padding:0 14px 8px}
 .dkpls button{display:flex;align-items:center;gap:12px;padding:7px 14px;border-radius:12px;font-weight:600;text-align:left;color:var(--tx);font-size:14.5px}
-.dkpls button:hover{background:var(--gb2)}.dkpls .cv{width:30px;height:30px;border-radius:8px;flex:none;overflow:hidden}
+.dkpls button:hover{background:var(--gb2)}.dkpls .cv{width:40px;height:40px;border-radius:9px;flex:none;overflow:hidden}
+:root.dk #dkpls button{width:auto;min-width:0;text-align:left}.dkpls .tx{flex:1;min-width:0}.dkpls .tx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx);font-size:14.5px}
+.dkpls .dkm{display:grid;grid-template-columns:1fr 1fr}.dkpls .dkm.one{display:block}.dkpls .dkm span{display:block;width:100%;height:100%}
 :root.dk #mini{left:0;right:0;bottom:0;height:var(--pbh);border-radius:0;padding:0 24px;z-index:46;background:var(--sf);box-shadow:0 -1px 0 var(--gb2);display:grid;grid-template-columns:56px minmax(110px,1fr) 40px minmax(360px,2.3fr) minmax(250px,1fr);gap:14px;align-items:center}
 :root.dk #mini[hidden]{display:none}
 :root.dk #mini .art{width:56px;height:56px;border-radius:12px}
@@ -2135,7 +2137,7 @@ function colH(s){const e=stats[s.path]||{};return `<span class="c al">${esc(s.al
 let dkT=0;
 function dkSet(){const on=!NATIVE&&innerWidth>=1000;if(on===DK)return;DK=on;document.documentElement.classList.toggle('dk',on);const mb=$('#mb');if(on)$('#dkmb').appendChild(mb);else $('#mini').insertBefore(mb,$('#dkfav'));$('#dkvol').value=String(Math.round(V()*100));{const sb=$('#bar [data-t=search]');if(sb&&sb.lastChild.nodeType===3)sb.lastChild.textContent='Library'}if(songs.length)list();dkPls();renderStats();dkUI();if(on&&!$('#pl').hidden){$('#pl').hidden=true;openLy()}}
 addEventListener('resize',()=>{clearTimeout(dkT);dkT=setTimeout(dkSet,150)});
-function dkPls(){if(!DK)return;const h=pls.map(p=>{const f=songs[PI.get(p.ids[0])],u=p.cover||(f&&cu(f));return `<button data-pl="${esc(p.id)}"><span class="cv" style="background:${u?`center/cover url(${u}),`:''}${grad(p.name)}"></span><span class="tx"><b style="font-weight:600">${esc(p.name)}</b></span></button>`}).join('');$('#dkpls').innerHTML=h?'<div class="lab">PLAYLISTS</div>'+h:''}
+function dkPls(){if(!DK)return;const h=pls.map(p=>{const ids=p.ids.map(x=>PI.get(x)).filter(i=>i!=null&&songs[i]),cv=p.cover?`<span class="cv" style="background:center/cover url(${p.cover}),${grad(p.name)}"></span>`:ids.length?libMos(ids,'cv dkm'):`<span class="cv" style="background:${grad(p.name)}"></span>`;return `<button data-pl="${esc(p.id)}" title="${esc(p.name)}">${cv}<span class="tx"><b style="font-weight:600">${esc(p.name)}</b></span></button>`}).join('');$('#dkpls').innerHTML=h?'<div class="lab">PLAYLISTS</div>'+h:''}
 $('#dkpls').onclick=e=>{const b=e.target.closest('[data-pl]');if(b)openPl(b.dataset.pl)};
 function dkProg(){if(!DK)return;const d=au.duration,t=au.currentTime,p=d?Math.min(1,t/d)*100:0;$('#dkbar i').style.width=p+'%';$('#dkbar b').style.left=p+'%';$('#dktc').textContent=fmt(t);$('#dktd').textContent=fmt(d);$('#dkbar').setAttribute('aria-valuenow',String(Math.round(p)));npProg()}
 function dkUI(){document.documentElement.classList.toggle('nosong',cur<0);if(!DK)return;$('#dkfav').classList.toggle('on',$('#hb').classList.contains('on'));$('#dksh').classList.toggle('on',$('#sh').classList.contains('on'));$('#dkrp').classList.toggle('on',$('#rp').classList.contains('on'));$('#dkrp').setAttribute('aria-label',$('#rp').getAttribute('aria-label'));dkProg();npUI()}
