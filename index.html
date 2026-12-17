@@ -1311,7 +1311,8 @@ function flowStart(){if(flowW!==null)return;flowW=false;
 const cvs={};let act=-1,cols=null,size=null,on=false,last=0,tm=0;
 const tick=t=>{tm=0;if(!on)return;if(t-last>=62){last=t;const cv=cvs[act];if(cv&&cols){if(size&&(cv.width!==size[0]||cv.height!==size[1])){cv.width=size[0];cv.height=size[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,t/1000,cols)}}
  tm=setTimeout(()=>tick(performance.now()),66)};
-onmessage=e=>{const d=e.data;if(d.cv)cvs[d.id]=d.cv;if('act' in d)act=d.act;if(d.cols)cols=d.cols;if(d.size)size=d.size;if('on' in d){on=d.on;if(on&&!tm)tick(performance.now())}};
+onmessage=e=>{const d=e.data;if(d.cv)cvs[d.id]=d.cv;if('act' in d)act=d.act;if(d.cols)cols=d.cols;if(d.size)size=d.size;if('on' in d){on=d.on;if(on&&!tm)tick(performance.now())}
+ if(d.paint&&!on){const cv=cvs[d.paint.id];if(cv&&cols){const z=d.paint.size;if(z&&(cv.width!==z[0]||cv.height!==z[1])){cv.width=z[0];cv.height=z[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,performance.now()/1000,cols)}}};
 postMessage('hi')`;
   const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
   const fail=setTimeout(()=>{try{w.terminate()}catch{}},4000);
@@ -1321,12 +1322,17 @@ postMessage('hi')`;
    const ids=[];document.querySelectorAll('.flc').forEach((c,i)=>{const n=c.cloneNode(false);n.dataset.fi=i;c.replaceWith(n);const o=n.transferControlToOffscreen();w.postMessage({id:i,cv:o},[o]);ids.push(i)});
    if(flowRaf){cancelAnimationFrame(flowRaf);flowRaf=0}flowW=w;flowSent='';flowKick()}catch(err){flowW=false;try{w.terminate()}catch{}}}
  }catch(e){flowW=false}}
-function flowKick(){
+/* While the background is resting (paused, Battery Saver, TV), its picture still has to follow the song:
+   otherwise the last song's colours stay frozen on screen after you skip. One still picture costs almost nothing. */
+let flowStillK='';function flowStill(){const cv=flowCanvas();if(!cv)return;const cols=flowColsNow(),size=flowSize(cv),k=cv.dataset.fi+'|'+size+'|'+JSON.stringify(cols);if(k===flowStillK)return;flowStillK=k;
+ if(flowW)flowW.postMessage({cols,paint:{id:+cv.dataset.fi,size}});
+ else if(flowW===false){try{if(cv.width!==size[0]||cv.height!==size[1]){cv.width=size[0];cv.height=size[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,performance.now()/1000,cols)}catch{}}}
+function flowKick(){if(!flowOn())setTimeout(flowStill,0);
  if(flowW){const on=flowOn(),cv=on?flowCanvas():null,act=cv?+cv.dataset.fi:-1,size=cv?flowSize(cv):null,key=act+'|'+size;
   if(key!==flowSent){flowSent=key;flowW.postMessage({on:!!cv,act,size,cols:flowColsNow()})}return}
  if(!flowRaf&&flowOn())flowRaf=requestAnimationFrame(flowDraw)}
 // the song's colours fade over about half a second, so keep the thread's copy fresh while that happens
-let flowColTm=0;function flowColour(){if(!flowW)return;clearInterval(flowColTm);let n=0;flowColTm=setInterval(()=>{if(flowW&&flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()});if(++n>=8)clearInterval(flowColTm)},150)}
+let flowColTm=0;function flowColour(){clearInterval(flowColTm);let n=0;const step=()=>{if(flowOn()){if(flowW&&flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()})}else flowStill()};step();flowColTm=setInterval(()=>{step();if(++n>=10)clearInterval(flowColTm)},150)}
 new MutationObserver(flowColour).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
 function flowDraw(t){flowRaf=0;if(!flowOn()||flowW)return;const cv=flowCanvas();if(cv&&t-flowLast>=62){flowLast=t;
   if(!flowCols||t-flowColT>500){flowColT=t;flowCols=flowColsNow()}
