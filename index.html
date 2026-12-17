@@ -1141,8 +1141,11 @@ PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=p
    into the mini player when you close it. Tap the mini player, or drag it up and the animation follows your finger:
    let go past about a third (or flick) and it opens, otherwise it settles back. */
 let plCtl=null;
-function plAnims(){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');P.hidden=false;
- const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();if(!a.width||!b.width)return null;
+function plAnims(){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');P.style.transform='';P.style.borderRadius='';P.hidden=false;
+ const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();
+ /* no big cover on screen (while playing on a TV the player shows the TV picture instead): the whole player rises from the bottom and fades in */
+ if(!a.width||!b.width||big.offsetParent===null){const anims=[P.animate([{opacity:0,transform:`translateY(${Math.round(innerHeight*.6)}px)`,borderRadius:'28px'},{opacity:1,transform:'none',borderRadius:'0px'}],{duration:380,fill:'both',easing:'cubic-bezier(.2,.8,.2,1)'})];
+  anims.forEach(x=>x.pause());return{anims,g:document.createElement('div'),big,ma,T:380}}
  const g=document.createElement('div');g.className='art';g.setAttribute('aria-hidden','true');
  g.style.cssText=`position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;margin:0;z-index:70;transform-origin:0 0;pointer-events:none;box-shadow:0 18px 40px rgba(0,0,0,.35);background:${big.style.background||ma.style.background}`;
  document.body.appendChild(g);big.style.visibility='hidden';ma.style.visibility='hidden';
@@ -1158,7 +1161,7 @@ function plRun(c,open){c.anims.forEach(x=>{x.playbackRate=open?1:-1;x.play()});P
 function plFly(open){if(plCtl)return;const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||$('#mini').hidden||cur<0;
  if(still){if(open)show('pl');else show(tab);$('#pl').style.transform='';return}
  if(!open){plClose(0,0);return}
- const c=plAnims();if(!c){if(open)show('pl');else show(tab);return}plCtl=c;
+ const c=plAnims();if(!c){$('#pl').style.transform='';$('#pl').style.borderRadius='';if(open)show('pl');else show(tab);return}plCtl=c;
  plRun(c,open)}
 /* Closing has its own motion (not the opening played backwards): the player slides down like a card
    from wherever your finger let go, its content fades early so nothing shows through, and the cover
@@ -1167,7 +1170,10 @@ function plClose(dy,v){if(plCtl)return;const P=$('#pl'),big=$('#pl .art.big'),ma
   reset=()=>{P.style.transform='';P.style.transition='';P.style.borderRadius='';P.style.transformOrigin=''};
  const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||m.hidden||cur<0||!big||!ma;
  if(still){reset();show(tab);return}
- const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();if(!a.width||!b.width){reset();show(tab);return}
+ const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();
+ if(!a.width||!b.width||big.offsetParent===null){const H=innerHeight,s0=1-Math.min(dy,600)/6000,r0=Math.min(28,dy/5);P.style.transformOrigin='50% 0';P.style.transition='none';
+  const an=P.animate([{transform:`translateY(${dy}px) scale(${s0})`,borderRadius:`${r0}px`,opacity:1},{transform:`translateY(${H}px) scale(.92)`,borderRadius:'28px',opacity:.4}],{duration:340,fill:'both',easing:'cubic-bezier(.3,.75,.3,1)'}),c={anims:[an]};plCtl=c;
+  an.finished.catch(()=>{}).then(()=>{if(plCtl!==c)return;show(tab);an.cancel();reset();plCtl=null});return}
  const H=innerHeight,s0=1-Math.min(dy,600)/6000,r0=Math.min(28,dy/5),rad=getComputedStyle(big).borderRadius||'18px',
   D=Math.round(Math.max(300,Math.min(440,440-(v||0)*90))),sc=a.width/b.width,
   g=document.createElement('div');g.className='art';g.setAttribute('aria-hidden','true');
