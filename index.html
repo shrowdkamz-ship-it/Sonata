@@ -1085,10 +1085,11 @@ $('#lps').onclick=async()=>{const t=$('#lpt').value;if(t.trim()){await saveLy(cs
 $('#pv2').onclick=prev;$('#nx2').onclick=()=>nxt(1);$('#pb2').onclick=tog;
 let ty=0,tx0=0,tt0=0,pdy=0;const PL=$('#pl');
 PL.addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tx0=e.touches[0].clientX;tt0=performance.now();pdy=0;PL.style.transition='none'},{passive:true});
-PL.addEventListener('touchmove',e=>{if(e.target.closest('#sk')||PL.scrollTop>0)return;const t=e.touches[0],dy=t.clientY-ty;if(dy>0&&(pdy||dy>Math.abs(t.clientX-tx0)*1.2)){pdy=dy;PL.style.transform=`translateY(${dy}px)`}},{passive:true});
-const plBack=()=>{PL.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';PL.style.transform='';pdy=0};
+const plS=dy=>1-Math.min(dy,600)/6000,plR=dy=>Math.min(28,dy/5);
+PL.addEventListener('touchmove',e=>{if(e.target.closest('#sk')||PL.scrollTop>0)return;const t=e.touches[0],dy=t.clientY-ty;if(dy>0&&(pdy||dy>Math.abs(t.clientX-tx0)*1.2)){pdy=dy;PL.style.transformOrigin='50% 0';PL.style.transform=`translateY(${dy}px) scale(${plS(dy)})`;PL.style.borderRadius=plR(dy)+'px'}},{passive:true});
+const plBack=()=>{PL.style.transition='transform .25s cubic-bezier(.2,.8,.2,1),border-radius .25s';PL.style.transform='';PL.style.borderRadius='';pdy=0};
 PL.addEventListener('touchcancel',plBack,{passive:true});
-PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=pdy/Math.max(1,performance.now()-tt0);if(pdy>130||(pdy>45&&v>.55)){pdy=0;PL.style.transition='none';plFly(false)}else plBack();return}if(ty-t.clientY>80&&Math.abs(t.clientX-tx0)<70&&!e.target.closest('#sk'))openLy()},{passive:true});
+PL.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(pdy){const v=pdy/Math.max(1,performance.now()-tt0);if(pdy>130||(pdy>45&&v>.55)){const d=pdy;pdy=0;PL.style.transition='none';plClose(d,v)}else plBack();return}if(ty-t.clientY>80&&Math.abs(t.clientX-tx0)<70&&!e.target.closest('#sk'))openLy()},{passive:true});
 
 /* ---------- opening and closing the player: the cover flies ----------
    The mini player's round cover grows into the big cover while the player fades in around it, and flies back
@@ -1103,7 +1104,7 @@ function plAnims(){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');P.h
  const E='cubic-bezier(.2,.8,.2,1)',T=420,rad=getComputedStyle(big).borderRadius||'18px',
   rest=[...P.children].filter(x=>x!==big&&x.id!=='bg'&&x.offsetParent!==null).slice(0,14);
  const anims=[g.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`,borderRadius:`${b.width/2}px`},{transform:'none',borderRadius:rad}],{duration:T,fill:'both',easing:E}),
-  P.animate([{opacity:0},{opacity:1}],{duration:280,fill:'both',easing:'linear'}),
+  P.animate([{transform:`translateY(${innerHeight}px)`,borderRadius:'28px'},{transform:'none',borderRadius:'0px'}],{duration:T,fill:'both',easing:E}),
   ...rest.map(el=>el.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:240,delay:170,fill:'both',easing:E}))];
  anims.forEach(x=>x.pause());return{anims,g,big,ma,T}}
 function plEnd(c,open){c.anims.forEach(x=>x.cancel());c.g.remove();c.big.style.visibility=c.ma.style.visibility='';const P=$('#pl');P.style.transform='';P.style.transition='';plCtl=null;
@@ -1111,8 +1112,31 @@ function plEnd(c,open){c.anims.forEach(x=>x.cancel());c.g.remove();c.big.style.v
 function plRun(c,open){c.anims.forEach(x=>{x.playbackRate=open?1:-1;x.play()});Promise.all(c.anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl===c)plEnd(c,open)})}
 function plFly(open){if(plCtl)return;const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||$('#mini').hidden||cur<0;
  if(still){if(open)show('pl');else show(tab);$('#pl').style.transform='';return}
+ if(!open){plClose(0,0);return}
  const c=plAnims();if(!c){if(open)show('pl');else show(tab);return}plCtl=c;
- if(!open)c.anims.forEach(x=>{x.currentTime=c.T});plRun(c,open)}
+ plRun(c,open)}
+/* Closing has its own motion (not the opening played backwards): the player slides down like a card
+   from wherever your finger let go, its content fades early so nothing shows through, and the cover
+   flies into the mini player fast at first and lands softly, with a small pop when it arrives. */
+function plClose(dy,v){if(plCtl)return;const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art'),m=$('#mini'),
+  reset=()=>{P.style.transform='';P.style.transition='';P.style.borderRadius='';P.style.transformOrigin=''};
+ const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||m.hidden||cur<0||!big||!ma;
+ if(still){reset();show(tab);return}
+ const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();if(!a.width||!b.width){reset();show(tab);return}
+ const H=innerHeight,s0=1-Math.min(dy,600)/6000,r0=Math.min(28,dy/5),rad=getComputedStyle(big).borderRadius||'18px',
+  D=Math.round(Math.max(300,Math.min(440,440-(v||0)*90))),sc=a.width/b.width,
+  g=document.createElement('div');g.className='art';g.setAttribute('aria-hidden','true');
+ g.style.cssText=`position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;margin:0;z-index:70;transform-origin:0 0;pointer-events:none;background:${big.style.background||ma.style.background}`;
+ document.body.appendChild(g);big.style.visibility='hidden';ma.style.visibility='hidden';P.style.transformOrigin='50% 0';P.style.transition='none';
+ const rest=[...P.children].filter(x=>x!==big&&x.id!=='bg'&&x.offsetParent!==null&&!x.contains(big)).slice(0,14),
+  mrest=[...m.children].filter(x=>!x.contains(ma)),
+  anims=[g.animate([{transform:'none',borderRadius:rad,boxShadow:'0 18px 40px rgba(0,0,0,.35)'},{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${sc})`,borderRadius:`${b.width/2}px`,boxShadow:'0 0 0 rgba(0,0,0,0)'}],{duration:D,fill:'both',easing:'cubic-bezier(.22,.9,.28,1)'}),
+  P.animate([{transform:`translateY(${dy}px) scale(${s0})`,borderRadius:`${r0}px`},{transform:`translateY(${H}px) scale(.92)`,borderRadius:'28px'}],{duration:D,fill:'both',easing:'cubic-bezier(.3,.75,.3,1)'}),
+  ...rest.map(el=>el.animate([{opacity:1},{opacity:0}],{duration:Math.round(D*.4),fill:'both',easing:'linear'})),
+  ...mrest.map(el=>el.animate([{opacity:0},{opacity:1}],{duration:Math.round(D*.5),delay:Math.round(D*.45),fill:'both',easing:'ease-out'}))];
+ const c={anims,g,big,ma};plCtl=c;
+ Promise.all(anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl!==c)return;show(tab);anims.forEach(x=>x.cancel());g.remove();big.style.visibility=ma.style.visibility='';reset();plCtl=null;
+  ma.animate([{transform:'scale(1.12)'},{transform:'none'}],{duration:240,easing:'cubic-bezier(.3,1.5,.5,1)'})})}
 {const m=$('#mini');let y0=0,x0=0,t0=0,on=false,dy=0,c=null;
  m.addEventListener('touchstart',e=>{const t=e.touches[0];y0=t.clientY;x0=t.clientX;t0=performance.now();on=false;dy=0;c=null},{passive:true});
  m.addEventListener('touchmove',e=>{if(DK||plCtl&&!on)return;const t=e.touches[0],my=t.clientY-y0,mx=t.clientX-x0;

@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.8
+- **Smoother closing of the player.** Swipe the player down and it shrinks a little with rounded corners under your finger, then slides away from exactly where you let go (a quick flick closes it faster). The player now leaves as one solid card instead of fading, so you no longer see the home screen through it, and the cover flies into the mini player fast at first and lands softly with a small pop.
+- **The player slides up when it opens**, instead of fading in over the home screen.
+
 ## 1.3.7
 - **The cover flies open.** Tap the mini player, or drag it up, and its round cover grows into the big cover while the player fades in. Dragging follows your finger: let go past about a third (or flick) and it opens, otherwise it settles back. Closing sends the cover back into the mini player.
 - **Like, previous and next on the mini player**, next to play. Long titles end in "…" so the buttons always fit.
