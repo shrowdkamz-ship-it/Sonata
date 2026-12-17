@@ -50,10 +50,10 @@ body.playing #bg{animation-play-state:running}
 #bar>#cv,#bar>#tx,#bar>#ct{position:relative;z-index:1}#a{color:rgba(255,255,255,.72)!important}#fold{color:rgba(255,255,255,.7)!important}
 /* the progress line along the bottom: click or drag anywhere on it to jump to that part of the song */
 #pg{z-index:2;position:absolute;left:16px;right:16px;bottom:0;height:20px;cursor:pointer;touch-action:none}
-#pg::before{content:'';position:absolute;left:0;right:0;bottom:2px;height:3px;border-radius:2px;background:rgba(255,255,255,.16);transition:height .12s}
-#pg i{position:absolute;left:0;bottom:2px;display:block;height:3px;border-radius:2px;background:var(--ac);width:0;transition:height .12s}
-#pg b{position:absolute;bottom:-1px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);opacity:0;transform:scale(.4);transition:opacity .12s,transform .12s;pointer-events:none}
-#pg:hover::before,#pg:hover i,#pg.drag::before,#pg.drag i{height:5px}#pg:hover b,#pg.drag b{opacity:1;transform:none}
+#pg svg{position:absolute;left:0;right:0;bottom:1px;width:100%;height:14px;overflow:visible}
+#pw1{fill:none;stroke:var(--ac);stroke-width:2.6;stroke-linecap:round;transition:stroke-width .12s}#pw2{stroke:rgba(255,255,255,.2);stroke-width:2.6;stroke-linecap:round;transition:stroke-width .12s}
+#pth{fill:#fff;opacity:0;transition:opacity .12s,r .12s;r:2px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+#pg:hover #pw1,#pg:hover #pw2,#pg.drag #pw1,#pg.drag #pw2{stroke-width:3.8}#pg:hover #pth,#pg.drag #pth{opacity:1;r:6px}
 #pg u{position:absolute;bottom:16px;transform:translateX(-50%);font:700 11px/1 inherit;text-decoration:none;color:#fff;background:rgba(0,0,0,.55);padding:3px 6px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .12s;white-space:nowrap}#pg:hover u,#pg.drag u{opacity:1}
 </style>
 </head>
@@ -77,7 +77,7 @@ body.playing #bg{animation-play-state:running}
     <button id="nx" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 5h2v14h-2zM4 5v14l10-7z"/></svg></button>
     <button id="fold" aria-label="Fold back into the bubble" title="Fold back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="fa" d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <div id="pg" role="slider" aria-label="Song position" tabindex="0"><i></i><b></b><u></u></div>
+  <div id="pg" role="slider" aria-label="Song position" tabindex="0"><svg aria-hidden="true"><path id="pw1"/><path id="pw2"/><circle id="pth" cy="7"/></svg><u></u></div>
 </div>
 <script>
 const $=s=>document.querySelector(s);
@@ -86,7 +86,10 @@ const PLAY='M8 5v14l11-7z',PAUSE='M6 5h4v14H6zM14 5h4v14h-4z';
 function frac(){if(!st.dur)return 0;const p=st.pos+(st.playing?(Date.now()-st.at)/1000:0);return Math.max(0,Math.min(1,p/st.dur))}
 let seekF=null,hoverF=null;
 const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
-function tick(){const f=seekF!=null?seekF:frac();$('#ring').setAttribute('stroke-dashoffset',String(194.8*(1-f)));$('#pg i').style.width=(f*100)+'%';$('#pg b').style.left=(f*100)+'%';
+/* the same squiggly line as Sonata's own progress bar: wavy where you've listened, flat for the rest */
+let pgKey='';function pgDraw(f){const svg=$('#pg svg'),W=svg.clientWidth;if(!W)return;const x=Math.round((3+f*(W-6))*2)/2,key=W+':'+x;if(key===pgKey)return;pgKey=key;svg.setAttribute('viewBox',`0 0 ${W} 14`);
+ const n=Math.max(0,Math.floor((x-13)/10));$('#pw1').setAttribute('d',x<13?'':'M3 7q5 -3.5 10 0'+'t10 0'.repeat(n));$('#pw2').setAttribute('d','M'+(x<13?x:13+n*10)+' 7H'+(W-3));$('#pth').setAttribute('cx',x)}
+function tick(){const f=seekF!=null?seekF:frac();$('#ring').setAttribute('stroke-dashoffset',String(194.8*(1-f)));pgDraw(f);
  const lab=seekF!=null?seekF:hoverF;if(lab!=null&&st.dur){const u=$('#pg u');u.textContent=fmt(lab*st.dur);u.style.left=(Math.min(.94,Math.max(.06,lab))*100)+'%'}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 Bub.on(s=>{const{pop,...rest}=s;st={...st,...rest,at:s.pos!=null?Date.now():st.at};
