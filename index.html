@@ -55,12 +55,14 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 /* The colour layers are drawn at a quarter of the screen size and stretched 4x (they're soft clouds, so nothing is lost):
    far less work for the phone each frame. They only slide and zoom, never turn, so no edge or corner can show,
    and the second layer is the same clouds flipped, drifting the other way. */
-#pgl .pgi{position:absolute;left:34.5%;top:34.5%;width:31%;height:31%;background:center/100% 100% no-repeat;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s;will-change:transform,opacity;backface-visibility:hidden;transform:translate(-22%,-29%) scale(4.6);animation:pgd 25s ease-in-out infinite alternate;animation-play-state:paused}
-#pgl .pgi::after{content:'';position:absolute;inset:0;background:inherit;opacity:.55;will-change:transform;transform:scale(-1.15,-1.15) translate(5%,6%);animation:pge 18s ease-in-out infinite alternate;animation-play-state:inherit}
+#pgl .pgi{position:absolute;left:34.5%;top:34.5%;width:31%;height:31%;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s;will-change:transform,opacity;backface-visibility:hidden;transform:translate(-22%,-29%) scale(4.6);animation:pgd 25s ease-in-out infinite alternate;animation-play-state:paused}
+/* the clouds are tiny canvases: the graphics chip stretches them, so nothing big is ever repainted (a song change used to leave blank patches) */
+#pgl .pgi canvas{position:absolute;inset:0;width:100%;height:100%;display:block;will-change:transform}
+#pgl .pgi .pgf{opacity:.55;transform:scale(-1.15,-1.15) translate(5%,6%);animation:pge 18s ease-in-out infinite alternate;animation-play-state:inherit}
 #pgl .pgi.show{opacity:1;visibility:visible;transition:opacity .6s ease,visibility 0s}
 #pl.on #pgl .pgi{animation-play-state:running}
-:root.calm #pgl .pgi,:root.calm #pgl .pgi::after{animation:none}
-@media(prefers-reduced-motion:reduce){#pgl .pgi,#pgl .pgi::after{animation:none}}
+:root.calm #pgl .pgi,:root.calm #pgl .pgi .pgf{animation:none}
+@media(prefers-reduced-motion:reduce){#pgl .pgi,#pgl .pgi .pgf{animation:none}}
 @keyframes pgd{0%{transform:translate(-22%,-29%) scale(4.6)}35%{transform:translate(22%,-6%) scale(5.3)}70%{transform:translate(-16%,29%) scale(4.9)}100%{transform:translate(19%,19%) scale(5.5)}}
 @keyframes pge{0%{transform:scale(-1.15,-1.15) translate(5%,6%)}50%{transform:scale(-1.3,-1.3) translate(-6%,-4%)}100%{transform:scale(-1.2,-1.2) translate(4%,-6%)}}
 #pgl{contain:strict}
@@ -677,7 +679,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <nav id="bar" hidden><div class="dk-only dkbrand"><img src="icons/icon-192.png" width="30" height="30" alt="" style="border-radius:7px;display:block">Sonata</div><div class="dk-only dkpls" id="dkpls"></div><button data-t="home" class="on"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg></span>Home</button><button data-t="search"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5v15M9.5 4.5v15"/><path d="M13.5 5.2l4.3-1 3 15.1-4.3 1z"/></svg></span>Library</button><button data-t="folders"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>Folders</button><button data-t="settings"><span class="p"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span>Settings</button></nav>
 <section id="pl" class="scr" hidden>
 <div id="bg"><canvas class="flc" width="54" height="96" aria-hidden="true"></canvas></div>
-<div id="pgl" aria-hidden="true"><div class="pgi"></div><div class="pgi"></div><div class="pgt"></div><div class="pgn"></div><div class="pgs"></div></div>
+<div id="pgl" aria-hidden="true"><div class="pgi"><canvas width="60" height="108"></canvas><canvas class="pgf" width="60" height="108"></canvas></div><div class="pgi"><canvas width="60" height="108"></canvas><canvas class="pgf" width="60" height="108"></canvas></div><div class="pgt"></div><div class="pgn"></div><div class="pgs"></div></div>
 <div class="top"><button class="g" id="cl" aria-label="Close"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="mu" id="plh" style="font-size:14px;font-weight:700">Now playing<span class="sp8"></span></div><span class="tpr"><button class="g" id="ctb" hidden aria-label="Play on TV"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M3 12a7 7 0 0 1 7 7M3 15.5A3.5 3.5 0 0 1 6.5 19"/><circle cx="3.6" cy="18.4" r=".9" fill="currentColor"/></svg></button><button class="g" id="cnb" aria-label="Connect"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="2.2"/><path d="M8.2 16.8a5.4 5.4 0 0 1 0-7.6M15.8 9.2a5.4 5.4 0 0 1 0 7.6M5.4 19.6a9.4 9.4 0 0 1 0-13.2M18.6 6.4a9.4 9.4 0 0 1 0 13.2"/></svg></button><button class="g" id="fsb" aria-label="Full screen"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="g" id="pm" aria-label="Song options"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button></span></div>
 <div id="tvf" hidden><div class="tvscr"><span class="tvcv" id="tvcv"></span><span class="tvtx"><b id="tvt"></b><i id="tvl0"></i><i id="tvl1"></i><i id="tvl2"></i></span></div><div class="tvstand" aria-hidden="true"></div><button class="tvnm" id="tvnm"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span></span></button></div>
 <div class="art big"></div>
@@ -889,8 +891,9 @@ let plGlK='',plGlI=0,plCl=null;
 /* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
 function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
 function plGlass(s,u){const ims=document.querySelectorAll('#pgl .pgi');if(ims.length<2)return;const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
- const put=bg=>{if(plGlK!==k)return;const nx=ims[plGlI^1],old=ims[plGlI];nx.style.backgroundImage=bg;nx.classList.add('show');old.classList.remove('show');plGlI^=1};
- if(!u){put(grad(s.title));return}
+ const put=c=>{if(plGlK!==k)return;const nx=ims[plGlI^1],old=ims[plGlI];nx.querySelectorAll('canvas').forEach(v=>{const g=v.getContext('2d');g.clearRect(0,0,v.width,v.height);g.drawImage(c,0,0,v.width,v.height)});nx.classList.add('show');old.classList.remove('show');plGlI^=1};
+ const plain=()=>{const c=document.createElement('canvas');c.width=60;c.height=108;const x=c.getContext('2d'),h=hue(s.title),g=x.createLinearGradient(0,0,60,108);g.addColorStop(0,`hsl(${h},80%,42%)`);g.addColorStop(1,`hsl(${(h+50)%360},75%,28%)`);x.fillStyle=g;x.fillRect(0,0,60,108);return c};
+ if(!u){put(plain());return}
  const im=new Image();im.onload=()=>{if(plGlK!==k)return;try{const c=document.createElement('canvas');c.width=60;c.height=108;const x=c.getContext('2d');
    // pick the cover's main colours (a quick sort of its pixels into 4 groups), then paint them as soft clouds in different spots
    const t=document.createElement('canvas');t.width=t.height=16;const tx=t.getContext('2d');tx.drawImage(im,0,0,16,16);const px=tx.getImageData(0,0,16,16).data,P=[];
@@ -905,8 +908,8 @@ function plGlass(s,u){const ims=document.querySelectorAll('#pgl .pgi');if(ims.le
    x.filter='blur(3px) saturate(1.5)';x.drawImage(c,0,0);x.filter='none';
    const d=x.getImageData(0,0,c.width,c.height).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];L/=d.length/4*255;
    const b=Math.max(.68,Math.min(.86,.98-L*.55));const R=v=>'rgb('+v.map(q=>Math.round(q*b)).join(',')+')';plCl={k,cols:ord.map(R),base:R(ord[0].map(v=>v*.55))};castClouds();x.fillStyle=`rgba(0,0,0,${(1-b).toFixed(3)})`;x.fillRect(0,0,c.width,c.height);
-   put(`url(${c.toDataURL('image/jpeg',.85)})`)}catch{put(`url(${u})`)}};
- im.onerror=()=>put(grad(s.title));im.src=u}
+   put(c)}catch{put(plain())}};
+ im.onerror=()=>put(plain());im.src=u}
 function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));miniBg(s,u);plGlass(s,u);setGlow(s,u)};
  if(!u)paint();else{let done=false;const go=()=>{if(!done){done=true;paint()}};artLoad(u).then(go);setTimeout(go,700)}
  setTimeout(artAhead,300);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
