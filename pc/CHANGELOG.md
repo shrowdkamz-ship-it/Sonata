@@ -4,6 +4,12 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.5
+- **A new background for the player.** It's now painted with the song cover's own main colours, drifting slowly under a soft frosted-glass layer. Grey covers stay grey, and bright covers are darkened a little so the buttons stay easy to read.
+- **Choose your background style** in Settings: **Flowing colours** (the cover's colours moving), or **Glass** (the cover itself, blurred like frosted glass).
+- **Faster colour changes when you skip.** The next songs' colours are prepared ahead of time and fade in smoothly.
+- **Smoother on your TV.** When you play on a TV, it gets the same colour clouds and picks a lighter or richer mode depending on how powerful the TV or streaming box is, so the lyrics stay smooth on weaker boxes.
+
 ## 1.3.4
 - **The bubble stays while music plays.** Sonata checks every few seconds that the bubble is still showing and on top (Windows can quietly drop it), brings it back after the PC wakes or unlocks, and Windows can't put Sonata to sleep while music plays. Once the music has been paused for 15 minutes, the bubble goes; press play and it's back.
 - **The bubble shows when you Alt+Tab** to another window, not only when Sonata is minimised.
