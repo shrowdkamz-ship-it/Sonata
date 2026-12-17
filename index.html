@@ -52,14 +52,14 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #mini.on .mbg{animation-play-state:running}
 /* player background: the song's cover blurred behind glass, like the mini player (dark themes) */
 #pgl{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-#pgl .pgi{position:absolute;inset:-12%;background:center/100% 100% no-repeat;filter:blur(6px);opacity:0;transition:opacity .6s ease;will-change:transform,opacity;animation:pgd 25s ease-in-out infinite alternate;animation-play-state:paused}
+#pgl .pgi{position:absolute;inset:-12%;background:center/100% 100% no-repeat;opacity:0;transition:opacity .6s ease;will-change:transform,opacity;animation:pgd 25s ease-in-out infinite alternate;animation-play-state:paused}
 #pgl .pgi::after{content:'';position:absolute;inset:0;background:inherit;opacity:.55;animation:pge 18s ease-in-out infinite alternate;animation-play-state:inherit}
 #pgl .pgi.show{opacity:1}
 #pl.on #pgl .pgi{animation-play-state:running}
 :root.calm #pgl .pgi,:root.calm #pgl .pgi::after{animation:none}
 @keyframes pgd{0%{transform:translate(-7%,-9%) scale(1.15) rotate(0deg)}35%{transform:translate(7%,-2%) scale(1.32) rotate(9deg)}70%{transform:translate(-5%,9%) scale(1.22) rotate(-7deg)}100%{transform:translate(6%,6%) scale(1.38) rotate(5deg)}}
 @keyframes pge{0%{transform:rotate(180deg) scale(1.25) translate(5%,7%)}50%{transform:rotate(205deg) scale(1.45) translate(-7%,-4%)}100%{transform:rotate(160deg) scale(1.3) translate(4%,-7%)}}
-#pgl .pgt{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,12,24,.20),rgba(14,12,24,.34) 40%,rgba(14,12,24,.72))}
+#pgl .pgt{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,12,24,.14),rgba(14,12,24,.26) 40%,rgba(14,12,24,.5))}
 #pgl .pgn{position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.07;mix-blend-mode:overlay}
 #pgl .pgs{position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.10),transparent 35%)}
 :root:not([data-th=light]) #pl>#bg{display:none}
@@ -884,9 +884,19 @@ let plGlK='',plGlI=0;function plGlass(s,u){const ims=document.querySelectorAll('
  const put=bg=>{if(plGlK!==k)return;const nx=ims[plGlI^1],old=ims[plGlI];nx.style.backgroundImage=bg;nx.classList.add('show');old.classList.remove('show');plGlI^=1};
  if(!u){put(grad(s.title));return}
  const im=new Image();im.onload=()=>{if(plGlK!==k)return;try{const c=document.createElement('canvas');c.width=60;c.height=108;const x=c.getContext('2d');
-   x.filter='blur(3px) saturate(1.45)';const z=Math.max(c.width/im.width,c.height/im.height)*1.15,w=im.width*z,h=im.height*z;x.drawImage(im,(c.width-w)/2,(c.height-h)/2,w,h);x.filter='none';
+   // pick the cover's main colours (a quick sort of its pixels into 4 groups), then paint them as soft clouds in different spots
+   const t=document.createElement('canvas');t.width=t.height=16;const tx=t.getContext('2d');tx.drawImage(im,0,0,16,16);const px=tx.getImageData(0,0,16,16).data,P=[];
+   for(let i=0;i<px.length;i+=4)P.push([px[i],px[i+1],px[i+2]]);
+   let C=[P[0],P[85],P[170],P[255]].map(v=>v.slice()),N=[];
+   for(let it=0;it<8;it++){const S=C.map(()=>[0,0,0,0]);for(const p of P){let b=0,bd=1e9;C.forEach((q,k)=>{const dd=(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2;if(dd<bd){bd=dd;b=k}});S[b][0]+=p[0];S[b][1]+=p[1];S[b][2]+=p[2];S[b][3]++}
+    C=S.map((v,k)=>v[3]?[v[0]/v[3],v[1]/v[3],v[2]/v[3]]:C[k]);N=S.map(v=>v[3])}
+   const ord=C.map((v,k)=>[v,N[k]]).sort((a,b)=>b[1]-a[1]).map(v=>v[0]),rgb=(v,a)=>`rgba(${v.map(Math.round).join(',')},${a})`;
+   x.fillStyle=rgb(ord[0].map(v=>v*.55),1);x.fillRect(0,0,c.width,c.height);
+   [[.2,.16,0,.55],[.84,.34,1,.52],[.22,.62,2,.5],[.8,.86,3,.55],[.52,.46,1,.36],[.15,.95,0,.45]].forEach(([cx,cy,k,r])=>{const X=cx*c.width,Y=cy*c.height,R=r*c.width,g=x.createRadialGradient(X,Y,0,X,Y,R);
+    g.addColorStop(0,rgb(ord[k%ord.length],1));g.addColorStop(.55,rgb(ord[k%ord.length],.55));g.addColorStop(1,rgb(ord[k%ord.length],0));x.fillStyle=g;x.fillRect(0,0,c.width,c.height)});
+   x.filter='blur(3px) saturate(1.5)';x.drawImage(c,0,0);x.filter='none';
    const d=x.getImageData(0,0,c.width,c.height).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];L/=d.length/4*255;
-   const b=Math.max(.58,Math.min(.82,.95-L*.6));x.fillStyle=`rgba(0,0,0,${(1-b).toFixed(3)})`;x.fillRect(0,0,c.width,c.height);
+   const b=Math.max(.68,Math.min(.86,.98-L*.55));x.fillStyle=`rgba(0,0,0,${(1-b).toFixed(3)})`;x.fillRect(0,0,c.width,c.height);
    put(`url(${c.toDataURL('image/jpeg',.85)})`)}catch{put(`url(${u})`)}};
  im.onerror=()=>put(grad(s.title));im.src=u}
 function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));miniBg(s,u);plGlass(s,u);setGlow(s,u)};
