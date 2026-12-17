@@ -26,6 +26,22 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 :root.clouds #bg{background:radial-gradient(circle at 20% 18%,var(--k1) 0%,transparent 27%),radial-gradient(circle at 82% 30%,var(--k2) 0%,transparent 26%),radial-gradient(circle at 26% 66%,var(--k3) 0%,transparent 25%),radial-gradient(circle at 78% 82%,var(--k4) 0%,transparent 27%),radial-gradient(circle at 52% 48%,var(--k2) 0%,transparent 18%),radial-gradient(circle at 12% 94%,var(--k1) 0%,transparent 22%),radial-gradient(circle at 92% 62%,var(--k3) 0%,transparent 20%),var(--kb);animation-duration:25s}
 /* the colours wander across the screen: a small picture, stretched up and slid around (only transform moves, so the TV stays smooth) */
 @keyframes dr{0%{transform:translate(-1200px,-660px) scale(6.6)}25%{transform:translate(-150px,-560px) scale(6.8)}50%{transform:translate(-900px,-60px) scale(6.6)}75%{transform:translate(-80px,-120px) scale(7.2)}100%{transform:translate(-1100px,-700px) scale(7)}}
+/* ---------- Adaptive mode (switched on by the phone app): the TV measures how smoothly it runs and picks
+   light (weak boxes: background holds still), normal (slow drift) or rich (drift + a second swirling layer).
+   The background is a tiny canvas the graphics chip stretches, so it is never repainted while it moves. ---------- */
+#bgc,#bgc2{position:absolute;left:0;top:0;width:1920px;height:1080px;display:none;transform-origin:50% 50%;will-change:transform}
+:root.perf #bg{display:none}
+:root.perf #bgc{display:block;transform:scale(1.25)}
+:root.perf.t-normal #bgc,:root.perf.t-rich #bgc{animation:pd 25s ease-in-out infinite alternate}
+:root.perf.t-rich #bgc2{display:block;opacity:.5;transform:scale(-1.3,-1.3);animation:pe 18s ease-in-out infinite alternate}
+@keyframes pd{0%{transform:translate(-6%,-6%) scale(1.25)}35%{transform:translate(6%,-2%) scale(1.38)}70%{transform:translate(-4%,6%) scale(1.3)}100%{transform:translate(5%,5%) scale(1.42)}}
+@keyframes pe{0%{transform:scale(-1.3,-1.3) translate(4%,5%)}50%{transform:scale(-1.45,-1.45) translate(-5%,-3%)}100%{transform:scale(-1.35,-1.35) translate(3%,-5%)}}
+/* lyrics: no full-screen mask (expensive on weak boxes); lines far from the current one fade instead */
+:root.perf #lyWrap{-webkit-mask-image:none;mask-image:none}
+:root.perf #lyl p{transition:color .4s,transform .4s,opacity .4s}
+:root.perf.t-light #lyl p{transition:color .3s,opacity .3s}
+:root.perf.t-light #lyl p.on{transform:none}
+:root.perf #bar-fill,:root.perf .bar i{transform-origin:0 50%}
 #shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.3),rgba(10,10,14,.58))}
 .brand{position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:14px;opacity:.75;font-size:26px;font-weight:800}
 .cover{border-radius:40px;background:#2a2b33 center/cover;box-shadow:0 40px 120px rgba(0,0,0,.45)}
@@ -78,7 +94,7 @@ cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-event
 <body>
 <cast-media-player></cast-media-player>
 <div id="stage">
- <div id="bg"></div><div id="shade"></div>
+ <div id="bg"></div><canvas id="bgc" width="96" height="54"></canvas><canvas id="bgc2" width="96" height="54"></canvas><div id="shade"></div>
  <div class="brand"><img src="../icons/record.png" width="34" height="34" alt="" style="display:block">Sonata</div>
 
  <section id="withLy" hidden>
@@ -133,6 +149,29 @@ function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||
  const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
 /* the "Up next" box; also redrawn on its own when the queue changes on the phone */
 function nextUI(){const n=song&&song.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}}
+let PERF=false,TIER='normal',tierLock=false;const R0=document.documentElement;
+function tierSet(t){TIER=t;R0.classList.remove('t-light','t-normal','t-rich');R0.classList.add('t-'+t)}
+function perfOn(){if(PERF)return;PERF=true;R0.classList.add('perf');
+ // a hint before measuring: very old graphics chips start in light mode
+ let gpu='';try{const g=document.createElement('canvas').getContext('webgl'),e=g&&g.getExtension('WEBGL_debug_renderer_info');gpu=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}catch{}
+ const m=location.search.match(/[?&]tier=(light|normal|rich)/);
+ tierSet(m?m[1]:(/Mali-4|Mali-T6|PowerVR SGX|Adreno \(TM\) 3/i.test(gpu)?'light':'normal'));if(m)tierLock=true;
+ bgDraw();lyIdx=-1}
+// paint the clouds once into the tiny canvases (only when the colours change)
+function bgDraw(){if(!PERF)return;const st=getComputedStyle(R0),cl=R0.classList.contains('clouds'),
+ cols=(cl?['--k1','--k2','--k3','--k4']:['--c1','--c2','--c3','--c1']).map(v=>st.getPropertyValue(v).trim()||'#444'),base=cl?(st.getPropertyValue('--kb').trim()||'#15121f'):'#15121f';
+ for(const id of ['bgc','bgc2']){const cv=document.getElementById(id);if(!cv)continue;const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.fillStyle=base;x.fillRect(0,0,W,H);
+  [[.2,.2,0,.38],[.82,.3,1,.36],[.26,.68,2,.36],[.78,.82,3,.38],[.52,.48,1,.26],[.1,.92,0,.3],[.92,.6,2,.28]].forEach(([cx,cy,k,r])=>{const g=x.createRadialGradient(cx*W,cy*H,0,cx*W,cy*H,r*W);
+   g.addColorStop(0,cols[k]);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)})}}
+new MutationObserver(()=>bgDraw()).observe(R0,{attributes:true,attributeFilter:['style','class']});
+// measure: after 4 s pick a tier, then keep watching in 10 s windows and step down if it struggles (never back up)
+let pf={last:0,gaps:[],t0:0,checks:0,bad:0};
+function perfTick(now){if(!PERF||tierLock||!now)return;if(pf.last)pf.gaps.push(now-pf.last);pf.last=now;if(!pf.t0)pf.t0=now;
+ const win=pf.checks?10000:4000;if(now-pf.t0<win)return;const g=pf.gaps.sort((a,b)=>a-b),p90=g[Math.floor(g.length*.9)]||16,med=g[Math.floor(g.length/2)]||16;pf.gaps=[];pf.t0=now;pf.checks++;
+ if(document.hidden)return;
+ if(med>24||p90>40){pf.bad++;if(TIER==='rich')tierSet('normal');else if(TIER==='normal'&&pf.bad>=1)tierSet('light')}
+ else if(pf.checks===1&&p90<=19&&TIER==='normal'&&!pf.bad)tierSet('rich')}
+if(/[?&]perf/.test(location.search))setTimeout(perfOn,0);
 const okCol=c=>/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(String(c||''));
 function clouds(cols,base){if(!Array.isArray(cols)||!cols.length||!cols.every(okCol))return;const R=document.documentElement;
  for(let i=0;i<4;i++)R.style.setProperty('--k'+(i+1),cols[i%cols.length]);R.style.setProperty('--kb',okCol(base)?base:cols[0]);R.classList.add('clouds')}
@@ -156,11 +195,17 @@ const words={split(raw){raw=raw||'';if(/<\d+:\d+(?:\.\d+)?>/.test(raw)){const ou
 let lyIdx=-1,lyCache={k:-1};
 function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0)+lead;const L=ly.s,ps=$('#lyl').children;let li=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)li=k;else break}
  if(li!==lyIdx){lyIdx=li;for(let k=0;k<ps.length;k++){ps[k].classList.toggle('on',k===li);ps[k].classList.toggle('past',k<li)}
+  if(PERF)for(let k=0;k<ps.length;k++){const d=Math.abs(k-Math.max(0,li));ps[k].style.opacity=d<=2?'':d===3?'.45':'0'}
   const p=ps[Math.max(0,li)];if(p)$('#lyl').style.transform=`translateY(${Math.round(1080*.42-p.offsetTop-p.offsetHeight/2)}px)`}
  if(li<0)return;if(lyCache.k!==li)lyCache={k:li,T:words.times(li),f:[]};const T=lyCache.T;if(!T)return;const sp=ps[li].children;
  for(let j=0;j<sp.length&&j<T.st.length;j++){const x=Math.min(1,Math.max(0,(t-T.st[j])/Math.max(.05,T.en[j]-T.st[j]))),v=Math.round(-15+x*115);if(lyCache.f[j]!==v){lyCache.f[j]=v;sp[j].style.setProperty('--f',v+'%')}}}
 
-function frame(){const c=clock();if(song){const p=c.d?Math.min(1,c.t/c.d):0;$$('.tc').forEach(e=>e.textContent=fmt(c.t));$$('.td').forEach(e=>e.textContent=fmt(c.d));
+let fLast={tc:'',td:'',p:-1,pl:null};
+function frameLite(c){const p=c.d?Math.min(1,c.t/c.d):0,tc=fmt(c.t),td=fmt(c.d);
+ if(tc!==fLast.tc){fLast.tc=tc;$$('.tc').forEach(e=>e.textContent=tc)}if(td!==fLast.td){fLast.td=td;$$('.td').forEach(e=>e.textContent=td)}
+ const q=Math.round(p*1000);if(q!==fLast.p){fLast.p=q;$$('.bar i').forEach(e=>{e.style.width='100%';e.style.transform=`scaleX(${p})`});$$('.bar b').forEach(e=>e.style.left=p*100+'%')}
+ if(c.playing!==fLast.pl){fLast.pl=c.playing;const pp=$('#tvpp');if(pp)pp.classList.toggle('off',!c.playing)}lyTick(c.t)}
+function frame(now){perfTick(now);const c=clock();if(song&&PERF){frameLite(c);requestAnimationFrame(frame);return}if(song){const p=c.d?Math.min(1,c.t/c.d):0;$$('.tc').forEach(e=>e.textContent=fmt(c.t));$$('.td').forEach(e=>e.textContent=fmt(c.d));
  $$('.bar i').forEach(e=>e.style.width=p*100+'%');{const pp=$('#tvpp');if(pp)pp.classList.toggle('off',!c.playing)}$$('.bar b').forEach(e=>e.style.left=p*100+'%');lyTick(c.t)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
@@ -195,6 +240,7 @@ if(!DEMO){
   else if(d.t==='artp'&&typeof d.d==='string'){const P=artParts[d.k]||(artParts[d.k]={n:+d.n||1,got:0,a:[]});if(P.a[d.i]==null){P.a[d.i]=d.d;P.got++}
    if(P.got>=P.n){const full=P.a.join('');delete artParts[d.k];if(/^data:image\/(jpeg|png);base64,/.test(full)){const im=new Image();im.onload=()=>{song.art=full;song.sharp=true;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${full}")`)};im.src=full}}}
   else if(d.t==='clouds'){clouds(d.colors,d.base)}
+  else if(d.t==='perf'){perfOn()}
   else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
  ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
  const opts=new cast.framework.CastReceiverOptions();opts.maxInactivity=3600;opts.disableIdleTimeout=false;opts.supportedCommands=cast.framework.messages.Command.ALL_BASIC_MEDIA;
