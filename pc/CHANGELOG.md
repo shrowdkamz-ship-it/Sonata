@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.3
+- **Jump anywhere in a song from the mini player.** The progress line at the bottom of the enlarged bubble is now the same squiggly line as in the app. Hover to see it thicken with a white dot and the time; click or drag to jump there.
+- **Next and Previous work while Sonata is minimised.** Before, they could seem frozen until you opened Sonata again.
+- **The top cards in Library are all the same height.**
+
 ## 1.3.2
 - **The mini player has the song's colours.** When you open the floating bubble into the bar, its background is now made from the song's cover (or its colour), drifting slowly while it plays and resting when you pause.
 - **Playlist names show in the left column again**, with a 2×2 grid of covers like in Library. Long names end in "…".
