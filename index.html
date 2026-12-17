@@ -845,7 +845,7 @@ const artReady=new Map();
 function artLoad(u){if(!u)return Promise.resolve(false);let p=artReady.get(u);if(p)return p;
  p=new Promise(ok=>{const im=new Image();im.decoding='async';im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(()=>ok(true),()=>ok(true))};im.onerror=()=>ok(false);im.src=u;artReady._keep=(artReady._keep||[]).concat(im).slice(-12)});
  artReady.set(u,p);if(artReady.size>40)artReady.delete(artReady.keys().next().value);return p}
-function artAhead(){if(!q.length||BS())return;[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
+function artAhead(){if(!q.length)return;[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
 function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));{const m=document.querySelector('#mini .mbg');if(m)m.style.background=u?`center/cover no-repeat url(${u}),${grad(s.title)}`:grad(s.title)}setGlow(s,u)};
  if(!u)paint();else{let done=false;const go=()=>{if(!done){done=true;paint()}};artLoad(u).then(go);setTimeout(go,700)}
  setTimeout(artAhead,300);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
