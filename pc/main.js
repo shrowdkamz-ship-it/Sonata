@@ -185,6 +185,13 @@ function createWindow() {
     setTimeout(() => bubbleMaybe(), 400);
   });
   win.on('hide', () => bubbleMaybe(true));
+  // Alt+Tab (or clicking another window): Sonata stays open behind, and the bubble shows while you're elsewhere
+  win.on('blur', () =>
+    setTimeout(() => {
+      if (!win || win.isDestroyed() || win.isFocused() || win.isMinimized() || dlgOpen || shrBusy) return;
+      bubbleMaybe(true);
+    }, 250)
+  );
   const back = () => {
     bubbleHide();
     bubGone = false; // the next time Sonata is minimised, the bubble is back
@@ -277,7 +284,7 @@ app.whenReady().then(() => {
 
   // The normal Windows "choose a folder" window
   ipcMain.handle('sonata:pickFolder', async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Choose your music folder', buttonLabel: 'Use this folder', properties: ['openDirectory'] });
+    const r = await dlg(win, { title: 'Choose your music folder', buttonLabel: 'Use this folder', properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
     roots = [r.filePaths[0]];
     saveRoots();
@@ -287,7 +294,7 @@ app.whenReady().then(() => {
   // several music folders: the first one's songs keep their names; songs from the others start with the folder's name
   ipcMain.handle('sonata:foldersInfo', () => roots.map((r) => ({ path: r, ok: fs.existsSync(r) })));
   ipcMain.handle('sonata:addFolder', async () => {
-    const r = await dialog.showOpenDialog(win, { title: 'Add a music folder', buttonLabel: 'Add this folder', properties: ['openDirectory'] });
+    const r = await dlg(win, { title: 'Add a music folder', buttonLabel: 'Add this folder', properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;
     const f = r.filePaths[0];
     if (allowed(f)) return { roots: roots.slice(), already: true };
@@ -420,7 +427,7 @@ function bubbleMaybe(force, pop = 'pop') {
   if (!bubSt.has || bubSt.off || bubGone) return;
   if (!bubSt.playing && !(bub && !bub.isDestroyed() && bub.isVisible())) return; // only appears for music that plays
   if (!win || win.isDestroyed() || shrBusy) return;
-  if (!force && !(win.isMinimized() || !win.isVisible())) return;
+  if (!force && !(win.isMinimized() || !win.isVisible() || !win.isFocused())) return;
   if (win.isFocused()) return;
   const was = !!(bub && !bub.isDestroyed() && bub.isVisible());
   if (!bub || bub.isDestroyed()) {
@@ -523,6 +530,16 @@ function bubbleHide() {
    every few seconds it checks the bubble is still showing and still on top (Windows can quietly drop "always on top"
    after a while), puts it back if not, and takes it away once the music has been paused for 15 minutes. */
 let bubAwakeId = -1;
+// Sonata's own folder pickers take the focus too; the bubble shouldn't pop up for those
+let dlgOpen = false;
+async function dlg(w, o) {
+  dlgOpen = true;
+  try {
+    return await dialog.showOpenDialog(w, o);
+  } finally {
+    dlgOpen = false;
+  }
+}
 function bubAwake() {
   const want = !!bubSt.playing;
   try {
@@ -535,7 +552,7 @@ function bubAwake() {
 }
 function bubWatch() {
   if (!win || win.isDestroyed() || shrBusy) return;
-  const away = win.isMinimized() || !win.isVisible();
+  const away = win.isMinimized() || !win.isVisible() || (!win.isFocused() && !dlgOpen);
   const shown = !!(bub && !bub.isDestroyed() && bub.isVisible());
   if (shown && (bubIdle() || !bubSt.has || bubSt.off || !away)) {
     if (!away) return; // Sonata is open: the window's own events look after the bubble
