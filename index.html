@@ -859,7 +859,7 @@ const artReady=new Map();
 function artLoad(u){if(!u)return Promise.resolve(false);let p=artReady.get(u);if(p)return p;
  p=new Promise(ok=>{const im=new Image();im.decoding='async';im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(()=>ok(true),()=>ok(true))};im.onerror=()=>ok(false);im.src=u;artReady._keep=(artReady._keep||[]).concat(im).slice(-12)});
  artReady.set(u,p);if(artReady.size>40)artReady.delete(artReady.keys().next().value);return p}
-function artAhead(){if(!q.length)return;[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
+function artAhead(){if(!q.length)return;setTimeout(plAhead,600);[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
 /* The mini player's background is the cover squeezed into a tiny, already-blurred picture that the phone just stretches.
    A live blur on the mini player had to be worked out again on every frame while you scrolled, which stuttered
    when the phone was running slower (Battery Saver). */
@@ -874,9 +874,11 @@ let miniBgK='';function miniBg(s,u){const m=document.querySelector('#mini .mbg')
 let plGlK='',plGlI=0,plCl=null;
 /* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
 function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
-function plGlass(s,u){const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
- if(!u){plCl=null;flowImgSet();flowColour();return}
- const im=new Image();im.onload=()=>{if(plGlK!==k)return;try{
+/* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
+   are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
+const plMem=new Map();
+function plMake(u){if(plMem.has(u))return Promise.resolve(plMem.get(u));return new Promise(res=>{const im=new Image();if(!/^(data|blob):/.test(u))im.crossOrigin='anonymous';
+ im.onload=()=>{try{
    // pick the cover's main colours (a quick sort of its pixels into 4 groups), then paint them as soft clouds in different spots
    const t=document.createElement('canvas');t.width=t.height=16;const tx=t.getContext('2d');tx.drawImage(im,0,0,16,16);const px=tx.getImageData(0,0,16,16).data,P=[];
    for(let i=0;i<px.length;i+=4)P.push([px[i],px[i+1],px[i+2]]);
@@ -890,8 +892,14 @@ function plGlass(s,u){const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
    // the Glass style: the cover itself, squeezed small and blurred (the canvas stretches it into frosted glass)
    const gc=document.createElement('canvas');gc.width=60;gc.height=108;const gx=gc.getContext('2d');gx.filter='blur(3px) saturate(1.45)';const z=Math.max(60/im.width,108/im.height)*1.15,w=im.width*z,h=im.height*z;gx.drawImage(im,(60-w)/2,(108-h)/2,w,h);gx.filter='none';
    gx.fillStyle=`rgba(0,0,0,${(1-Math.max(.58,Math.min(.82,.95-L*.6))).toFixed(3)})`;gx.fillRect(0,0,60,108);
-   plCl={k,rgb:ord.map(D),cols:ord.map(R),base:R(ord[0].map(v=>v*.55)),glass:gc};flowImgSet();flowColour();castClouds()}catch{plCl=null;flowImgSet();flowColour()}};
- im.onerror=()=>{plCl=null;flowImgSet();flowColour()};im.src=u}
+   const o={rgb:ord.map(D),cols:ord.map(R),base:R(ord[0].map(v=>v*.55)),glass:gc};plMem.set(u,o);if(plMem.size>40)plMem.delete(plMem.keys().next().value);res(o)}catch{res(null)}};
+ im.onerror=()=>res(null);im.src=u})}
+function plUse(k,o){if(plGlK!==k)return;plCl=o?Object.assign({k},o):null;flowImgSet();flowColour();if(o)castClouds()}
+function plGlass(s,u){const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
+ if(!u){plUse(k,null);return}
+ if(plMem.has(u)){plUse(k,plMem.get(u));return}
+ plMake(u).then(o=>plUse(k,o))}
+function plAhead(){if(!q.length)return;[1,-1,2].forEach(d=>{const o=songs[q[(qi+d+q.length)%q.length]];const u=o&&cu(o);if(u&&!plMem.has(u))plMake(u)})}
 function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));miniBg(s,u);plGlass(s,u);setGlow(s,u)};
  if(!u)paint();else{let done=false;const go=()=>{if(!done){done=true;paint()}};artLoad(u).then(go);setTimeout(go,700)}
  setTimeout(artAhead,300);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
@@ -1141,8 +1149,8 @@ function plAnims(){const P=$('#pl'),big=$('#pl .art.big'),ma=$('#mini .art');P.s
   ...rest.map(el=>el.animate([{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:240,delay:170,fill:'both',easing:E}))];
  anims.forEach(x=>x.pause());return{anims,g,big,ma,T}}
 function plEnd(c,open){c.anims.forEach(x=>x.cancel());c.g.remove();c.big.style.visibility=c.ma.style.visibility='';const P=$('#pl');P.style.transform='';P.style.transition='';plCtl=null;
- if(open)show('pl');else show(tab)}
-function plRun(c,open){c.anims.forEach(x=>{x.playbackRate=open?1:-1;x.play()});Promise.all(c.anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl===c)plEnd(c,open)})}
+ if(open)show('pl');else show(tab);flowKick()}
+function plRun(c,open){setTimeout(flowKick,0);c.anims.forEach(x=>{x.playbackRate=open?1:-1;x.play()});Promise.all(c.anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl===c)plEnd(c,open)})}
 function plFly(open){if(plCtl)return;const still=DK||matchMedia('(prefers-reduced-motion: reduce)').matches||$('#mini').hidden||cur<0;
  if(still){if(open)show('pl');else show(tab);$('#pl').style.transform='';return}
  if(!open){plClose(0,0);return}
@@ -1157,8 +1165,8 @@ function plClose(dy,v){if(plCtl)return;const P=$('#pl'),big=$('#pl .art.big'),ma
  if(still){reset();show(tab);return}
  const a=ma.getBoundingClientRect(),b=big.getBoundingClientRect();
  if(!a.width||!b.width||big.offsetParent===null){const H=innerHeight,s0=1-Math.min(dy,600)/6000,r0=Math.min(28,dy/5);P.style.transformOrigin='50% 0';P.style.transition='none';
-  const an=P.animate([{transform:`translateY(${dy}px) scale(${s0})`,borderRadius:`${r0}px`,opacity:1},{transform:`translateY(${H}px) scale(.92)`,borderRadius:'28px',opacity:.4}],{duration:340,fill:'both',easing:'cubic-bezier(.3,.75,.3,1)'}),c={anims:[an]};plCtl=c;
-  an.finished.catch(()=>{}).then(()=>{if(plCtl!==c)return;show(tab);an.cancel();reset();plCtl=null});return}
+  const an=P.animate([{transform:`translateY(${dy}px) scale(${s0})`,borderRadius:`${r0}px`,opacity:1},{transform:`translateY(${H}px) scale(.92)`,borderRadius:'28px',opacity:.4}],{duration:340,fill:'both',easing:'cubic-bezier(.3,.75,.3,1)'}),c={anims:[an]};plCtl=c;flowKick();
+  an.finished.catch(()=>{}).then(()=>{if(plCtl!==c)return;show(tab);an.cancel();reset();plCtl=null;flowKick()});return}
  const H=innerHeight,s0=1-Math.min(dy,600)/6000,r0=Math.min(28,dy/5),rad=getComputedStyle(big).borderRadius||'18px',
   D=Math.round(Math.max(300,Math.min(440,440-(v||0)*90))),sc=a.width/b.width,
   g=document.createElement('div');g.className='art';g.setAttribute('aria-hidden','true');
@@ -1170,8 +1178,8 @@ function plClose(dy,v){if(plCtl)return;const P=$('#pl'),big=$('#pl .art.big'),ma
   P.animate([{transform:`translateY(${dy}px) scale(${s0})`,borderRadius:`${r0}px`},{transform:`translateY(${H}px) scale(.92)`,borderRadius:'28px'}],{duration:D,fill:'both',easing:'cubic-bezier(.3,.75,.3,1)'}),
   ...rest.map(el=>el.animate([{opacity:1},{opacity:0}],{duration:Math.round(D*.4),fill:'both',easing:'linear'})),
   ...mrest.map(el=>el.animate([{opacity:0},{opacity:1}],{duration:Math.round(D*.5),delay:Math.round(D*.45),fill:'both',easing:'ease-out'}))];
- const c={anims,g,big,ma};plCtl=c;
- Promise.all(anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl!==c)return;show(tab);anims.forEach(x=>x.cancel());g.remove();big.style.visibility=ma.style.visibility='';reset();plCtl=null;
+ const c={anims,g,big,ma};plCtl=c;flowKick();
+ Promise.all(anims.map(x=>x.finished)).catch(()=>{}).then(()=>{if(plCtl!==c)return;show(tab);anims.forEach(x=>x.cancel());g.remove();big.style.visibility=ma.style.visibility='';reset();plCtl=null;flowKick();
   ma.animate([{transform:'scale(1.12)'},{transform:'none'}],{duration:240,easing:'cubic-bezier(.3,1.5,.5,1)'})})}
 {const m=$('#mini');let y0=0,x0=0,t0=0,on=false,dy=0,c=null;
  m.addEventListener('touchstart',e=>{const t=e.touches[0];y0=t.clientY;x0=t.clientX;t0=performance.now();on=false;dy=0;c=null},{passive:true});
@@ -1394,7 +1402,7 @@ function flowRgb(c){const x=document.createElement('canvas').getContext('2d');x.
 function flowCanvas(){for(const id of ['ly','pl']){const sec=$('#'+id);if(sec&&!sec.hidden){const c=(id==='ly'?$('#bg2'):$('#bg'));if(c&&c.offsetParent!==null||c&&getComputedStyle(c).display!=='none')return c.querySelector('.flc')}}return null}
 let appAway=false; // Sonata is in the background (the app says so when you leave it)
 /* while a TV is playing, the phone's moving background rests so the phone can keep feeding the TV smoothly */
-function flowOn(){return cfg.flow!==false&&!(typeof CAST!=='undefined'&&CAST&&CAST.st==='on')&&!flowRM.matches&&!document.hidden&&!appAway&&!au.paused&&!document.documentElement.classList.contains('calm')}
+function flowOn(){return !(typeof plCtl!=='undefined'&&plCtl)&&cfg.flow!==false&&!(typeof CAST!=='undefined'&&CAST&&CAST.st==='on')&&!flowRM.matches&&!document.hidden&&!appAway&&!au.paused&&!document.documentElement.classList.contains('calm')}
 function flowColsNow(){if(plCl&&plCl.rgb&&plCl.k===plGlK&&plCl.rgb.length>=4)return [...plCl.rgb.slice(0,4),plCl.rgb[0].map(v=>Math.round(v*.55))];const st=getComputedStyle(document.documentElement);const c=['--c1','--c2','--c3'].map(v=>flowRgb(st.getPropertyValue(v).trim()||'#444'));return[c[0],c[1],c[2],c[0].map((v,k)=>Math.round(v*.55+c[2][k]*.45))]}
 // one picture of the blobs at time s (seconds); used by the Worker and by the fallback
 function flowPaint(x,W,H,s,cols,img){x.clearRect(0,0,W,H);if(cols[4]){x.fillStyle=`rgb(${cols[4].join(',')})`;x.fillRect(0,0,W,H)}
@@ -1411,10 +1419,11 @@ function flowSize(cv){const r=(cv.clientWidth||1)/(cv.clientHeight||1),w=Math.ma
 function flowStart(){if(flowW!==null)return;flowW=false;
  try{if(!window.Worker||!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
   const src=flowPaint.toString()+`
-const cvs={};let act=-1,cols=null,size=null,on=false,last=0,tm=0,img=null,lp=null;
-const tick=t=>{tm=0;if(!on)return;if(t-last>=62){last=t;const cv=cvs[act];if(cv&&cols){if(size&&(cv.width!==size[0]||cv.height!==size[1])){cv.width=size[0];cv.height=size[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,t/1000*.6,cols,img)}}
+const cvs={};let act=-1,cols=null,size=null,on=false,last=0,tm=0,img=null,lp=null,from=null,ft=0;
+const mixC=t=>{if(!from||!cols)return cols;const k=Math.min(1,(t-ft)/600);if(k>=1){from=null;return cols}const e=k*k*(3-2*k);return cols.map((c,i)=>{const f=from[i]||c;return c.map((v,j)=>Math.round(f[j]+(v-f[j])*e))})};
+const tick=t=>{tm=0;if(!on)return;if(t-last>=62){last=t;const cv=cvs[act];if(cv&&cols){if(size&&(cv.width!==size[0]||cv.height!==size[1])){cv.width=size[0];cv.height=size[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,t/1000*.6,mixC(t),img)}}
  tm=setTimeout(()=>tick(performance.now()),66)};
-onmessage=e=>{const d=e.data;if(d.cv)cvs[d.id]=d.cv;if('img' in d){img=d.img;if(!on&&lp&&!d.paint)d.paint=lp}if('act' in d)act=d.act;if(d.cols)cols=d.cols;if(d.size)size=d.size;if('on' in d){on=d.on;if(on&&!tm)tick(performance.now())}
+onmessage=e=>{const d=e.data;if(d.cv)cvs[d.id]=d.cv;if('img' in d){img=d.img;if(!on&&lp&&!d.paint)d.paint=lp}if('act' in d)act=d.act;if(d.cols&&JSON.stringify(d.cols)!==JSON.stringify(cols)){const n=performance.now();from=cols?mixC(n):null;ft=n;cols=d.cols}if(d.size)size=d.size;if('on' in d){on=d.on;if(on&&!tm)tick(performance.now())}
  if(d.paint&&!on){lp=d.paint;const cv=cvs[d.paint.id];if(cv&&cols){const z=d.paint.size;if(z&&(cv.width!==z[0]||cv.height!==z[1])){cv.width=z[0];cv.height=z[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,performance.now()/1000*.6,cols,img)}}};
 postMessage('hi')`;
   const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
