@@ -167,6 +167,9 @@ function createWindow() {
       contextIsolation: true,
       sandbox: true,
       spellcheck: false,
+      // a music player keeps working while minimised: without this, Windows slows its timers to once a minute,
+      // so Next / Previous from the bubble seemed frozen until Sonata was opened again
+      backgroundThrottling: false,
     },
   });
   win.removeMenu();
