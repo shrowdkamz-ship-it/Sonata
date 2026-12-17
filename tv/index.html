@@ -21,6 +21,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
    weaker TVs (Chromecast) stutter. Only transform moves, and nothing turns (turning made some TVs slant the lyrics). */
 #bg{position:absolute;left:0;top:0;width:480px;height:270px;transform-origin:0 0;background:radial-gradient(circle at 18% 30%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 46% 72%,var(--c2) 0%,transparent 34%),radial-gradient(circle at 70% 24%,var(--c3) 0%,transparent 30%),radial-gradient(circle at 86% 70%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 30% 92%,var(--c3) 0%,transparent 26%),#15121f;opacity:.95;will-change:transform;animation:dr 28s ease-in-out infinite alternate}
 /* one colour layer only: a second one made the lyrics stutter on the TV */
+/* Colour clouds (sent by the phone app when it uses them): the cover's 4 main colours as soft separate clouds,
+   on the same single layer and the same transform-only drift, one sweep every 25 seconds. Without them nothing changes. */
+:root.clouds #bg{background:radial-gradient(circle at 20% 18%,var(--k1) 0%,transparent 27%),radial-gradient(circle at 82% 30%,var(--k2) 0%,transparent 26%),radial-gradient(circle at 26% 66%,var(--k3) 0%,transparent 25%),radial-gradient(circle at 78% 82%,var(--k4) 0%,transparent 27%),radial-gradient(circle at 52% 48%,var(--k2) 0%,transparent 18%),radial-gradient(circle at 12% 94%,var(--k1) 0%,transparent 22%),radial-gradient(circle at 92% 62%,var(--k3) 0%,transparent 20%),var(--kb);animation-duration:25s}
 /* the colours wander across the screen: a small picture, stretched up and slid around (only transform moves, so the TV stays smooth) */
 @keyframes dr{0%{transform:translate(-1200px,-660px) scale(6.6)}25%{transform:translate(-150px,-560px) scale(6.8)}50%{transform:translate(-900px,-60px) scale(6.6)}75%{transform:translate(-80px,-120px) scale(7.2)}100%{transform:translate(-1100px,-700px) scale(7)}}
 #shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.3),rgba(10,10,14,.58))}
@@ -130,6 +133,9 @@ function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||
  const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
 /* the "Up next" box; also redrawn on its own when the queue changes on the phone */
 function nextUI(){const n=song&&song.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}}
+const okCol=c=>/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(String(c||''));
+function clouds(cols,base){if(!Array.isArray(cols)||!cols.length||!cols.every(okCol))return;const R=document.documentElement;
+ for(let i=0;i<4;i++)R.style.setProperty('--k'+(i+1),cols[i%cols.length]);R.style.setProperty('--kb',okCol(base)?base:cols[0]);R.classList.add('clouds')}
 function showSong(s){song=s;ly=s.lyrics||null;lyIdx=-1;lyCache={k:-1};
  const art=s.art&&/^(https:|data:)/.test(s.art)?`url("${String(s.art).replace(/"/g,'%22')}")`:'';
  $$('.cover').forEach(e=>e.style.backgroundImage=art);$$('.t').forEach(e=>e.textContent=s.title||'Unknown song');$$('.a').forEach(e=>e.textContent=[s.artist,s.album].filter(Boolean).join(' · ')||'Unknown artist');
@@ -188,6 +194,7 @@ if(!DEMO){
   /* the sharp cover comes in pieces (one message can't be bigger than 64 KB) */
   else if(d.t==='artp'&&typeof d.d==='string'){const P=artParts[d.k]||(artParts[d.k]={n:+d.n||1,got:0,a:[]});if(P.a[d.i]==null){P.a[d.i]=d.d;P.got++}
    if(P.got>=P.n){const full=P.a.join('');delete artParts[d.k];if(/^data:image\/(jpeg|png);base64,/.test(full)){const im=new Image();im.onload=()=>{song.art=full;song.sharp=true;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${full}")`)};im.src=full}}}
+  else if(d.t==='clouds'){clouds(d.colors,d.base)}
   else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
  ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
  const opts=new cast.framework.CastReceiverOptions();opts.maxInactivity=3600;opts.disableIdleTimeout=false;opts.supportedCommands=cast.framework.messages.Command.ALL_BASIC_MEDIA;
@@ -195,6 +202,7 @@ if(!DEMO){
 }else{
  // preview in a normal browser: tv/?demo
  const t0=performance.now();clock=()=>({t:72+(performance.now()-t0)/1000,d:221,playing:true});
+  if(/[?&]clouds/.test(location.search))clouds(['rgb(232,82,122)','rgb(255,140,61)','rgb(59,29,74)','rgb(255,195,107)'],'rgb(90,40,60)');
  if(!/[?&]ready/.test(location.search))showSong({title:'Midnight Avenue',artist:'Nova Lane',phone:"Kenzo's phone",colors:['#f0806a','#3a2a7a','#b9457e'],
   next:{title:'Paper Planes',artist:'June Avenue'},
   lyrics:/[?&]nolyrics/.test(location.search)?null:{s:[[64,'Windows down on the long way home'],[68,'Street lights counting every mile'],[72,'I keep your voice on repeat tonight'],[76.5,'Every word still feels like mine'],[81,'Midnight avenue, you and I'],[85,'Running out of road but not of time']]}});

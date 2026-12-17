@@ -880,7 +880,10 @@ let miniBgK='';function miniBg(s,u){const m=document.querySelector('#mini .mbg')
 /* The player's background is the cover, blurred like frosted glass. As with the mini player, the cover is squeezed
    into a small, already-blurred picture that the phone just stretches, so nothing is re-blurred while it drifts.
    Bright covers are darkened a little more so the white buttons stay readable. Two layers cross-fade between songs. */
-let plGlK='',plGlI=0;function plGlass(s,u){const ims=document.querySelectorAll('#pgl .pgi');if(ims.length<2)return;const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
+let plGlK='',plGlI=0,plCl=null;
+/* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
+function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
+function plGlass(s,u){const ims=document.querySelectorAll('#pgl .pgi');if(ims.length<2)return;const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
  const put=bg=>{if(plGlK!==k)return;const nx=ims[plGlI^1],old=ims[plGlI];nx.style.backgroundImage=bg;nx.classList.add('show');old.classList.remove('show');plGlI^=1};
  if(!u){put(grad(s.title));return}
  const im=new Image();im.onload=()=>{if(plGlK!==k)return;try{const c=document.createElement('canvas');c.width=60;c.height=108;const x=c.getContext('2d');
@@ -896,7 +899,7 @@ let plGlK='',plGlI=0;function plGlass(s,u){const ims=document.querySelectorAll('
     g.addColorStop(0,rgb(ord[k%ord.length],1));g.addColorStop(.55,rgb(ord[k%ord.length],.55));g.addColorStop(1,rgb(ord[k%ord.length],0));x.fillStyle=g;x.fillRect(0,0,c.width,c.height)});
    x.filter='blur(3px) saturate(1.5)';x.drawImage(c,0,0);x.filter='none';
    const d=x.getImageData(0,0,c.width,c.height).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];L/=d.length/4*255;
-   const b=Math.max(.68,Math.min(.86,.98-L*.55));x.fillStyle=`rgba(0,0,0,${(1-b).toFixed(3)})`;x.fillRect(0,0,c.width,c.height);
+   const b=Math.max(.68,Math.min(.86,.98-L*.55));const R=v=>'rgb('+v.map(q=>Math.round(q*b)).join(',')+')';plCl={k,cols:ord.map(R),base:R(ord[0].map(v=>v*.55))};castClouds();x.fillStyle=`rgba(0,0,0,${(1-b).toFixed(3)})`;x.fillRect(0,0,c.width,c.height);
    put(`url(${c.toDataURL('image/jpeg',.85)})`)}catch{put(`url(${u})`)}};
  im.onerror=()=>put(grad(s.title));im.src=u}
 function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));miniBg(s,u);plGlass(s,u);setGlow(s,u)};
@@ -1736,7 +1739,7 @@ $('#tvly').onclick=()=>{cfg.tvly=cfg.tvly===false;saveCfg();tvlyUI();castSent={}
 let castSent={},castT=0;
 function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=cfg.tvly===false?null:(LY[s.path]||null),key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
  if(castSent[s.nid]===key)return;castSent[s.nid]=key;const o={ly};if(cols&&cols.length)o.colors=cols;SN.castExtra(String(s.nid),JSON.stringify(o))}
-function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
+function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);castClouds();for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
 {const _ui=ui;ui=function(){_ui.apply(this,arguments);if(CAST)castExtras()}}
 {const _l=lyr;lyr=function(){_l.apply(this,arguments);if(CAST)castExtras()}}
 function pendingTake(){if(!NATIVE||!SN.takePending)return;try{JSON.parse(SN.takePending()||'[]').forEach(m=>{try{__nat(m)}catch{}})}catch{}}
