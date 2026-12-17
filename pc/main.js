@@ -533,7 +533,8 @@ function bubbleWire() {
         win.show();
         win.focus();
       }
-    } else if (['toggle', 'next', 'prev', 'like', 'shuffle'].includes(c) && win && !win.isDestroyed()) win.webContents.send('sonata:bubCmd', c);
+    } else if (/^seek:(0|1|0?\.\d{1,6}|1\.0+)$/.test(c) && win && !win.isDestroyed()) win.webContents.send('sonata:bubCmd', c);
+    else if (['toggle', 'next', 'prev', 'like', 'shuffle'].includes(c) && win && !win.isDestroyed()) win.webContents.send('sonata:bubCmd', c);
   });
   ipcMain.on('bub:drag', (_e, phase, x, y) => {
     if (!bub || bub.isDestroyed()) return;
