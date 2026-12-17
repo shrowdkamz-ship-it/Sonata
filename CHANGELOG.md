@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.10
+- **Smoother colour clouds behind the player.** The background no longer stutters: its colour layers are much lighter for the phone to move, and the fine grain on top no longer has to be redrawn on every frame.
+- **Fixed a corner showing at the top of the player.** The clouds now only drift and zoom without turning, so their edges always stay off screen.
+
 ## 1.3.9
 - **A new background for the player.** It's now made from the song's own cover: its main colours become soft clouds behind frosted glass, like the mini player, and they drift and swirl slowly (one sweep every 25 seconds). Every song gets its own colours, grey covers stay grey, and bright covers are darkened a little so the buttons stay easy to read. The colours fade into the next song's when you skip.
 - **The same colour clouds on your TV.** When you play on a TV, its background now uses the song's cover colours as soft clouds too, drifting at the same calm pace, and they change with each song.
