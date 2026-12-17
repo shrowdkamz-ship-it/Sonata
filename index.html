@@ -19,7 +19,7 @@
 @property --c2{syntax:"<color>";inherits:true;initial-value:#8f3fbf}
 @property --c3{syntax:"<color>";inherits:true;initial-value:#2a3a8f}
 @property --cb{syntax:"<color>";inherits:true;initial-value:#14122a}
-:root{--bg:#0f1014;--sf:#1b1c22;--tx:#f4f4f6;--mu:#a3a5ad;--gb:rgba(255,255,255,.12);--gb2:rgba(255,255,255,.08);--ln:#2a2b33;--mn:#2b2650;--ac:#c9c2ff;--gl:rgb(124 108 255 / .5);color-scheme:dark;transition:--gl 1.2s,--c1 1.4s,--c2 1.4s,--c3 1.4s,--cb 1.4s}
+:root{--bg:#0f1014;--sf:#1b1c22;--tx:#f4f4f6;--mu:#a3a5ad;--gb:rgba(255,255,255,.12);--gb2:rgba(255,255,255,.08);--ln:#2a2b33;--mn:#2b2650;--ac:#c9c2ff;--gl:rgb(124 108 255 / .5);color-scheme:dark;transition:--gl .7s,--c1 .6s,--c2 .6s,--c3 .6s,--cb .6s}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:500 16px/1.4 "Plus Jakarta Sans",system-ui,sans-serif}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
@@ -1332,7 +1332,7 @@ function flowKick(){if(!flowOn())setTimeout(flowStill,0);
   if(key!==flowSent){flowSent=key;flowW.postMessage({on:!!cv,act,size,cols:flowColsNow()})}return}
  if(!flowRaf&&flowOn())flowRaf=requestAnimationFrame(flowDraw)}
 // the song's colours fade over about half a second, so keep the thread's copy fresh while that happens
-let flowColTm=0;function flowColour(){clearInterval(flowColTm);let n=0;const step=()=>{if(flowOn()){if(flowW&&flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()})}else flowStill()};step();flowColTm=setInterval(()=>{step();if(++n>=10)clearInterval(flowColTm)},150)}
+let flowColTm=0;function flowColour(){clearInterval(flowColTm);let n=0;const step=()=>{if(flowOn()){if(flowW&&flowSent&&!flowSent.startsWith('-1'))flowW.postMessage({cols:flowColsNow()})}else flowStill()};step();flowColTm=setInterval(()=>{step();if(++n>=8)clearInterval(flowColTm)},100)}
 new MutationObserver(flowColour).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
 function flowDraw(t){flowRaf=0;if(!flowOn()||flowW)return;const cv=flowCanvas();if(cv&&t-flowLast>=62){flowLast=t;
   if(!flowCols||t-flowColT>500){flowColT=t;flowCols=flowColsNow()}
