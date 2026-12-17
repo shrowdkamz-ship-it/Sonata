@@ -625,6 +625,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <div class="sl">General</div><div class="card">
 <button class="sr" id="s-tabs"><span><b>Manage tabs</b><i id="v-tabs"></i></span></button>
 <label class="sr"><span><b>Dark mode</b></span><input type="checkbox" class="tg" id="i-dark"></label>
+<label class="sr" id="r-bsave"><span><b>Battery Saver</b><i>Less movement, the screen can turn off, 3D/8D and skipping silences pause, and Connect is off, so music lasts longer</i></span><input type="checkbox" class="tg" id="i-bsave"></label>
 <label class="sr"><span><b>Flowing background</b><i>The song's colours move slowly behind the player</i></span><input type="checkbox" class="tg" id="i-flow"></label>
 </div>
 <div class="sl">Library</div><div class="card"><button class="sr" id="chg"><span><b>Choose music folder</b></span></button><button class="sr" id="s-inst" hidden><span><b>Install Sonata on this computer</b><i>Its own window and taskbar icon, works offline</i></span></button><button class="sr" id="rs"><span><b>Rescan for new songs</b></span></button><button class="sr" id="s-clean"><span><b>Manage library</b><i id="v-clean">Least listened to, and duplicated songs</i></span></button></div>
@@ -844,7 +845,7 @@ const artReady=new Map();
 function artLoad(u){if(!u)return Promise.resolve(false);let p=artReady.get(u);if(p)return p;
  p=new Promise(ok=>{const im=new Image();im.decoding='async';im.onload=()=>{(im.decode?im.decode():Promise.resolve()).then(()=>ok(true),()=>ok(true))};im.onerror=()=>ok(false);im.src=u;artReady._keep=(artReady._keep||[]).concat(im).slice(-12)});
  artReady.set(u,p);if(artReady.size>40)artReady.delete(artReady.keys().next().value);return p}
-function artAhead(){if(!q.length)return;[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
+function artAhead(){if(!q.length||BS())return;[1,-1,2].forEach(d=>{const k=q[(qi+d+q.length)%q.length],o=songs[k];if(o&&k!==cur)artLoad(cu(o))})}
 function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySelectorAll('.art').forEach(e=>e.style.background=u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title));{const m=document.querySelector('#mini .mbg');if(m)m.style.background=u?`center/cover no-repeat url(${u}),${grad(s.title)}`:grad(s.title)}setGlow(s,u)};
  if(!u)paint();else{let done=false;const go=()=>{if(!done){done=true;paint()}};artLoad(u).then(go);setTimeout(go,700)}
  setTimeout(artAhead,300);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
@@ -932,10 +933,10 @@ function libFx(c){if(!c.isConnected)return;if(c.classList.contains('wh')){let be
  const cap=c.nextElementSibling;if(best&&cap&&cap.classList.contains('racap')&&cap._b!==best){cap._b=best;cap.querySelector('b').textContent=best.dataset.ct;cap.querySelector('span').textContent=best.dataset.cs}}
 /* three songs from the whole library, different each day */
 function libDay(){const n=songs.length;if(!n)return[];const d=new Date(),seed=d.getFullYear()*400+d.getMonth()*32+d.getDate();const out=[];let x=seed;for(let k=0;out.length<Math.min(3,n)&&k<50;k++){x=(x*1103515245+12345)%2147483648;const i=x%n;if(!out.includes(i))out.push(i)}return out}
-function libConn(k){if(!me){profileSheet(()=>{libKey='';shelfR()});return}
+function libConn(k){if(BS()){if(k==='bsoff'){cfg.bsave=false;saveCfg();$('#i-bsave').checked=false;bsApply();toast('Battery Saver off')}else bsBlock();return}if(!me){profileSheet(()=>{libKey='';shelfR()});return}
  if(k==='vis'){cfg.vis=!(cfg.vis!==false);saveCfg();meSync();toast(cfg.vis?'People nearby can see you':'Hidden from people nearby');libR();return}
  if(k==='jam'){JAM?jamSheet():jamStart();return}if(k==='tv'){castSheet();return}if(k==='qr'){qrSheet();return}if(k==='friends'){cnOpen();return}
- if(k==='near'){if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}nearSheet();return}
+ if(k==='near'){if(NATIVE&&!nearOn){nearOn=true;nearGo()}nearSheet();return}
  if(k==='tap'){const nfc=NATIVE&&SN.nfcState?SN.nfcState():'none';if(nfc==='off'){SN.nfcSettings();return}if(nfc==='none'){qrSheet();return}tapOpen()}}
 setInterval(()=>{if(!$('#search').hidden&&shelf==='lib'&&!document.hidden)libR()},2500);
 /* the All songs card holds a small scrolling list of every song; rows are added as you scroll down */
@@ -954,7 +955,8 @@ function libR(){const by=f=>Object.keys(f).sort((a,b)=>(+f[b]||0)-(+f[a]||0)).ma
  cards.push(`<div class="lcard lfavc"><span class="lbg" style="background-image:${libBg(fav)}"></span><div class="lch"><span style="min-width:0"><span class="k">Your hearts</span><b>Favorites</b><span class="k">${fav.length} ${fav.length===1?'song':'songs'}</span></span><button class="lva" data-lo="fav">View all ›</button></div>${fav.length?libCrate('lxf','lfav',fav.slice(0,20).map(i=>{const s=songs[i],u=cu(s);return{at:`data-i="${i}"`,bg:u?`center/cover url(${u}),${grad(s.title)}`:grad(s.title),t:s.title,s:s.artist||''}})):'<div class="lnone" style="color:rgba(255,255,255,.75);padding:18px 0 6px">Tap the heart on the player to add songs here.</div>'}</div>`);
  if(libOn('alb')){const A=an.slice(0,3),mi=an.slice(0,4).map(a=>am[a][0]),aRow=a=>{const s=songs[am[a][0]],u=cu(s),n=am[a].length;return`<button class="r" data-a="${esc(a)}" style="padding:5px 0"><span class="cv" style="background:${u?`center/cover url(${u}),${grad(a)}`:grad(a)}"></span><span class="tx"><b>${esc(a)}</b><i>${esc(s.artist||'')}${s.artist?' · ':''}${n} ${n===1?'song':'songs'}</i></span></button>`};
   cards.push(`<div class="lcard"><span class="lbg" style="background-image:${libBg(mi)}"></span><div class="lch"><button class="lch" data-lo="alb" style="flex:1;min-width:0">${libMos(mi,'mos')}<span style="min-width:0"><span class="k">Your records</span><b>Albums</b><span class="k">${an.length} ${an.length===1?'album':'albums'}</span></span></button></div><div style="margin-top:8px">${A.length?A.map(aRow).join('')+(an.length>3?`<button data-lo="alb" class="k" style="padding:6px 0;font-weight:700;color:#fff">See all ${an.length} albums ›</button>`:''):'<div class="lnone" style="color:rgba(255,255,255,.75)">No album names found in your songs.</div>'}</div></div>`)}
- if(NATIVE){const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i)).length,nfc=NATIVE&&SN.nfcState?SN.nfcState():'none',fr=friends.slice(0,4),jm=JAM?((JAM.st&&JAM.st.members||[]).length):0;
+ if(NATIVE&&BS()){cards.push(`<div class="lcard"><span class="lbg" style="background-image:linear-gradient(160deg,#3a3550,#1c1a28)"></span><div class="lch"><span style="min-width:0"><span class="k">Friends and devices</span><b>Connect</b><span class="k">Off · Battery Saver</span></span></div><p style="margin:14px 0 16px;color:rgba(255,255,255,.75);font-size:14px;line-height:1.45">Jams, playing on TV, tapping phones and finding people nearby are resting to save battery.</p><button class="bt" data-cn="bsoff" style="width:100%">Turn off Battery Saver</button></div>`)}
+ else if(NATIVE){const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i)).length,nfc=NATIVE&&SN.nfcState?SN.nfcState():'none',fr=friends.slice(0,4),jm=JAM?((JAM.st&&JAM.st.members||[]).length):0;
   const IC=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const tile=(k,ic,b,i,on)=>`<button class="cnt${on?' live':''}" data-cn="${k}">${IC(ic)}<b>${b}</b><i>${i}</i></button>`;
   cards.push(`<div class="lcard"><span class="lbg" style="background-image:linear-gradient(160deg,#6a55d8,#2b2357)"></span><div class="lch"><span class="cnic">${IC('<path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>')}</span><span style="min-width:0"><span class="k">Friends and devices</span><b>Connect</b></span><button class="cvz${vis?'':' off'}" data-cn="vis">${vis?'● Visible':'Hidden'}</button></div>
@@ -1115,7 +1117,7 @@ let cfg=JSON.parse(JSON.stringify(CF0)),pls=[],curPl=null,ppEdit=false,PI=new Ma
 let xfading=false,xfT=0,fails=0,sleepT=0,sleepAt=0,sleepEnd=false,actx=null,ans=new Map(),silT=0,quiet=0,silLast=0,tt=0;
 const saveCfg=()=>kv('cfg',cfg).catch(()=>{});
 const SPN=['Off','3D · music sits around you. Best with headphones','8D · music circles your head. Best with headphones'];
-function setSpace(v){cfg.space=v;saveCfg();if(NATIVE)SN.setSpace(v);spaceUI();toast(v?(v===1?'3D audio on':'8D audio on'):'Audio space off')}
+function setSpace(v){cfg.space=v;saveCfg();if(NATIVE)SN.setSpace(BS()?0:v);spaceUI();toast(BS()&&v?'Saved. It plays once Battery Saver is off':v?(v===1?'3D audio on':'8D audio on'):'Audio space off')}
 function spaceUI(){const v=cfg.space||0;$('#v-space').textContent=SPN[v];$('#seg-space').querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});{const e=$('#plh .sp8');if(e)e.textContent=v?' · '+['','3D','8D'][v]:''}const sb=$('#spb');if(!sb)return;sb.classList.toggle('on',!!v);sb.querySelector('b').textContent=['','3D','8D'][v];sb.setAttribute('aria-label','Audio space: '+['off','3D','8D'][v]+'. Tap for '+['3D','8D','off'][v])}
 $('#spb').onclick=()=>setSpace(((cfg.space||0)+1)%3);
 $('#seg-space').onclick=e=>{const b=e.target.closest('[data-v]');if(b&&+b.dataset.v!==(cfg.space||0))setSpace(+b.dataset.v)};
@@ -1246,13 +1248,13 @@ function broken(el,s){if(el){if(el._bad)return;el._bad=true}if(xfading)stopFade(
 function startFade(old,el){xfading=true;const d=Math.max(1,cfg.xf)*1000,t0=performance.now();clearInterval(xfT);xfT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);try{el.volume=k*V();old.volume=(1-k)*V()}catch{}if(k>=1)stopFade()},50)}
 function stopFade(){clearInterval(xfT);xfT=0;xfading=false;A.forEach(x=>{if(x!==au){x.pause();x.volume=1}});au.volume=V()}
 function xfCheck(){if(!IOS&&cfg.xf>0&&!xfading&&!sleepEnd&&rep!==2&&!au.paused&&au.duration&&au.duration>cfg.xf*2+2&&au.duration-au.currentTime<=cfg.xf){const n=nextPos(1,true);if(n>=0){xfading=true;play(q[n],null,{pos:n,fade:true})}}}
-function silOn(){if(NATIVE){SN.setSkipSilence(!!cfg.sil&&!CAST);return}if(IOS||!cfg.sil){clearInterval(silT);silT=0;return}try{if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();A.forEach(el=>{const sn=actx.createMediaElementSource(el),an=actx.createAnalyser();an.fftSize=1024;sn.connect(an);an.connect(actx.destination);ans.set(el,an)})}if(actx.state!=='running')actx.resume()}catch{cfg.sil=false;saveCfg();setUI();toast("Skip silence isn't supported in this browser");return}
+function silOn(){if(NATIVE){SN.setSkipSilence(!!cfg.sil&&!CAST&&!BS());return}if(IOS||!cfg.sil||BS()){clearInterval(silT);silT=0;return}try{if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();A.forEach(el=>{const sn=actx.createMediaElementSource(el),an=actx.createAnalyser();an.fftSize=1024;sn.connect(an);an.connect(actx.destination);ans.set(el,an)})}if(actx.state!=='running')actx.resume()}catch{cfg.sil=false;saveCfg();setUI();toast("Skip silence isn't supported in this browser");return}
  if(!silT){silLast=performance.now();silT=setInterval(()=>{const now=performance.now(),dt=(now-silLast)/1000;silLast=now;if(au.paused||!au.duration)return;if(actx.state!=='running')actx.resume();const an=ans.get(au);if(!an)return;const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v));quiet=m<.01?quiet+dt:0;const t=au.currentTime,rem=au.duration-t;if(quiet>=1.2&&rem<25&&rem>.5&&!xfading){quiet=0;nxt(1,true)}else if(quiet>=.4&&t<12){quiet=0;au.currentTime=Math.min(au.duration-1,t+1)}},250)}}
 /* ---------- settings ---------- */
 function setSleep(m){clearTimeout(sleepT);sleepAt=0;sleepEnd=false;if(m==='end')sleepEnd=true;else if(m){sleepAt=Date.now()+m*60000;if(!NATIVE)sleepT=setTimeout(()=>{au.pause();sleepAt=0;sleepLbl();toast('Sleep timer: music paused')},m*60000)}if(NATIVE)SN.sleep(m&&m!=='end'?m*60000:0,m==='end');sleepLbl();if(m)toast(m==='end'?'Music will stop after this song':'Music will stop in '+(m<60?m+' minutes':'1 hour'))}
 function sleepLbl(){$('#v-sleep').textContent=sleepEnd?'At the end of this song':sleepAt?'Stops at '+new Date(sleepAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Off'}
 const tabsLbl=()=>$('#v-tabs').textContent=cfg.tabs.filter(t=>t[1]).map(t=>TABN[t[0]]).join(', ');
-function setUI(){spaceUI();$('#i-flow').checked=cfg.flow!==false;$('#v-speed').textContent=(+cfg.speed).toFixed(1)+'x';$('#i-speed').value=cfg.speed;$('#v-xf').textContent=cfg.xf?cfg.xf+(cfg.xf===1?' second':' seconds'):'Off';$('#i-xf').value=cfg.xf;$('#i-sil').checked=cfg.sil;$('#i-lock').checked=cfg.lock;$('#i-dup').checked=cfg.nodup;$('#i-dark').checked=cfg.dark;$('#v-queue').textContent=cfg.qm==='all'?'Play all songs in the list':'Play only the song you tap';$('#v-mpl').textContent=pls.length+(pls.length===1?' playlist':' playlists');{const n=Object.keys(solo).filter(p=>PI.has(p)).length;$('#v-solo').textContent=n?n+(n===1?' song':' songs'):'None'};fssLabel();tabsLbl();sleepLbl()}
+function setUI(){spaceUI();$('#i-flow').checked=cfg.flow!==false;$('#i-bsave').checked=BS();calmApply();$('#v-speed').textContent=(+cfg.speed).toFixed(1)+'x';$('#i-speed').value=cfg.speed;$('#v-xf').textContent=cfg.xf?cfg.xf+(cfg.xf===1?' second':' seconds'):'Off';$('#i-xf').value=cfg.xf;$('#i-sil').checked=cfg.sil;$('#i-lock').checked=cfg.lock;$('#i-dup').checked=cfg.nodup;$('#i-dark').checked=cfg.dark;$('#v-queue').textContent=cfg.qm==='all'?'Play all songs in the list':'Play only the song you tap';$('#v-mpl').textContent=pls.length+(pls.length===1?' playlist':' playlists');{const n=Object.keys(solo).filter(p=>PI.has(p)).length;$('#v-solo').textContent=n?n+(n===1?' song':' songs'):'None'};fssLabel();tabsLbl();sleepLbl()}
 function theme(){document.documentElement.dataset.th=cfg.dark?'dark':'light';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=cfg.dark?'#0f1014':'#f4f4f7'}
 function mediaKeys(){if(NATIVE||!('mediaSession' in navigator))return;const m=navigator.mediaSession,H={play:()=>au.play(),pause:()=>au.pause(),previoustrack:prev,nexttrack:()=>nxt(1),seekto:e=>{au.currentTime=e.seekTime}};for(const k in H){try{m.setActionHandler(k,cfg.lock?H[k]:null)}catch{}}if(!cfg.lock)m.metadata=null;else if(cur>=0)setMeta(songs[cur])}
 function setMeta(s){if(NATIVE||!('mediaSession' in navigator)||!cfg.lock||!s)return;const u=cu(s);navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist,album:s.album,artwork:u?[{src:u,sizes:'256x256',type:'image/jpeg'}]:[{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]})}
@@ -1263,6 +1265,7 @@ $('#i-sil').onchange=e=>{cfg.sil=e.target.checked;saveCfg();silOn()};
 $('#i-lock').onchange=e=>{cfg.lock=e.target.checked;saveCfg();mediaKeys()};
 $('#i-dup').onchange=e=>{cfg.nodup=e.target.checked;saveCfg()};
 $('#i-dark').onchange=e=>{cfg.dark=e.target.checked;saveCfg();theme()};
+$('#i-bsave').onchange=e=>{cfg.bsave=e.target.checked;saveCfg();bsApply();toast(cfg.bsave?'Battery Saver on: less movement, and Connect is off':'Battery Saver off')};
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet()};
 function flowSet(){document.documentElement.classList.toggle('flow',cfg.flow!==false);flowKick()}
 /* the flowing background: soft colour blobs on slow, never-quite-repeating paths.
@@ -1453,7 +1456,7 @@ window.__nat=e=>{try{
  else if(e.t==='wperm'){toast(e.ok?'Thanks. Tap Export again to save your playlists':"Sonata can't save files without that permission")}
  else if(e.t==='slept'){sleepEnd=false;sleepAt=0;sleepLbl();toast('Sleep timer: music paused')}
 }catch(err){console.error(err)}};
-window.__resume=()=>{if(NATIVE&&SN.hasAccess()){const had=songs.length,n=nScan();if(!had&&n)show('home');setTimeout(nOpen,50);setTimeout(likesTake,60);setTimeout(tapsTake,90);if(tapOn&&NATIVE)SN.nfcTap(true);if(cnOn&&NATIVE&&!$('#sheet').hidden){nearOn=true;SN.nearStart()}}};
+window.__resume=()=>{if(NATIVE&&SN.hasAccess()){const had=songs.length,n=nScan();if(!had&&n)show('home');setTimeout(nOpen,50);setTimeout(likesTake,60);setTimeout(tapsTake,90);if(tapOn&&NATIVE)SN.nfcTap(true);if(cnOn&&NATIVE&&!$('#sheet').hidden){nearOn=true;nearGo()}}};
 window.__back=()=>{if(!$('#tap').hidden){tapClose();return true}if(!$('#jrt').hidden&&!$('#ly').hidden){}if(!$('#sheet').hidden){closeSheet();return true}if(FS){fsClose();return true}if(SEL){selEnd();return true}if(!$('#search').hidden&&$('#sres').hidden&&shelf!=='lib'){libHome();return true}if(!$('#ly').hidden){$('#ly').hidden=true;return true}if(!$('#qp').hidden){$('#qp').hidden=true;return true}if(!$('#pl').hidden){show(tab);return true}if(!$('#pp').hidden){show('search');return true}if(!$('#rap').hidden){show('home');return true}
  if(!$('#search').hidden&&!$('#sres').hidden){const ab=$('#ab');if(ab&&$('#sres').contains(ab))ab.click();else{$('#q').value='';$('#q').dispatchEvent(new Event('input'))}return true}
  if(!$('#folders').hidden&&$('#fb')){$('#fb').click();return true}
@@ -1462,7 +1465,7 @@ const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);
 async function nUpdate(){if(/test/i.test(SN.version()||''))return; /* Sonata Test: no update banner (new test builds come from the test link) */try{const r=await(await fetch('https://api.github.com/repos/shrowdkamz-ship-it/Sonata/releases/latest')).json(),v=(r.tag_name||'').replace(/^v/,''),mine=SN.version();if(v&&newer(v,mine)){const b=$('#upd');b.textContent='Sonata '+v+' is ready. Tap to update.';b.hidden=false;b.onclick=()=>SN.openUrl(r.html_url)}}catch{}}
 function nInit(){$('#pick').hidden=$('#files').hidden=true;$('#allow').hidden=false;$('#chg').hidden=true;$('#welp').textContent='Sonata finds the music on your phone by itself. Your songs never leave your phone.';
  cfg.xf=0;$('#i-xf').closest('.sr').hidden=true;$('#r-space').hidden=false;$('#spb').hidden=false;$('#i-lock').closest('.sr').hidden=true;$('#ver').textContent=/^test\./.test(SN.version()||'')?'Sonata Test · build '+SN.version().slice(5):'Sonata '+SN.version();
- SN.setSpeed(cfg.speed);SN.setSkipSilence(!!cfg.sil);SN.setSpace(cfg.space||0);
+ SN.setSpeed(cfg.speed);SN.setSkipSilence(!!cfg.sil&&!BS());SN.setSpace(BS()?0:(cfg.space||0));
  setInterval(()=>{if(NA._run&&!document.hidden)tu()},250);
  if(SN.hasAccess()&&nScan()){const st=nRestore();show('home');if(st&&st.t==='st')nst(st);setTimeout(nOpen,60);setTimeout(()=>{likedSync();likesTake();meSync();tapsTake();if(SN.calm)calmSet(SN.calm())},80)}else show('welcome');setTimeout(nUpdate,1500)}
 $('#allow').onclick=()=>{say('');SN.requestAccess()};
@@ -1479,17 +1482,17 @@ const avH=(p,cls='av')=>`<span class="${cls}" style="background:${esc(/^#[0-9a-f
 const isFriend=id=>friends.some(f=>f.i===id);
 const nearBy=id=>nearL.find(x=>x.i===id);
 const EYE='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/></svg>';
-function meSync(){if(!NATIVE||!me)return;SN.setProfile(JSON.stringify({i:me.i,n:me.n,c:me.c}));SN.setVisible(cfg.vis!==false)}
+function meSync(){if(!NATIVE||!me)return;SN.setProfile(JSON.stringify({i:me.i,n:me.n,c:me.c}));SN.setVisible(cfg.vis!==false&&!BS())}
 /* your name and colour, asked the first time you open Connect */
 function profileSheet(then){let col=(me&&me.c)||COLS[Math.floor(Math.random()*COLS.length)];
  sheet({title:me?'Your profile':'Set up Connect',sub:'Friends see this name and colour when your phones meet.',html:`<input class="pfin" id="pfn" maxlength="20" placeholder="Your name" value="${esc(me?me.n:'')}" aria-label="Your name"><div class="swr" id="pfc">${COLS.map(c=>`<button class="sw${c===col?' on':''}" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('')}</div><div class="row2 stick"><button class="bt" id="pfx">Cancel</button><button class="bt m" id="pfo">Save</button></div>`,
   init:el=>{const N=el.querySelector('#pfn');setTimeout(()=>{try{N.focus()}catch{}},250);el.querySelector('#pfc').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;col=b.dataset.c;el.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b))};
    el.querySelector('#pfx').onclick=closeSheet;el.querySelector('#pfo').onclick=()=>{const n=N.value.trim().slice(0,20);if(!n){toast('Type your name first');return}me={i:(me&&me.i)||[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,'0')).join(''),n,c:col};kv('me',me);meSync();closeSheet();if(then)then()}}})}
-function cnOpen(){if(!me){profileSheet(cnOpen);return}cnOn=true;if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnRender()}
+function cnOpen(){if(bsBlock())return;if(!me){profileSheet(cnOpen);return}cnOn=true;if(NATIVE&&!nearOn){nearOn=true;nearGo()}cnRender()}
 function cnStop(){cnOn=false;if(NATIVE&&nearOn&&!homeLookT){nearOn=false;SN.nearStop()}}
 /* friends' Jams on Home: a short look when Home opens, then stop (constant Wi-Fi searching warms the phone) */
 let homeLookT=0,homeLookAt=0;
-function homeLook(){if(!NATIVE||!me||!SN.nearStart||nearOn||Date.now()-homeLookAt<120000)return;homeLookAt=Date.now();nearOn=true;SN.nearStart();clearTimeout(homeLookT);
+function homeLook(){if(!NATIVE||!me||!SN.nearStart||nearOn||Date.now()-homeLookAt<120000)return;homeLookAt=Date.now();nearOn=true;nearGo();clearTimeout(homeLookT);
  homeLookT=setTimeout(()=>{homeLookT=0;const busy=cnOn||(typeof sendJob!=='undefined'&&sendJob)||JAM||(!$('#sheet').hidden&&/^(jam|tv)/.test($('#sheet').dataset.k||''));if(!busy&&nearOn){nearOn=false;SN.nearStop()}},20000)}
 function cnRender(){const vis=cfg.vis!==false,nf=nearL.filter(x=>!isFriend(x.i)).length,nfc=NATIVE?SN.nfcState():'none';
  const fr=[...friends].sort((a,b)=>(nearBy(b.i)?1:0)-(nearBy(a.i)?1:0)||a.n.localeCompare(b.n));
@@ -1513,21 +1516,21 @@ function friendMenu(f){if(!f)return;const n=nearBy(f.i);
 function addFriend(p,quiet){if(!p||!p.i||(me&&p.i===me.i))return false;const o=friends.find(f=>f.i===p.i),rec={i:String(p.i).slice(0,16),n:String(p.n||'Friend').slice(0,20),c:/^#[0-9a-f]{3,8}$/i.test(p.c||'')?p.c:'#c9c2ff',h:p.h||'',port:+p.port||0,at:o?o.at:Date.now()};
  if(o)Object.assign(o,rec);else friends.push(rec);saveFriends();if(NATIVE&&rec.h&&rec.port)SN.sendFriend(rec.h,rec.port);if(!quiet)toast(o?`${rec.n} is already your friend`:`${rec.n} is now your friend`);if(cnOn&&!$('#sheet').hidden)cnRender();return!o}
 /* people on the same Wi-Fi */
-function nearSheet(){if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true;const L=nearL;
+function nearSheet(){if(bsBlock())return;if(NATIVE&&!nearOn){nearOn=true;nearGo()}cnOn=true;const L=nearL;
  sheet({title:'People nearby',sub:NATIVE?'Sonata phones on the same Wi-Fi that are visible. Tap Add to save them as a friend.':'Finding people nearby works in the Android app. You can still use QR codes.',
   html:`<div id="nrl">${L.length?L.map(p=>`<div class="nrow">${avH(p)}<span class="tx"><b>${esc(p.n)}</b><i>${isFriend(p.i)?'Your friend':'On this Wi-Fi'}</i></span>${isFriend(p.i)?'<button class="nadd done" disabled>Friend</button>':`<button class="nadd" data-a="${esc(p.i)}">Add</button>`}</div>`).join(''):(NATIVE?'<div class="nrow"><span class="spn"></span><span class="tx"><i>Looking for Sonata phones on this Wi-Fi…</i></span></div>':'')}</div>
   <div class="row2 stick"><button class="bt" id="nqs">Scan a QR code</button><button class="bt" id="nqm">My QR code</button></div>`,
   init:el=>{el.querySelector('#nrl').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const p=nearBy(b.dataset.a);if(p&&addFriend(p,true)){toast(`${p.n} is now your friend`);nearSheet()}};
    el.querySelector('#nqs').onclick=qrScan;el.querySelector('#nqm').onclick=qrSheet}});$('#sheet').dataset.k='near'}
 /* QR code with your friend card */
-function qrSheet(){if(!me){profileSheet(qrSheet);return}let card={i:me.i,n:me.n,c:me.c};try{const c=NATIVE&&SN.card?JSON.parse(SN.card()||'{}'):{};Object.assign(card,c.h?{h:c.h,port:c.port}:{})}catch{}
+function qrSheet(){if(bsBlock())return;if(!me){profileSheet(qrSheet);return}let card={i:me.i,n:me.n,c:me.c};try{const c=NATIVE&&SN.card?JSON.parse(SN.card()||'{}'):{};Object.assign(card,c.h?{h:c.h,port:c.port}:{})}catch{}
  const q=qrcode(0,'M');q.addData('SONATA1:'+btoa(unescape(encodeURIComponent(JSON.stringify(card)))));q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;
  sheet({title:'My QR code',sub:'Ask your friend to open Sonata → Connect → Find people nearby → Scan a QR code.',html:`<div class="qrbox"><svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="Your Sonata QR code"><path d="${d}" fill="#15121f"/></svg></div><div class="row2 stick"><button class="bt" id="qrb">Back</button><button class="bt m" id="qrs">Scan theirs</button></div>`,
   init:el=>{el.querySelector('#qrb').onclick=cnOpen;el.querySelector('#qrs').onclick=qrScan}})}
 function qrScan(){if(!NATIVE||!SN.scanQr){toast('Scanning works in the Android app');return}SN.scanQr()}
 function qrGot(t){const m=/^SONATA1:(.+)$/.exec(String(t||'').trim());if(!m){toast("That isn't a Sonata QR code");return}let p=null;try{p=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch{}if(!p||!p.i){toast("Couldn't read that QR code");return}closeSheet();tapOpen(true);tapHit(p)}
 /* tapping phones together: the ripple, the colours blending, then the friend's card drops in */
-function tapOpen(noRead){tapOn=true;tapP=null;const T=$('#tap');T.classList.remove('hit','wait');T.style.setProperty('--mc',(me&&me.c)||'#c9c2ff');T.hidden=false;closeSheet();cnStop();
+function tapOpen(noRead){if(bsBlock())return;tapOn=true;tapP=null;const T=$('#tap');T.classList.remove('hit','wait');T.style.setProperty('--mc',(me&&me.c)||'#c9c2ff');T.hidden=false;closeSheet();cnStop();
  const st=NATIVE?SN.nfcState():'none',B=$('#tapb');
  if(noRead){$('#tapt').textContent='Connecting…';$('#taps').textContent='';B.innerHTML=''}
  else if(st==='on'){$('#tapt').textContent='Hold your phones back to back';$('#taps').textContent='Press the middles of the backs together and hold still for a second or two. Your friend needs Sonata and their screen on and unlocked.';B.innerHTML='<button id="tbq">Use a QR code instead</button>';SN.nfcTap(true);T.classList.add('wait')}
@@ -1561,7 +1564,7 @@ $('#ctb').onclick=()=>castSheet();document.addEventListener('click',e=>{if(e.tar
 /* a TV with Google Cast can also answer as a DLNA TV: show it once, as the better one */
 function castDevs(L){const g=new Set(L.filter(d=>d.kind!=='dlna').map(d=>String(d.n).toLowerCase().trim()));L=L.filter(d=>d.kind!=='dlna'||!g.has(String(d.n).toLowerCase().trim()));L.sort((a,b)=>(a.kind==='dlna')-(b.kind==='dlna'));castL=L;castBtn();if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)}
 /* the TV list, or (while casting) the TV's volume and Stop */
-function castSheet(refresh){if(!castOk()){toast('Play on TV works in the Android app');return}if(JAM){toast('Leave the Jam first to play on a TV');return}
+function castSheet(refresh){if(!CAST&&bsBlock())return;if(!castOk()){toast('Play on TV works in the Android app');return}if(JAM){toast('Leave the Jam first to play on a TV');return}
  if(!refresh){try{const st=JSON.parse(SN.castState()||'{}');if(st.st==='on'&&(!CAST||CAST.st!=='on')){CAST={st:'on',n:st.n,vol:st.vol,kind:st.kind||''};castBtn();castHead()}}catch{}}
  if(!refresh){SN.castScan(true);castLooked=true;castSince=Date.now();clearTimeout(castNoneT);castNoneT=setTimeout(()=>{if(!$('#sheet').hidden&&$('#sheet').dataset.k==='tv')castSheet(true)},9000)}
  if(CAST&&CAST.st==='on'){const dl=CAST.kind==='dlna';sheet({title:'Playing on TV',html:`<div class="tvs"><span class="ti">${TVI}</span><span class="tx"><b>${esc(CAST.n||'Your TV')}</b>${dl?'<i>Music · the TV\u2019s own music player</i>':''}</span></div><p class="mu" style="font-size:13px;margin:4px 4px 0">Your phone is the remote. The volume buttons change the TV's volume.${dl?' Keep Sonata running (it can be in the background): the music comes from this phone.':''}</p>${!dl&&castInfo?`<p class="mu" style="font-size:11px;margin:6px 4px 0;opacity:.6">TV screen ${castInfo.w}×${castInfo.h} (reported ${castInfo.iw}×${castInfo.ih}, ×${castInfo.dpr}) · shown at ${Math.round(castInfo.k*100)}%</p>`:''}
@@ -1629,7 +1632,7 @@ const SPOTS=['Whole song','Front left','Front right','Back left','Back right','C
 const jamWho=id=>(JAM&&JAM.st&&(JAM.st.members||[]).find(m=>m.i===id))||(me&&me.i===id?me:null)||{n:'Someone',c:'#8a8d99',i:id};
 const jamSongJson=i=>{const s=songs[i];return JSON.stringify({id:String(s.nid),t:s.title,a:s.artist,al:s.album||'',d:s.dur||0,ly:LY[s.path]?JSON.stringify(LY[s.path]):''})};
 /* start hosting: the Jam begins with what you're playing now (or today's mix) */
-function jamStart(){if(!NATIVE||!SN.jamStart){toast('Jam works in the Android app');return}if(CAST){toast('Stop playing on the TV first, then start a Jam');return}if(!me){profileSheet(jamStart);return}
+function jamStart(){if(bsBlock())return;if(!NATIVE||!SN.jamStart){toast('Jam works in the Android app');return}if(CAST){toast('Stop playing on the TV first, then start a Jam');return}if(!me){profileSheet(jamStart);return}
  // one song tapped: the Jam starts with just that song. A shelf played or shuffled: its songs come too (50 now, the rest with "Load more")
  let L,k=0,pos=0,pl=true,sh=true,more=[];if(cur>=0&&q.length){pos=Math.round((au.currentTime||0)*1000);pl=!au.paused;if(qShelf){let rest=shuf?shuffled(q.filter((_,n)=>n!==qi)):q.slice(qi+1);L=[q[qi],...rest.slice(0,49)];more=rest.slice(49)}else{L=[cur];sh=false}}else{L=(qs.dm&&qs.dm.length?qs.dm:songs.map((_,i)=>i)).slice(0,30)}
  if(JAM){jamSheet();return}jamPending({role:'host'});
@@ -1712,7 +1715,7 @@ function jamSheet(){if(!JAM||!JAM.st){if(JAM)toast('Connecting to the Jam…');r
   el.querySelector('#jdu').onclick=()=>{if(!host){toast('Only the host can change Duet');return}SN.jamDuet(!st.duet);toast(st.duet?'Duet off':'Duet on: lyric lines take turns')};
   el.querySelector('#jsp').onclick=spotSheet;el.querySelectorAll('[data-jh]').forEach(x=>x.onclick=()=>jamPromoteAsk(x.dataset.jh));el.querySelectorAll('#jss [data-v]').forEach(x=>x.onclick=()=>{const v=+x.dataset.v;if(mySpot){mySpot=0;SN.jamSpot(0)}setSpace(v);jamSheetRefresh()});el.querySelector('#jtp').onclick=()=>{if(host)tapOpen();else{closeSheet();show('pl');$('#qb').click()}};
   el.querySelector('#jcl').onclick=closeSheet;el.querySelector('#jlv').onclick=()=>{closeSheet();jamLeave()}}});
- $('#sheet').dataset.k='jam';if(host&&NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true}
+ $('#sheet').dataset.k='jam';if(host&&NATIVE&&!nearOn){nearOn=true;nearGo()}cnOn=true}
 /* who the host can invite: people nearby now, then saved friends at their last known address */
 function jamInvL(){if(!JAM||!JAM.st)return[];const ms=JAM.st.members||[],out=[],seen=new Set(ms.map(m=>m.i));
  for(const p of nearL)if(!seen.has(p.i)&&p.h&&p.port){seen.add(p.i);out.push({...p,near:true})}
@@ -1767,12 +1770,23 @@ swipeSongs($('#pl .art.big'),()=>coverSheet());swipeSongs($('#mini'));
   if(Math.abs(dx)<70||k<0||n<0||n>=B.length){SV.style.transition='transform .2s,opacity .2s';SV.style.transform='';SV.style.opacity='';return}
   libOpen(B[n]);SV.style.transition='none';SV.style.transform=`translateX(${dx<0?60:-60}px)`;SV.style.opacity='0';requestAnimationFrame(()=>{SV.style.transition='transform .22s ease-out,opacity .22s';SV.style.transform='';SV.style.opacity=''})},{passive:true})}
 /* ---------- battery: stop the moving backgrounds when Battery saver is on or the battery is low ---------- */
-function calmSet(on){document.documentElement.classList.toggle('calm',!!on)}
+var phoneCalm=false;function BS(){return typeof cfg!=='undefined'&&!!cfg&&cfg.bsave===true}
+function calmSet(on){phoneCalm=!!on;calmApply()}
+function calmApply(){const r=document.documentElement;r.classList.toggle('calm',phoneCalm||BS());r.classList.toggle('bsave',BS());try{flowKick()}catch{}}
+/* Sonata's own Battery Saver: everything that moves rests, the full-screen player lets the screen turn off,
+   3D/8D and skipping silences pause, and Connect (finding people, tapping phones, Jams, TV, sending) is off.
+   The music, lyrics and controls work the same. Turning it off brings everything back as it was. */
+function bsApply(){calmApply();if(NATIVE){try{SN.setSpace(BS()?0:(cfg.space||0));SN.setSkipSilence(!!cfg.sil&&!CAST&&!BS());meSync()}catch{}
+  if(BS()){if(nearOn){nearOn=false;try{SN.nearStop()}catch{}}if(tapOn)try{tapClose()}catch{}}}
+ else{try{silOn()}catch{}}
+ try{fssLabel()}catch{}if(FS)try{fsScreen()}catch{}try{spaceUI()}catch{}try{if(shelf==='lib'&&!$('#search').hidden)libR()}catch{}}
+function bsBlock(){if(!BS())return false;sheet({title:'Connect is off',sub:'Battery Saver turns off finding people nearby, tapping phones, Jams, playing on TV and sending songs or lyrics.',items:[['Turn off Battery Saver',()=>{cfg.bsave=false;saveCfg();$('#i-bsave').checked=false;bsApply();toast('Battery Saver off')}],['Not now',()=>{}]]});return true}
+function nearGo(){if(BS())return;SN.nearStart()}
 /* ---------- full screen: stay bright, dim after 30 seconds, or let the screen turn off ---------- */
 const FSS={bright:'Stays bright',dim:'Dims after 30 seconds',off:'Turns off like normal'};let fsDimT=0,fsDimmed=false;
-function fssLabel(){$('#v-fss').textContent=FSS[cfg.fsdim||'bright']}
+function fssLabel(){$('#v-fss').textContent=BS()?'Turns off like normal (Battery Saver)':FSS[cfg.fsdim||'bright']}
 $('#s-fss').onclick=()=>sheet({title:'Screen in full screen',sub:'Dimming or letting the screen turn off saves battery.',items:Object.entries(FSS).map(([k,v])=>[(k===(cfg.fsdim||'bright')?'✓ ':'')+v,()=>{cfg.fsdim=k;saveCfg();fssLabel();if(FS)fsScreen()}])});
-function fsScreen(){const m=cfg.fsdim||'bright';clearTimeout(fsDimT);if(fsDimmed&&NATIVE)SN.setDim(false);fsDimmed=false;if(NATIVE&&SN.keepOn)SN.keepOn(m!=='off');if(m==='dim')fsDimT=setTimeout(()=>{if(FS&&NATIVE&&SN.setDim){SN.setDim(true);fsDimmed=true}},30000)}
+function fsScreen(){const m=BS()?'off':(cfg.fsdim||'bright');clearTimeout(fsDimT);if(fsDimmed&&NATIVE)SN.setDim(false);fsDimmed=false;if(NATIVE&&SN.keepOn)SN.keepOn(m!=='off');if(m==='dim')fsDimT=setTimeout(()=>{if(FS&&NATIVE&&SN.setDim){SN.setDim(true);fsDimmed=true}},30000)}
 $('#fs').addEventListener('pointerdown',()=>{if((cfg.fsdim||'bright')==='dim')fsScreen()},{passive:true});
 /* ---------- send a song to a friend: tap phones, or pick someone on the same Wi-Fi ---------- */
 /* sending songs to a friend: one song or a whole selection goes as one "batch". The batch id stays the same
@@ -1782,8 +1796,8 @@ const SEND_MAX=50,PL_MAX=200;
 /* sending a playlist: its songs go like a normal send, plus the playlist's name, so it's rebuilt on their side.
    Songs they already have aren't downloaded again; they're just put in the playlist */
 let sendPlName='';
-function sendPl(p){const ids=plSongs(p).slice(0,PL_MAX);if(!ids.length){toast('This playlist is empty');return}sendSheet(ids,p.name)}
-function sendSheet(ids,pl){if(!Array.isArray(ids))ids=[ids];pl=pl?String(pl).slice(0,60):'';ids=ids.filter(i=>songs[i]).slice(0,pl?PL_MAX:SEND_MAX);if(!ids.length)return;if(!me){profileSheet(()=>sendSheet(ids,pl));return}sendPlName=pl;sendQ=null;if(NATIVE&&!nearOn){nearOn=true;SN.nearStart()}cnOn=true;
+function sendPl(p){if(bsBlock())return;const ids=plSongs(p).slice(0,PL_MAX);if(!ids.length){toast('This playlist is empty');return}sendSheet(ids,p.name)}
+function sendSheet(ids,pl){if(bsBlock())return;if(!Array.isArray(ids))ids=[ids];pl=pl?String(pl).slice(0,60):'';ids=ids.filter(i=>songs[i]).slice(0,pl?PL_MAX:SEND_MAX);if(!ids.length)return;if(!me){profileSheet(()=>sendSheet(ids,pl));return}sendPlName=pl;sendQ=null;if(NATIVE&&!nearOn){nearOn=true;nearGo()}cnOn=true;
  const s=songs[ids[0]],n=ids.length,mb=ids.reduce((a,i)=>a+(songs[i].size||0),0)/1048576;
  const L=[...nearL].sort((a,b)=>(isFriend(b.i)?1:0)-(isFriend(a.i)?1:0));
  sheet({title:pl?`Send “${pl}” to a friend`:'Send to a friend',sub:`${pl?`Playlist · ${n} ${n===1?'song':'songs'}`:n>1?`${n} songs`:`"${s.title}" · ${s.artist}`}${mb?' · '+mb.toFixed(1)+' MB':''}. Both phones need to be on the same Wi-Fi.`,
@@ -1795,7 +1809,7 @@ function sendSheet(ids,pl){if(!Array.isArray(ids))ids=[ids];pl=pl?String(pl).sli
    so it works as soon as Sonata is open on their phone */
 let sendJob=null;
 function sendSong(ids,p){if(!Array.isArray(ids))ids=[ids];ids=ids.filter(i=>songs[i]);if(!ids.length||!p)return;if(!p.h||!p.port){toast(`${p.n||'Your friend'} needs to be on the same Wi-Fi to get songs`);return}
- sendTo=p.n||'your friend';const pl=sendPlName;sendPlName='';sendJob={ids,p,pl,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NATIVE&&!nearOn&&SN.nearStart){nearOn=true;SN.nearStart()}sendTry();
+ sendTo=p.n||'your friend';const pl=sendPlName;sendPlName='';sendJob={ids,p,pl,tries:0,batch:Date.now().toString(36)+Math.random().toString(36).slice(2,8)};if(NATIVE&&!nearOn&&SN.nearStart){nearOn=true;nearGo()}sendTry();
  xfer={dir:'out',who:p,n:ids.length,k:0,pct:0,name:songs[ids[0]].title,st:'wait',ids,pl,batch:sendJob.batch,p};xferUI()}
 function sendMeta(s,B){const o={t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,m:s.mime||'audio/mpeg',d:s.dur||0};const v=LY[s.path];
  /* the lyrics you saved for this song go with it, timing included (capped, so a big playlist still arrives) */
@@ -1896,7 +1910,7 @@ function lyOwned(L,hv){L.forEach((g,k)=>{if(hv&&hv[k]>=0&&songs[hv[k]])lyGive(so
 let lyOut=null;const lyIn={};
 function lyItems(ids){const out=[];for(const i of ids){const s=songs[i];const L=s&&LY[s.path]&&lyClean(LY[s.path]);if(!L)continue;if(JSON.stringify(L).length>12000)continue;
  out.push({t:s.title,a:s.artist,n:s.path.split('/').pop(),sz:s.size||0,d:s.dur||0,ly:L})}return out}
-function lySendSheet(ids,label){const all=ids==='all',items=lyItems(all?songs.map((_,i)=>i):ids);const N=xnet();if(!N||!N.sendLyrics)return;
+function lySendSheet(ids,label){if(bsBlock())return;const all=ids==='all',items=lyItems(all?songs.map((_,i)=>i):ids);const N=xnet();if(!N||!N.sendLyrics)return;
  if(!items.length){toast(all?'You have no saved lyrics yet':'No saved lyrics here yet');return}if(!me){profileSheet(()=>lySendSheet(ids,label));return}
  if(N.nearStart&&!nearOn){nearOn=true;N.nearStart()}cnOn=true;
  const P=[...nearL].sort((a,b)=>(isFriend(b.i)?1:0)-(isFriend(a.i)?1:0)),n=items.length,timed=items.filter(m=>m.ly.s).length;
