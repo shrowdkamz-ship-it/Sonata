@@ -873,7 +873,7 @@ let miniBgK='';function miniBg(s,u){const m=document.querySelector('#mini .mbg')
    Bright covers are darkened a little more so the white buttons stay readable. Two layers cross-fade between songs. */
 let plGlK='',plGlI=0,plCl=null;
 /* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
-function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
+function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
 function plGlass(s,u){const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
  if(!u){plCl=null;flowImgSet();flowColour();return}
  const im=new Image();im.onload=()=>{if(plGlK!==k)return;try{
