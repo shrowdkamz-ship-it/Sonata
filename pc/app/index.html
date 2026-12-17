@@ -2086,7 +2086,7 @@ function recvDone(){const r=recvQ;recvQ=null;const n=r.got.length,all=r.L.length
  const next=()=>{for(const o of r.after||[])setTimeout(()=>o.pl?recvPl(o):recvStart(o.who,o.items),1200)};
  if(r.pl){const paths=r.order.map(x=>x.p||r.paths[x.g.url]);if(!PC&&typeof nScan==='function'){nScan.sig='';nScan()}plArrived(r.pl,r.who,paths,n);next();return}
  setTimeout(next,0);
- if(!n){xferEnd();toast("The songs didn't come through. Try again on the same Wi-Fi");return}
+ if(!n){xferEnd();const wn=String(r.who&&r.who.n||'your friend').slice(0,20);sheet({title:"The songs didn't come through",sub:`Sonata got the offer but couldn't download from ${wn}. Ask ${wn} to keep Sonata open with the screen on until it's done, then send again. If it keeps happening, the Wi-Fi may block devices from talking to each other (guest or public networks often do): try a phone's hotspot instead.`,items:[['OK',()=>{}]]});return}
  xfer={dir:'in',who:r.who,n,k:n,pct:100,st:'done',miss:all-n,names:r.got};xferUI();
  if(PC){xfer.ids=(r.ids||[]).map(p=>PI.get(p)).filter(i=>i!==undefined);return}
  const find=()=>{nScan.sig='';nScan();return r.got.map(nm=>songs.findIndex(s=>s.path==='Music/Sonata/'+nm)).filter(i=>i>=0)};

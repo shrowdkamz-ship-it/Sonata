@@ -235,6 +235,9 @@ class Nearby {
                 // a friend wants to send us a song: the app asks whether to accept
                 JSONObject p = new JSONObject(new String(body, 0, got));
                 p.put("h", sock.getInetAddress().getHostAddress());
+                // if they reached us over a long IPv6 address, download from the plain Wi-Fi address they sent instead
+                String ip4 = p.optString("ip");
+                if (p.optString("h").contains(":") && ip4.matches("\\d{1,3}(\\.\\d{1,3}){3}")) p.put("h", ip4);
                 // the sender retries when it can't hear back; only ask once per batch of songs
                 String batch = p.optString("batch");
                 JSONObject first1 = p.optJSONObject("song");
@@ -323,6 +326,7 @@ class Nearby {
             if (c != null && c.moveToFirst() && !c.isNull(0)) size = c.getLong(0);
         } catch (Exception ignored) {
         }
+        xferHold(3 * 60_000);
         String name = offeredName.get(token);
         send(new JSONObject().put("t", "sending").put("tok", token).put("name", name == null ? "" : name).put("pct", 0).toString());
         try (InputStream in = ctx.getContentResolver().openInputStream(u)) {
@@ -347,12 +351,58 @@ class Nearby {
         }
     }
 
+    /** While a friend may still be downloading from this phone (or this phone is downloading), the Wi-Fi stays fully
+     *  awake and the phone doesn't doze off, even if the screen turns off. Before, a phone whose screen went off after
+     *  pressing Send could stop answering, and the songs "didn't come through". Lets go by itself after a few minutes. */
+    private android.net.wifi.WifiManager.WifiLock xferWifi;
+    private android.os.PowerManager.WakeLock xferWake;
+    private final android.os.Handler xferH = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable xferLet = this::xferRelease;
+
+    @SuppressWarnings("deprecation")
+    synchronized void xferHold(long ms) {
+        try {
+            if (xferWifi == null) {
+                android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) ctx.getSystemService(Context.WIFI_SERVICE);
+                if (wm != null) {
+                    xferWifi = wm.createWifiLock(Build.VERSION.SDK_INT >= 29 ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                            : android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "sonata:send");
+                    xferWifi.setReferenceCounted(false);
+                }
+            }
+            if (xferWifi != null && !xferWifi.isHeld()) xferWifi.acquire();
+            if (xferWake == null) {
+                android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    xferWake = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "sonata:send");
+                    xferWake.setReferenceCounted(false);
+                }
+            }
+            if (xferWake != null) xferWake.acquire(ms + 5000);
+        } catch (Exception ignored) {
+        }
+        xferH.removeCallbacks(xferLet);
+        xferH.postDelayed(xferLet, ms);
+    }
+
+    synchronized void xferRelease() {
+        try {
+            if (xferWifi != null && xferWifi.isHeld()) xferWifi.release();
+        } catch (Exception ignored) {
+        }
+        try {
+            if (xferWake != null && xferWake.isHeld()) xferWake.release();
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Offers several songs at once (one request on their phone). Retries reuse the same batch id,
      *  so their phone can tell a repeat from a new offer and doesn't ask twice. */
     void offerSongs(java.util.List<android.net.Uri> songs, JSONArray metas, String host, int toPort, String batch) {
         new Thread(() -> {
             boolean ok = false;
             try {
+                xferHold(5 * 60_000); // they have a few minutes to accept and download
                 JSONArray list = new JSONArray();
                 for (int k = 0; k < songs.size(); k++) {
                     String token = java.util.UUID.randomUUID().toString().replace("-", "");
@@ -366,6 +416,7 @@ class Nearby {
                 JSONObject p = new JSONObject(me.toString());
                 p.put("port", port());
                 p.put("batch", batch == null ? "" : batch);
+                p.put("ip", host());
                 p.put("songs", list);
                 // older Sonata versions read just one song
                 p.put("song", list.getJSONObject(0));
@@ -393,6 +444,7 @@ class Nearby {
         new Thread(() -> {
             boolean ok = false;
             try {
+                xferHold(5 * 60_000);
                 String token = java.util.UUID.randomUUID().toString().replace("-", "");
                 offered.put(token, song);
                 offeredName.put(token, meta.optString("t"));
@@ -490,10 +542,35 @@ class Nearby {
             java.io.File partFile = null;
             recvStop = false;
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                xferHold(3 * 60_000);
+                // the sending phone may be slow to answer (its Wi-Fi napping with the screen off): knock up to 4 times
+                HttpURLConnection c = null;
+                for (int a = 0; a < 4 && c == null; a++) {
+                    if (recvStop) throw new java.io.IOException("cancelled");
+                    if (a > 0) {
+                        send(new JSONObject().put("t", "recv").put("pct", 0).put("retry", a).toString());
+                        Thread.sleep(1500L * a);
+                    }
+                    HttpURLConnection t = null;
+                    int rc = -1;
+                    try {
+                        t = (HttpURLConnection) new URL(url).openConnection();
+                        recvConn = t;
+                        t.setConnectTimeout(8000);
+                        t.setReadTimeout(20000);
+                        rc = t.getResponseCode();
+                    } catch (java.io.IOException e) {
+                        if (t != null) t.disconnect();
+                        continue;
+                    }
+                    if (rc == 200) c = t;
+                    else {
+                        t.disconnect();
+                        if (rc == 404) throw new java.io.IOException("no longer offered"); // they cancelled, or Sonata restarted there
+                    }
+                }
+                if (c == null) throw new java.io.IOException("unreachable");
                 recvConn = c;
-                c.setConnectTimeout(6000);
-                c.setReadTimeout(15000);
                 long total = c.getContentLengthLong();
                 OutputStream out;
                 java.io.File file = null;
@@ -703,7 +780,11 @@ class Nearby {
                         p.put("c", str(a.get("c")));
                         p.put("j", str(a.get("j")));
                         p.put("jn", str(a.get("jn")));
-                        InetAddress h = Build.VERSION.SDK_INT >= 34 && !s.getHostAddresses().isEmpty() ? s.getHostAddresses().get(0) : s.getHost();
+                        InetAddress h = s.getHost();
+                        if (Build.VERSION.SDK_INT >= 34 && !s.getHostAddresses().isEmpty()) {
+                            h = s.getHostAddresses().get(0);
+                            for (InetAddress x : s.getHostAddresses()) if (x instanceof java.net.Inet4Address) { h = x; break; } // plain Wi-Fi address first
+                        }
                         p.put("h", h == null ? "" : h.getHostAddress());
                         p.put("port", s.getPort());
                         if (!p.optString("i").isEmpty()) {
