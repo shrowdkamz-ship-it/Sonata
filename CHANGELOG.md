@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.11
+- **Fixed a box showing behind the song name with Battery Saver on.** When the colour clouds hold still (Battery Saver, or music paused with reduced motion), they now still fill the whole screen.
+
 ## 1.3.10
 - **Smoother colour clouds behind the player.** The background no longer stutters: its colour layers are much lighter for the phone to move, and the fine grain on top no longer has to be redrawn on every frame.
 - **Fixed a corner showing at the top of the player.** The clouds now only drift and zoom without turning, so their edges always stay off screen.
