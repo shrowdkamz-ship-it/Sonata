@@ -19,10 +19,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 /* the cover's colours drift slowly behind everything, like on the phone.
    Drawn small (480x270) and stretched up: the colours are soft anyway, and a full-size moving layer made
    weaker TVs (Chromecast) stutter. Only transform moves, and nothing turns (turning made some TVs slant the lyrics). */
-#bg{position:absolute;left:0;top:0;width:480px;height:270px;transform-origin:0 0;background:radial-gradient(circle at 18% 30%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 46% 72%,var(--c2) 0%,transparent 34%),radial-gradient(circle at 70% 24%,var(--c3) 0%,transparent 30%),radial-gradient(circle at 86% 70%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 30% 92%,var(--c3) 0%,transparent 26%),#15121f;opacity:.95;will-change:transform;animation:dr 40s ease-in-out infinite alternate}
+#bg{position:absolute;left:0;top:0;width:480px;height:270px;transform-origin:0 0;background:radial-gradient(circle at 18% 30%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 46% 72%,var(--c2) 0%,transparent 34%),radial-gradient(circle at 70% 24%,var(--c3) 0%,transparent 30%),radial-gradient(circle at 86% 70%,var(--c1) 0%,transparent 30%),radial-gradient(circle at 30% 92%,var(--c3) 0%,transparent 26%),#15121f;opacity:.95;will-change:transform;animation:dr 24s ease-in-out infinite alternate}
+/* a second, see-through layer of colour on its own path and speed, so the two keep crossing and mixing like on the computer.
+   Still only transform moves, on two small layers, which TVs handle easily. */
+#bg2{position:absolute;left:0;top:0;width:480px;height:270px;transform-origin:0 0;background:radial-gradient(circle at 24% 62%,var(--c2) 0%,transparent 28%),radial-gradient(circle at 62% 38%,var(--c1) 0%,transparent 26%),radial-gradient(circle at 84% 84%,var(--c3) 0%,transparent 24%);opacity:.6;will-change:transform;animation:dr2 17s ease-in-out infinite alternate-reverse}
+@keyframes dr2{0%{transform:translate(-300px,-800px) scale(7.5)}30%{transform:translate(-1500px,-200px) scale(7.8)}60%{transform:translate(-600px,-500px) scale(7.4)}100%{transform:translate(-1300px,-900px) scale(7.6)}}
 /* the colours wander across the screen: a small picture, stretched up and slid around (only transform moves, so the TV stays smooth) */
-@keyframes dr{0%{transform:translate(-1100px,-640px) scale(6.6)}33%{transform:translate(-250px,-520px) scale(6.8)}66%{transform:translate(-700px,-80px) scale(6.6)}100%{transform:translate(-150px,-300px) scale(7)}}
-#shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.35),rgba(10,10,14,.62))}
+@keyframes dr{0%{transform:translate(-1200px,-660px) scale(6.6)}25%{transform:translate(-150px,-560px) scale(6.8)}50%{transform:translate(-900px,-60px) scale(6.6)}75%{transform:translate(-80px,-120px) scale(7.2)}100%{transform:translate(-1100px,-700px) scale(7)}}
+#shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.3),rgba(10,10,14,.58))}
 .brand{position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:14px;opacity:.75;font-size:26px;font-weight:800}
 .cover{border-radius:40px;background:#2a2b33 center/cover;box-shadow:0 40px 120px rgba(0,0,0,.45)}
 .t{font-weight:800;letter-spacing:-.02em;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -74,7 +78,7 @@ cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-event
 <body>
 <cast-media-player></cast-media-player>
 <div id="stage">
- <div id="bg"></div><div id="shade"></div>
+ <div id="bg"></div><div id="bg2"></div><div id="shade"></div>
  <div class="brand"><img src="../icons/record.png" width="34" height="34" alt="" style="display:block">Sonata</div>
 
  <section id="withLy" hidden>
