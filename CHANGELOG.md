@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.9
+- **A new background for the player.** It's now made from the song's own cover: its main colours become soft clouds behind frosted glass, like the mini player, and they drift and swirl slowly (one sweep every 25 seconds). Every song gets its own colours, grey covers stay grey, and bright covers are darkened a little so the buttons stay easy to read. The colours fade into the next song's when you skip.
+- **Lighter on the battery.** The old moving colours behind the player are switched off while this background is showing, and the drift stops when the music is paused or Battery Saver is on.
+
 ## 1.3.8
 - **Smoother closing of the player.** Swipe the player down and it shrinks a little with rounded corners under your finger, then slides away from exactly where you let go (a quick flick closes it faster). The player now leaves as one solid card instead of fading, so you no longer see the home screen through it, and the cover flies into the mini player fast at first and lands softly with a small pop.
 - **The player slides up when it opens**, instead of fading in over the home screen.
