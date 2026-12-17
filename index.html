@@ -178,6 +178,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #iostip{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;gap:10px;align-items:flex-start;padding:14px 14px 14px 16px;border-radius:20px;background:rgba(30,28,44,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.4);color:#fff}
 #iostip b{display:block;font-size:15px}#iostip span{display:block;font-size:13.5px;color:rgba(255,255,255,.8);margin-top:3px;line-height:1.4}#iostip span b{display:inline;font-size:inherit}#iostip svg{vertical-align:-3px}#iostip>button{flex:none;font-size:16px;padding:2px 4px;color:rgba(255,255,255,.7)}
 .lsc{max-height:230px;overflow-y:auto;overscroll-behavior:contain;margin:8px -6px 0;padding:0 6px;border-radius:14px;-webkit-mask:linear-gradient(#000 0,#000 calc(100% - 26px),transparent);mask:linear-gradient(#000 0,#000 calc(100% - 26px),transparent);scrollbar-width:thin}.lsc .r{padding:5px 0}.lsc .cv{width:44px;height:44px}.lsc .tx i{color:rgba(255,255,255,.72)}
+.bsl{margin:4px 0 18px;padding:0 0 0 18px;font-size:14.5px;line-height:1.45;color:var(--mu)}.bsl li{margin:0 0 9px}.bsl b{color:var(--tx);font-weight:700}
 .lbk{display:flex;align-items:center;gap:6px;margin:16px 0 6px}.lbk button{display:flex;align-items:center;gap:2px;font-weight:700;font-size:15px;color:var(--mu);padding:6px 8px 6px 0}
 .lbk b{font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--tx);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lbk button{flex:none}.lbk .lbn{flex:none;font-size:14px;font-weight:500;color:var(--mu);margin:8px 0 0 2px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:18px -24px 14px;padding:0 24px;scrollbar-width:none}
@@ -1265,7 +1266,13 @@ $('#i-sil').onchange=e=>{cfg.sil=e.target.checked;saveCfg();silOn()};
 $('#i-lock').onchange=e=>{cfg.lock=e.target.checked;saveCfg();mediaKeys()};
 $('#i-dup').onchange=e=>{cfg.nodup=e.target.checked;saveCfg()};
 $('#i-dark').onchange=e=>{cfg.dark=e.target.checked;saveCfg();theme()};
-$('#i-bsave').onchange=e=>{cfg.bsave=e.target.checked;saveCfg();bsApply();toast(cfg.bsave?'Battery Saver on: less movement, and Connect is off':'Battery Saver off')};
+$('#i-bsave').onchange=e=>{
+ if(!e.target.checked){cfg.bsave=false;saveCfg();bsApply();toast('Battery Saver off');return}
+ // turning it on: explain first, and only switch on if they say so
+ e.target.checked=false;
+ sheet({title:'Turn on Battery Saver?',sub:'Your music, lyrics and controls work exactly the same. To make your battery last longer:',
+  html:`<ul class="bsl"><li><b>Less movement.</b> The flowing background and the mini player's colours hold still.</li><li><b>The screen can turn off</b> in the full-screen player, instead of staying bright.</li><li><b>3D/8D and skipping silences pause.</b> Your choices come back when you turn it off.</li><li><b>Connect is off.</b> No finding people nearby, tapping phones, Jams, playing on TV or sending songs and lyrics, and others won't see you. A Jam or TV that's already playing keeps going.</li></ul><div class="row2" style="gap:12px"><button class="bt" id="bsc" style="flex:1">Cancel</button><button class="bt m" id="bso" style="flex:1;background:var(--ac);color:var(--bg);box-shadow:none">Turn on</button></div>`,
+  init:el=>{el.querySelector('#bsc').onclick=closeSheet;el.querySelector('#bso').onclick=()=>{closeSheet();cfg.bsave=true;saveCfg();$('#i-bsave').checked=true;bsApply();toast('Battery Saver on')}}})};
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet()};
 function flowSet(){document.documentElement.classList.toggle('flow',cfg.flow!==false);flowKick()}
 /* the flowing background: soft colour blobs on slow, never-quite-repeating paths.
