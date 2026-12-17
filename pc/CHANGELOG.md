@@ -4,6 +4,12 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.4
+- **The bubble stays while music plays.** Sonata checks every few seconds that the bubble is still showing and on top (Windows can quietly drop it), brings it back after the PC wakes or unlocks, and Windows can't put Sonata to sleep while music plays. Once the music has been paused for 15 minutes, the bubble goes; press play and it's back.
+- **The bubble shows when you Alt+Tab** to another window, not only when Sonata is minimised.
+- **The progress line in the bubble moves smoothly** instead of growing one wave at a time.
+- **Clearer message if songs from a friend don't come through**, with what to try.
+
 ## 1.3.3
 - **Jump anywhere in a song from the mini player.** The progress line at the bottom of the enlarged bubble is now the same squiggly line as in the app. Hover to see it thicken with a white dot and the time; click or drag to jump there.
 - **Next and Previous work while Sonata is minimised.** Before, they could seem frozen until you opened Sonata again.
