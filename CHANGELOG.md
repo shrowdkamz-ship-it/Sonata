@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.12
+- **No more blank patches when you change songs.** The colour clouds behind the player are now tiny pictures that your phone's graphics chip stretches, so nothing big has to be redrawn on a song change. They look and move exactly the same, and should feel smoother.
+- **The player opens properly while casting.** When you're playing on a TV, opening the player now fills the whole page, closing it slides it away smoothly, and a swipe down never leaves it stuck part-way.
+
 ## 1.3.11
 - **Fixed a box showing behind the song name with Battery Saver on.** When the colour clouds hold still (Battery Saver, or music paused with reduced motion), they now still fill the whole screen.
 
