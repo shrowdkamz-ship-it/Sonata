@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.13
+- **Smoother on slower TVs and TV boxes.** The TV now checks how smoothly it's running and adjusts itself: on a weak box the background holds still and the lyrics use lighter effects, on a strong TV the colours drift (with an extra swirl on the fastest ones). It keeps checking while you listen and calms things down if it starts to struggle. This was built in before, but the phone app never switched it on, so every TV got the heaviest background.
+
 ## 1.3.12
 - **No more blank patches when you change songs.** The colour clouds behind the player are now tiny pictures that your phone's graphics chip stretches, so nothing big has to be redrawn on a song change. They look and move exactly the same, and should feel smoother.
 - **The player opens properly while casting.** When you're playing on a TV, opening the player now fills the whole page, closing it slides it away smoothly, and a swipe down never leaves it stuck part-way.
