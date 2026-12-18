@@ -99,6 +99,13 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 .sbar{display:flex;align-items:center;gap:12px;height:52px;border-radius:26px;background:var(--sf);padding:0 18px;color:var(--mu)}
 .sbar input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--tx);font:500 16px "Plus Jakarta Sans",system-ui,sans-serif}
 .sbar:focus-within{box-shadow:inset 0 0 0 2px #7c6cff}
+/* the Library search bar matches the mini player: the playing song's colours swept across it, under a glass sheen */
+#search .sbar{position:relative;isolation:isolate;overflow:hidden;color:rgba(255,255,255,.85);background:transparent;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 24px rgba(0,0,0,.25)}
+#search .sbar:before,#search .sbar:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
+#search .sbar:before{background:linear-gradient(90deg,var(--c3),var(--c2) 55%,var(--c3));opacity:.8}
+#search .sbar:after{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.02) 48%,rgba(0,0,0,.12))}
+#search .sbar input{color:#fff}#search .sbar input::placeholder{color:rgba(255,255,255,.72)}#search .sbar button{color:#fff}
+#search .sbar:focus-within{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 8px 24px rgba(0,0,0,.25)}
 .sbar input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
 .mxf{margin-top:30px;border-radius:30px;background:var(--sf);overflow:hidden;box-shadow:inset 0 0 0 1px var(--gb2)}
 .mxh{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:112px;padding:18px 20px;background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 85%,transparent),color-mix(in srgb,var(--c3) 70%,transparent) 70%,transparent),var(--sf)}
