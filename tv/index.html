@@ -171,7 +171,8 @@ function perfTick(now){if(!PERF||tierLock||!now)return;if(pf.last)pf.gaps.push(n
  if(document.hidden)return;
  if(med>24||p90>40){pf.bad++;if(TIER==='rich')tierSet('normal');else if(TIER==='normal'&&pf.bad>=1)tierSet('light')}
  else if(pf.checks===1&&p90<=19&&TIER==='normal'&&!pf.bad)tierSet('rich')}
-if(/[?&]perf/.test(location.search))setTimeout(perfOn,0);
+// adaptive mode is always on (old phone versions never asked for it); add ?full to the address to see the original background
+if(!/[?&]full\b/.test(location.search))setTimeout(perfOn,0);
 const okCol=c=>/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(String(c||''));
 function clouds(cols,base){if(!Array.isArray(cols)||!cols.length||!cols.every(okCol))return;const R=document.documentElement;
  for(let i=0;i<4;i++)R.style.setProperty('--k'+(i+1),cols[i%cols.length]);R.style.setProperty('--kb',okCol(base)?base:cols[0]);R.classList.add('clouds')}
