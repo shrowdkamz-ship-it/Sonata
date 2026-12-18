@@ -2,6 +2,12 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.15
+- **The progress bar moves.** While a song plays, the squiggly part you've already heard flows gently towards the dot, with wider, calmer waves. It rests when you pause, when a menu, full screen or the lyrics cover it, and on Battery Saver.
+- **Glass blur.** With Background style set to Glass, a new slider sets how blurred the cover is, from clear to very soft. The TV uses the same setting when you cast.
+- **Full screen follows your background style**: flowing colours or glass, like the player.
+- **Smoother skipping.** Changing songs, especially in full screen, no longer makes the whole page work hard for half a second: the moving background fades the colours by itself.
+
 ## 1.3.14
 - **The TV follows your background style.** When you cast, the TV now uses the style you picked in Settings → Background style: *Flowing colours* as before, or *Glass*, the song's cover blurred behind everything and holding still (the lightest choice for the TV). Changing the setting while casting switches the TV straight away.
 
