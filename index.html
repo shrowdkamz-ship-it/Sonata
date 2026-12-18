@@ -548,6 +548,9 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #tvx{margin-top:16px;display:flex;flex-direction:column;gap:12px}
 .tvvol{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-radius:26px;background:rgba(255,255,255,.08)}
 .tvvol label{flex:1;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:var(--mu)}.tvvol input{flex:1;accent-color:var(--ac)}
+/* TV movement: the step the TV can handle well is marked (recommended); steps beyond what it can handle turn red */
+.tvmv{margin-top:8px;height:auto;min-height:52px;flex-wrap:wrap;row-gap:2px;padding:8px 16px}.tvmk{font-size:12px;font-weight:700;color:var(--mu)}
+#tvmvl{font-size:12px;font-weight:700;color:var(--tx);min-width:0;flex-basis:100%;text-align:right}#tvmvl.over{color:#ff6b6b}#tvmvl i{font-style:normal;color:var(--mu);font-weight:600}
 .tvbt{display:flex;gap:10px}.tvbt button{flex:1;height:50px;border-radius:25px;background:rgba(255,255,255,.1);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--tx)}
 .tvbt #tvly[aria-pressed="false"]{opacity:.55}.tvbt #tvstop{background:rgba(255,120,130,.16);color:#ffb3ba}
 
@@ -690,7 +693,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 <button class="g" id="nx" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M5 6v12l9-6z"/></svg></button>
 <button class="g n" id="rp" aria-label="Repeat: off"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
 </div>
-<div id="tvx" hidden><div class="tvvol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><label><span>TV</span><input type="range" id="tvv" min="0" max="1" step="0.02" value="0.5" aria-label="TV volume"></label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div><div class="tvbt"><button id="tvly" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Lyrics on TV</button><button id="tvstop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 9l6 4M15 9l-6 4"/></svg>Stop on TV</button></div></div>
+<div id="tvx" hidden><div class="tvvol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><label><span>TV</span><input type="range" id="tvv" min="0" max="1" step="0.02" value="0.5" aria-label="TV volume"></label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div><div class="tvvol tvmv"><span class="tvmk">TV movement</span><input type="range" id="tvmv" min="1" max="7" step="1" value="4" aria-label="How much the TV background moves"><b id="tvmvl">Normal</b></div><div class="tvbt"><button id="tvly" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Lyrics on TV</button><button id="tvstop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 9l6 4M15 9l-6 4"/></svg>Stop on TV</button></div></div>
 <button class="lyb" id="lyb"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Swipe up for lyrics</button>
 </section>
 <section id="ly" class="scr" hidden>
@@ -1617,7 +1620,7 @@ window.__nat=e=>{try{
  else if(e.t==='jamfail'){jamFail(e)}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
  else if(e.t==='cast'){castGot(e)}
- else if(e.t==='castinfo'){castInfo=e}
+ else if(e.t==='castinfo'){castInfo=e;tvMvUI()}
  else if(e.t==='jaminv'){jamInvRes(e)}
  else if(e.t==='jaminvite'){jamInvited(e.p)}
  else if(e.t==='wperm'){toast(e.ok?'Thanks. Tap Export again to save your playlists':"Sonata can't save files without that permission")}
@@ -1782,7 +1785,15 @@ $('#tvly').onclick=()=>{cfg.tvly=cfg.tvly===false;saveCfg();tvlyUI();castSent={}
 let castSent={},castT=0;
 function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=cfg.tvly===false?null:(LY[s.path]||null),key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
  if(castSent[s.nid]===key)return;castSent[s.nid]=key;const o={ly};if(cols&&cols.length)o.colors=cols;SN.castExtra(String(s.nid),JSON.stringify(o))}
-function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);castClouds();for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
+/* the TV says how strong it is (light / normal / rich): that sets the recommended step and how far it can go */
+const TVMV_N=['','Still','Very calm','Calm','Normal','Lively','Vivid','Wild'],TVMV={light:{rec:1,max:1},normal:{rec:4,max:5},rich:{rec:6,max:7}};
+function tvMvCap(){const t=castInfo&&castInfo.tier;return TVMV[t]||null}
+function tvMvLv(){const c=tvMvCap(),v=Math.round(+cfg.tvlv);return v>=1&&v<=7?v:(c?c.rec:4)}
+function tvMvUI(){const el=$('#tvmvl');if(!el)return;const c=tvMvCap(),v=tvMvLv();$('#tvmv').value=v;
+ const over=c&&v>c.max;el.classList.toggle('over',!!over);el.innerHTML=esc(TVMV_N[v])+(c&&v===c.rec?' <i>(recommended)</i>':'')+(over?' · too much for this TV':'')}
+function tvMvSend(){if(!CAST||CAST.st!=='on')return;const s=cs();if(!s||!s.nid)return;try{SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'mv',lv:cfg.tvlv>=1?tvMvLv():0}}))}catch{}}
+$('#tvmv').oninput=e=>{cfg.tvlv=+e.target.value;tvMvUI();clearTimeout(tvMvT);tvMvT=setTimeout(()=>{saveCfg();tvMvSend()},150)};let tvMvT=0;
+function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);castClouds();tvMvSend();tvMvUI();for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
 {const _ui=ui;ui=function(){_ui.apply(this,arguments);if(CAST)castExtras()}}
 {const _l=lyr;lyr=function(){_l.apply(this,arguments);if(CAST)castExtras()}}
 function pendingTake(){if(!NATIVE||!SN.takePending)return;try{JSON.parse(SN.takePending()||'[]').forEach(m=>{try{__nat(m)}catch{}})}catch{}}

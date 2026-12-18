@@ -141,7 +141,7 @@ function fit(){const de=document.documentElement,vv=window.visualViewport,
   W=Math.min(...[innerWidth,de.clientWidth,vv&&vv.width].filter(x=>x>100)),H=Math.min(...[innerHeight,de.clientHeight,vv&&vv.height].filter(x=>x>100));
  if(!isFinite(W)||!isFinite(H))return;const k=Math.min(W/1920,H/1080);if(k===fitK&&W===fitW&&H===fitH)return;fitK=k;fitW=W;fitH=H;
  const st=$('#stage');st.style.transform=`translate(${(W-1920*k)/2}px,${(H-1080*k)/2}px) scale(${k})`;tellSize()}
-function tellSize(){try{if(window.__tell)__tell({t:'tvinfo',lead,w:fitW,h:fitH,iw:innerWidth,ih:innerHeight,dpr:devicePixelRatio,k:+fitK.toFixed(3)})}catch(e){}}
+function tellSize(){try{if(window.__tell)__tell({t:'tvinfo',tier:TIER,mv:MV,lead,w:fitW,h:fitH,iw:innerWidth,ih:innerHeight,dpr:devicePixelRatio,k:+fitK.toFixed(3)})}catch(e){}}
 addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);addEventListener('load',fit);fit();
 {let n=0;const early=setInterval(()=>{fit();if(++n>20)clearInterval(early)},250);setInterval(fit,3000)}
 
@@ -154,7 +154,13 @@ function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||
 /* the "Up next" box; also redrawn on its own when the queue changes on the phone */
 function nextUI(){const n=song&&song.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}}
 let PERF=false,TIER='normal',tierLock=false;const R0=document.documentElement;
-function tierSet(t){TIER=t;R0.classList.remove('t-light','t-normal','t-rich');R0.classList.add('t-'+t)}
+function tierSet(t){const was=TIER;TIER=t;R0.classList.remove('t-light','t-normal','t-rich');R0.classList.add('t-'+t);mvApply();if(was!==t)setTimeout(tellSize,0)}
+/* Background movement chosen on the phone (1 still … 7 wild; 0 = let the TV decide from its strength, as before).
+   Only the two small cloud layers move, by sliding, so even the livelier steps stay light. */
+let MV=0;const MVD=[0,0,60,40,25,18,13,9],MVD2=[0,0,0,0,0,0,12,8];
+function mvApply(){const a=$('#bgc'),b=$('#bgc2');if(!a||!b)return;if(!MV){a.style.animation=b.style.cssText='';return}
+ a.style.animation=MV===1?'none':`pd ${MVD[MV]}s ease-in-out infinite alternate`;
+ b.style.cssText=MV>=6?`display:block;opacity:.5;transform:scale(-1.3,-1.3);animation:pe ${MVD2[MV]}s ease-in-out infinite alternate`:'display:none'}
 function perfOn(){if(PERF)return;PERF=true;R0.classList.add('perf');
  // a hint before measuring: very old graphics chips start in light mode
  let gpu='';try{const g=document.createElement('canvas').getContext('webgl'),e=g&&g.getExtension('WEBGL_debug_renderer_info');gpu=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}catch{}
@@ -252,6 +258,7 @@ if(!DEMO){
   else if(d.t==='artp'&&typeof d.d==='string'){const P=artParts[d.k]||(artParts[d.k]={n:+d.n||1,got:0,a:[]});if(P.a[d.i]==null){P.a[d.i]=d.d;P.got++}
    if(P.got>=P.n){const full=P.a.join('');delete artParts[d.k];if(/^data:image\/(jpeg|png);base64,/.test(full)){const im=new Image();im.onload=()=>{song.art=full;song.sharp=true;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${full}")`)};im.src=full}}}
   else if(d.t==='clouds'){clouds(d.colors,d.base)}
+  else if(d.t==='mv'){MV=Math.max(0,Math.min(7,Math.round(+d.lv)||0));mvApply();tellSize()}
   else if(d.t==='bgs'){R0.classList.toggle('glass',d.v==='glass');if(d.b!=null&&isFinite(+d.b))glassB=Math.max(0,Math.min(100,+d.b));glassDraw(true)}
   else if(d.t==='perf'){perfOn()}
   else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
