@@ -875,7 +875,14 @@ function artLoad(u){if(!u)return Promise.resolve(false);let p=artReady.get(u);if
  artReady.set(u,p);if(artReady.size>40)artReady.delete(artReady.keys().next().value);return p}
 let plGlK='',plCl=null;
 /* the TV gets the same colour clouds, and is asked to pick its own light/normal/rich mode */
-function castClouds(){try{if(!plCl||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!PC||!PC.cast)return;PC.cast.custom({t:'perf'});PC.cast.custom({t:'bgs',v:cfg.bgs==='glass'?'glass':'flow'});PC.cast.custom({t:'clouds',colors:plCl.cols,base:plCl.base})}catch{}}
+/* TV movement: the TV says how strong it is (light / normal / rich); that sets the recommended step and how far it can go */
+const TVMV_N=['','Still','Very calm','Calm','Normal','Lively','Vivid','Wild'],TVMV={light:{rec:1,max:1},normal:{rec:4,max:5},rich:{rec:6,max:7}};
+function tvMvCap(){const t=typeof castInfo!=='undefined'&&castInfo&&castInfo.tier;return TVMV[t]||null}
+function tvMvLv(){const c=tvMvCap(),v=Math.round(+cfg.tvlv);return v>=1&&v<=7?v:(c?c.rec:4)}
+function tvMvUI(){const el=document.getElementById('tvmvl');if(!el)return;const c=tvMvCap(),v=tvMvLv(),r=document.getElementById('tvmv');if(r&&document.activeElement!==r)r.value=v;
+ const over=c&&v>c.max;el.style.color=over?'#ff6b6b':'';el.innerHTML=esc(TVMV_N[v])+(c&&v===c.rec?' <span class="mu" style="font-weight:600">(recommended)</span>':'')+(over?' · too much for this TV':'')}
+function tvMvSend(){try{if(typeof CAST!=='undefined'&&CAST&&CAST.st==='on'&&PC&&PC.cast)PC.cast.custom({t:'mv',lv:cfg.tvlv>=1?tvMvLv():0})}catch{}}
+function castClouds(){try{if(!plCl||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!PC||!PC.cast)return;PC.cast.custom({t:'perf'});PC.cast.custom({t:'bgs',v:cfg.bgs==='glass'?'glass':'flow'});tvMvSend();PC.cast.custom({t:'clouds',colors:plCl.cols,base:plCl.base})}catch{}}
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();
@@ -1540,7 +1547,7 @@ window.__nat=e=>{try{
  else if(e.t==='jam'){jamGot(e)}else if(e.t==='jampromote'){if(e.ok){jamMore=null;toast(`${e.n||'Your friend'} is the host now`)}else toast("Couldn't hand over the Jam. Check you're both on the same Wi-Fi and try again")}
  else if(e.t==='castdevs'){castDevs(e.list||[])}
  else if(e.t==='cast'){castGot(e)}
- else if(e.t==='castinfo'){castInfo=e;if(cfg.tvLead==null&&e.lead!=null&&isFinite(+e.lead)){castTvLead=Math.max(-2,Math.min(2,+e.lead));const v=$('#tvld');if(v&&document.activeElement!==v){v.value=castTvLead;$('#tvldv').textContent=leadTxt(castTvLead)}}}
+ else if(e.t==='castinfo'){castInfo=e;try{tvMvUI()}catch{}if(cfg.tvLead==null&&e.lead!=null&&isFinite(+e.lead)){castTvLead=Math.max(-2,Math.min(2,+e.lead));const v=$('#tvld');if(v&&document.activeElement!==v){v.value=castTvLead;$('#tvldv').textContent=leadTxt(castTvLead)}}}
  else if(e.t==='castmedia'){castMedia(e)}
  else if(e.t==='jamend'){jamEnded(e)}
  else if(e.t==='jamfail'){jamFail(e)}
@@ -1660,12 +1667,15 @@ function castSheet(refresh){if(!castOk())return;if(JAM){toast('Leave the Jam fir
  if(CAST&&CAST.st==='on'){sheet({title:'Playing on TV',html:`<div class="tvs"><span class="ti">${TVI}</span><span class="tx"><b>${esc(CAST.n||'Your TV')}</b></span></div><p class="mu" style="font-size:13px;margin:4px 4px 0">This computer is the remote: play, pause, skip and the progress bar control the TV.</p>
   <div class="tvv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><input type="range" id="tvvol" min="0" max="1" step="0.02" value="${+CAST.vol||0.5}" aria-label="TV volume"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div>
   <label class="sr" style="margin:6px 0 0"><span><b>Lyrics on the TV</b></span><input type="checkbox" class="tg" id="tvlyc"${cfg.tvly!==false?' checked':''}></label>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 2px;gap:12px"><b style="font-size:14px">TV movement</b><span id="tvmvl" style="font-size:12.5px;font-weight:700;text-align:right"></span></div>
+  <div class="tvv" style="margin-top:4px"><span class="mu" style="font-size:12px">Still</span><input type="range" id="tvmv" min="1" max="7" step="1" value="${tvMvLv()}" aria-label="How much the TV background moves"><span class="mu" style="font-size:12px">Wild</span></div>
 
   <div style="display:flex;justify-content:space-between;align-items:baseline;margin:14px 4px 2px"><b style="font-size:14px">Lyrics timing on TV</b><span class="mu" id="tvldv" style="font-size:12.5px">${leadTxt(cfg.tvLead==null?castTvLead:cfg.tvLead)}</span></div>
   <div class="tvv" style="margin-top:4px"><span class="mu" style="font-size:12px">Later</span><input type="range" id="tvld" min="-1.5" max="1.5" step="0.1" value="${cfg.tvLead==null?castTvLead:+cfg.tvLead||0}" aria-label="Lyrics timing on TV"><span class="mu" style="font-size:12px">Earlier</span></div>
   <p class="mu" style="font-size:12px;margin:2px 4px 0">If the TV's lyrics come after the singing, slide towards Earlier. Sonata remembers it.</p>
   <div class="row2 stick"><button class="bt" id="tvc">Close</button><button class="bt dgb" id="tvx2">Stop playing on TV</button></div>`,
   init:el=>{el.querySelector('#tvld').oninput=e=>{cfg.tvLead=Math.round(+e.target.value*10)/10;$('#tvldv').textContent=leadTxt(cfg.tvLead);clearTimeout(window.__ldT);window.__ldT=setTimeout(()=>{saveCfg();castLead()},120)};let vt=0;el.querySelector('#tvvol').oninput=e=>{const v=+e.target.value;CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>PC.cast.volume(v),60)};
+   el.querySelector('#tvmv').oninput=e=>{cfg.tvlv=+e.target.value;tvMvUI();clearTimeout(window.__mvT);window.__mvT=setTimeout(()=>{saveCfg();tvMvSend()},150)};tvMvUI();
    el.querySelector('#tvlyc').onchange=e=>{cfg.tvly=!!e.target.checked;saveCfg();castSent={};castExtras();toast(cfg.tvly!==false?'Lyrics on the TV':'No lyrics on the TV')};
    el.querySelector('#tvc').onclick=closeSheet;el.querySelector('#tvx2').onclick=()=>{PC.cast.stop();closeSheet()}}});
   $('#sheet').dataset.k='tvon';return}
