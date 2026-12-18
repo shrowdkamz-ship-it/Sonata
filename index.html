@@ -199,6 +199,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #iostip{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:60;display:flex;gap:10px;align-items:flex-start;padding:14px 14px 14px 16px;border-radius:20px;background:rgba(30,28,44,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.4);color:#fff}
 #iostip b{display:block;font-size:15px}#iostip span{display:block;font-size:13.5px;color:rgba(255,255,255,.8);margin-top:3px;line-height:1.4}#iostip span b{display:inline;font-size:inherit}#iostip svg{vertical-align:-3px}#iostip>button{flex:none;font-size:16px;padding:2px 4px;color:rgba(255,255,255,.7)}
 .lsc{max-height:230px;overflow-y:auto;overscroll-behavior:contain;margin:8px -6px 0;padding:0 6px;border-radius:14px;-webkit-mask:linear-gradient(#000 0,#000 calc(100% - 26px),transparent);mask:linear-gradient(#000 0,#000 calc(100% - 26px),transparent);scrollbar-width:thin}.lsc .r{padding:5px 0}.lsc .cv{width:44px;height:44px}.lsc .tx i{color:rgba(255,255,255,.72)}
+.fmt{width:100%;border-collapse:collapse;font-size:13.5px}.fmt th{text-align:left;font-size:12px;color:var(--mu);font-weight:700;padding:4px 6px}.fmt td{padding:7px 6px;border-top:1px solid var(--ln);vertical-align:top}
 .bsl{margin:4px 0 18px;padding:0 0 0 18px;font-size:14.5px;line-height:1.45;color:var(--mu)}.bsl li{margin:0 0 9px}.bsl b{color:var(--tx);font-weight:700}
 .lbk{display:flex;align-items:center;gap:6px;margin:16px 0 6px}.lbk button{display:flex;align-items:center;gap:2px;font-weight:700;font-size:15px;color:var(--mu);padding:6px 8px 6px 0}
 .lbk b{font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--tx);min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.lbk button{flex:none}.lbk .lbn{flex:none;font-size:14px;font-weight:500;color:var(--mu);margin:8px 0 0 2px}
@@ -653,6 +654,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 <label class="sr" id="r-bsave"><span><b>Battery Saver</b><i>Less movement, the screen can turn off, 3D/8D and skipping silences pause, and Connect is off, so music lasts longer</i></span><input type="checkbox" class="tg" id="i-bsave"></label>
 <label class="sr"><span><b>Flowing background</b><i>The song's colours move slowly behind the player</i></span><input type="checkbox" class="tg" id="i-flow"></label>
 <div class="sr" id="r-flowlv"><span><b>Background movement</b><i id="v-flowlv">Normal</i></span><input type="range" id="i-flowlv" min="1" max="7" step="1" aria-label="Background movement, from still to wild"></div>
+<button class="sr" id="s-flowm"><span><b>Measure on this phone</b><i id="v-flowm">Tries each step for 20 seconds and shows what it costs</i></span></button>
 <button class="sr" id="s-bgs"><span><b>Background style</b><i id="v-bgs">Flowing colours</i></span></button>
 <div class="sr" id="r-gblur" hidden><span><b>Glass blur</b><i id="v-gblur">Medium</i></span><input type="range" id="i-gblur" min="0" max="100" step="5" aria-label="Glass blur"></div>
 </div>
@@ -1434,7 +1436,44 @@ let appAway=false; // Sonata is in the background (the app says so when you leav
 const FLV=[null,{n:'Still'},{n:'Very calm',spd:.3,amp:.55,step:100},{n:'Calm',spd:.55,amp:.8,step:80},{n:'Normal',spd:1,amp:1,step:62},{n:'Lively',spd:1.45,amp:1.2,step:50},{n:'Vivid',spd:2,amp:1.4,step:40},{n:'Wild',spd:2.7,amp:1.6,step:33}];
 function flowLv(){const v=Math.round(+cfg.flowlv);return v>=1&&v<=7?v:4}
 function flowLvSend(){const o=FLV[flowLv()];if(flowW&&o.spd)flowW.postMessage({lvl:{spd:o.spd,amp:o.amp,step:o.step}})}
-function flowLvUI(){const r=$('#r-flowlv');if(!r)return;r.hidden=cfg.flow===false;$('#i-flowlv').value=flowLv();$('#v-flowlv').textContent=FLV[flowLv()].n}
+function flowLvUI(){const r=$('#r-flowlv');if(!r)return;r.hidden=cfg.flow===false;const m=$('#s-flowm');if(m)m.hidden=cfg.flow===false;const v=flowLv(),c=cfg.flowCap;$('#i-flowlv').value=v;
+ const over=c&&v>c.max,el=$('#v-flowlv');el.innerHTML=esc(FLV[v].n)+(c&&v===c.rec?' <span style="color:var(--mu)">(recommended)</span>':'')+(over?' · too much for this phone':'');el.style.color=over?'#ff6b6b':''}
+/* ---------- Measure on this phone ----------
+   Runs each movement step for a while with the player showing, and records: how many pictures it really drew, how long
+   drawing took (how busy it kept the phone), and, where the phone reports it, how much current the battery gave. */
+var flowStatCb=null;
+function batNow(){try{const o=JSON.parse(SN.battery()||'{}');return o&&o.now!=null?o:null}catch{return null}}
+function flowMeasure(){if(BS()){toast('Turn off Battery Saver first: it holds the background still');return}if(cfg.flow===false){toast('Turn on Flowing background first');return}
+ if(!flowW){toast("This phone draws the background the slow way, so it can't be measured");return}if(cur<0){toast('Play a song first');return}
+ const b0=NATIVE?batNow():null,plug=b0&&b0.plug;
+ sheet({title:'Measure on this phone',sub:'Sonata tries each movement step for 20 seconds (about 2½ minutes), with the player showing, and measures it.',
+  html:`<ul class="bsl"><li><b>Unplug the charger</b>${plug?' <span style="color:#ff6b6b">(it\'s plugged in now)</span>':''}: the battery numbers only mean something on battery.</li><li><b>Keep the screen on</b> and don't touch the phone until it's done.</li><li>Music keeps playing. Your own setting comes back afterwards.</li></ul><div class="row2" style="gap:12px"><button class="bt" id="fmc" style="flex:1">Cancel</button><button class="bt m" id="fmo" style="flex:1;background:var(--ac);color:var(--bg);box-shadow:none">Start</button></div>`,
+  init:el=>{el.querySelector('#fmc').onclick=closeSheet;el.querySelector('#fmo').onclick=()=>{closeSheet();flowMeasureRun()}}})}
+async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promise(r=>setTimeout(r,ms));let stop=false;
+ show('pl');if(au.paused)tog();
+ const bar=document.createElement('div');bar.id='fmbar';bar.style.cssText='position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:80;padding:12px 16px;border-radius:18px;background:rgba(20,18,30,.82);color:#fff;font-size:14px;font-weight:700;display:flex;gap:12px;align-items:center';
+ bar.innerHTML='<span id="fmt" style="flex:1">Getting ready…</span><button style="border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:6px 12px;font:inherit">Stop</button>';document.body.appendChild(bar);bar.querySelector('button').onclick=()=>{stop=true};
+ const ask=()=>new Promise(r=>{flowStatCb=st=>{flowStatCb=null;r(st)};flowW.postMessage({stat:1});setTimeout(()=>{if(flowStatCb){flowStatCb=null;r({f:0,b:0})}},1500)});
+ for(let lv=1;lv<=7&&!stop;lv++){cfg.flowlv=lv;flowLvSend();flowSent='';flowKick();
+  for(let s=4;s>0&&!stop;s--){$('#fmt').textContent=`Step ${lv} of 7 · ${FLV[lv].n} · settling…`;await wait(1000)}
+  await ask();const t0=performance.now(),bc=[];
+  for(let s=16;s>0&&!stop;s--){$('#fmt').textContent=`Step ${lv} of 7 · ${FLV[lv].n} · ${s}s`;if(NATIVE){const b=batNow();if(b&&b.now)bc.push(Math.abs(+b.now))}await wait(1000)}
+  if(stop)break;const st=await ask(),sec=(performance.now()-t0)/1000;
+  let ma=null;if(bc.length){bc.sort((a,b)=>a-b);const mid=bc.slice(Math.floor(bc.length*.2),Math.ceil(bc.length*.8)),avg=mid.reduce((a,b)=>a+b,0)/mid.length;ma=avg>10000?avg/1000:avg} // most phones report µA, some mA
+  res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,want:FLV[lv].step?1000/FLV[lv].step:0})}
+ bar.remove();cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<7){toast('Measuring stopped');return}
+ const b1=NATIVE?batNow():null,cap=b1&&b1.cnt>0&&b1.pct>0?b1.cnt/1000/(b1.pct/100):0,base=res[0].ma,hasBat=res.every(r=>r.ma!=null&&r.ma>0)&&!(b1&&b1.plug);
+ res.forEach(r=>{r.extra=hasBat?Math.max(0,r.ma-base):null;r.ph=hasBat&&cap?r.extra/cap*100:null;r.smooth=r.lv===1||r.fps>=r.want*.85});
+ // "too much" = it couldn't keep up or drawing got heavy; recommended = the liveliest step that costs little battery
+ // (≤ about 2.5% an hour on top of Still). Without battery readings, Normal is the safe pick if the phone keeps up.
+ let rec=1,max=1;res.forEach(r=>{if(r.lv===1)return;if(r.smooth&&r.busy<=10)max=r.lv;
+  const cheap=hasBat?(r.ph!=null?r.ph<=2.5:r.extra<=80):r.lv<=4;if(r.smooth&&r.busy<=6&&cheap)rec=r.lv});rec=Math.min(rec,max);
+ cfg.flowCap={rec,max,at:Date.now()};saveCfg();flowLvUI();$('#v-flowm').textContent='Measured · recommended: '+FLV[rec].n;
+ const row=r=>`<tr${r.lv>max?' style="color:#ff6b6b"':''}><td>${FLV[r.lv].n}${r.lv===rec?' ✓':''}</td><td>${r.lv===1?'—':Math.round(r.fps)+'/'+Math.round(r.want)}</td><td>${r.busy.toFixed(1)}%</td><td>${hasBat?(r.lv===1?Math.round(r.ma)+' mA':'+'+Math.round(r.extra)+' mA'+(r.ph!=null?'<br><span style="opacity:.7">≈ +'+r.ph.toFixed(1)+'%/h</span>':'')):'—'}</td></tr>`;
+ sheet({title:'Your phone, step by step',sub:(hasBat?'Battery is compared to Still. ':'This phone didn\u2019t give battery readings'+(b1&&b1.plug?' (it was charging)':'')+', so only the drawing work is shown. ')+'✓ marks the step that suits this phone best; red means more than it handles well.',
+  html:`<table class="fmt"><tr><th>Step</th><th>Pictures /s</th><th>Busy</th><th>Battery</th></tr>${res.map(row).join('')}</table><p class="mu" style="font-size:12px;margin:10px 4px 0">"Pictures /s" is how many it drew out of how many it aimed for. "Busy" is how much of one processor core the drawing took. The screen itself uses more battery than any step, so these are the extra costs on top.</p>`,
+  items:[[`Use ${FLV[rec].n} (recommended)`,()=>{cfg.flowlv=rec;saveCfg();flowLvUI();flowLvSend();flowSent='';flowKick()}],['Keep my setting',()=>{}]]})}
+$('#s-flowm').onclick=flowMeasure;
 function flowOn(){return flowLv()>1&&!(typeof plCtl!=='undefined'&&plCtl)&&cfg.flow!==false&&!(typeof CAST!=='undefined'&&CAST&&CAST.st==='on')&&!flowRM.matches&&!document.hidden&&!appAway&&!au.paused&&!document.documentElement.classList.contains('calm')}
 function flowColsNow(){if(plCl&&plCl.rgb&&plCl.k===plGlK&&plCl.rgb.length>=4)return [...plCl.rgb.slice(0,4),plCl.rgb[0].map(v=>Math.round(v*.55))];const st=getComputedStyle(document.documentElement);const c=['--c1','--c2','--c3'].map(v=>flowRgb(st.getPropertyValue(v).trim()||'#444'));return[c[0],c[1],c[2],c[0].map((v,k)=>Math.round(v*.55+c[2][k]*.45))]}
 // one picture of the blobs at time s (seconds); used by the Worker and by the fallback
@@ -1452,17 +1491,17 @@ function flowSize(cv){const A=cfg.bgs==='glass'?5200*(1+(1-gBlur()/100)*5):5200,
 function flowStart(){if(flowW!==null)return;flowW=false;
  try{if(!window.Worker||!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
   const src=flowPaint.toString()+`
-const cvs={};let act=-1,cols=null,size=null,on=false,last=0,tm=0,img=null,lp=null,from=null,ft=0,L={spd:1,amp:1,step:62},sc=performance.now()/1000*.6,pt=0;
+const cvs={};let act=-1,cols=null,size=null,on=false,last=0,tm=0,img=null,lp=null,from=null,ft=0,L={spd:1,amp:1,step:62},sc=performance.now()/1000*.6,pt=0,stF=0,stB=0;
 const mixC=t=>{if(!from||!cols)return cols;const k=Math.min(1,(t-ft)/600);if(k>=1){from=null;return cols}const e=k*k*(3-2*k);return cols.map((c,i)=>{const f=from[i]||c;return c.map((v,j)=>Math.round(f[j]+(v-f[j])*e))})};
-const tick=t=>{tm=0;if(!on){pt=0;return}if(pt)sc+=Math.min(.25,(t-pt)/1000)*.6*L.spd;pt=t;if(t-last>=L.step-4){last=t;const cv=cvs[act];if(cv&&cols){if(size&&(cv.width!==size[0]||cv.height!==size[1])){cv.width=size[0];cv.height=size[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,sc,mixC(t),img,L.amp)}}
+const tick=t=>{tm=0;if(!on){pt=0;return}if(pt)sc+=Math.min(.25,(t-pt)/1000)*.6*L.spd;pt=t;if(t-last>=L.step-4){last=t;const cv=cvs[act];if(cv&&cols){if(size&&(cv.width!==size[0]||cv.height!==size[1])){cv.width=size[0];cv.height=size[1]}{const p0=performance.now();flowPaint(cv.getContext('2d'),cv.width,cv.height,sc,mixC(t),img,L.amp);stB+=performance.now()-p0;stF++}}}
  tm=setTimeout(()=>tick(performance.now()),Math.max(16,L.step))};
-onmessage=e=>{const d=e.data;if(d.lvl)L=d.lvl;if(d.cv)cvs[d.id]=d.cv;if('img' in d){img=d.img;if(!on&&lp&&!d.paint)d.paint=lp}if('act' in d)act=d.act;if(d.cols&&JSON.stringify(d.cols)!==JSON.stringify(cols)){const n=performance.now();from=cols?mixC(n):null;ft=n;cols=d.cols}if(d.size)size=d.size;if('on' in d){on=d.on;if(on&&!tm)tick(performance.now())}
+onmessage=e=>{const d=e.data;if(d.stat){postMessage({stat:{f:stF,b:stB}});stF=stB=0;return}if(d.lvl)L=d.lvl;if(d.cv)cvs[d.id]=d.cv;if('img' in d){img=d.img;if(!on&&lp&&!d.paint)d.paint=lp}if('act' in d)act=d.act;if(d.cols&&JSON.stringify(d.cols)!==JSON.stringify(cols)){const n=performance.now();from=cols?mixC(n):null;ft=n;cols=d.cols}if(d.size)size=d.size;if('on' in d){on=d.on;if(on&&!tm)tick(performance.now())}
  if(d.paint&&!on){lp=d.paint;const cv=cvs[d.paint.id];if(cv&&cols){const z=d.paint.size;if(z&&(cv.width!==z[0]||cv.height!==z[1])){cv.width=z[0];cv.height=z[1]}flowPaint(cv.getContext('2d'),cv.width,cv.height,sc,cols,img,L.amp)}}};
 postMessage('hi')`;
   const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
   const fail=setTimeout(()=>{try{w.terminate()}catch{}},4000);
   w.onerror=()=>{clearTimeout(fail);try{w.terminate()}catch{}};
-  w.onmessage=e=>{if(e.data!=='hi')return;clearTimeout(fail);try{
+  w.onmessage=e=>{if(e.data&&e.data.stat){if(flowStatCb)flowStatCb(e.data.stat);return}if(e.data!=='hi')return;clearTimeout(fail);try{
    // a canvas the page already drew on can't be handed over, so swap in fresh ones
    const ids=[];document.querySelectorAll('.flc').forEach((c,i)=>{const n=c.cloneNode(false);n.dataset.fi=i;c.replaceWith(n);const o=n.transferControlToOffscreen();w.postMessage({id:i,cv:o},[o]);ids.push(i)});
    if(flowRaf){cancelAnimationFrame(flowRaf);flowRaf=0}flowW=w;flowSent='';flowLvSend();flowKick()}catch(err){flowW=false;try{w.terminate()}catch{}}}

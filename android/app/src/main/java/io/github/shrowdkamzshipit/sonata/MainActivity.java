@@ -1071,6 +1071,21 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void castExtra(String id, String json) { if (Cast.cur != null && id != null) Cast.cur.extra(id, json); }
         @JavascriptInterface public String dlnaDiag() { return Dlna.cur == null ? "" : Dlna.cur.diag(); }
+        /** Battery right now, for the "Measure on this phone" tool: current flowing (µA; some phones give mA),
+         *  charge left (%), how much charge the battery holds (µAh) and whether it's plugged in. */
+        @JavascriptInterface public String battery() {
+            try {
+                android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(android.content.Context.BATTERY_SERVICE);
+                long now = bm.getLongProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+                long cnt = bm.getLongProperty(android.os.BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+                int pct = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                android.content.Intent i = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                int plug = i == null ? 0 : i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+                return new org.json.JSONObject().put("now", now).put("cnt", cnt).put("pct", pct).put("plug", plug).toString();
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
         @JavascriptInterface public String castState() { return Dlna.on() ? Dlna.cur.stateJson() : Cast.cur == null ? "{}" : Cast.cur.stateJson(); }
 
         @JavascriptInterface public void skipTo(int index) {
