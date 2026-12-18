@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.14
+- **The TV follows your background style.** When you cast, the TV now uses the style you picked in Settings → Background style: *Flowing colours* as before, or *Glass*, the song's cover blurred behind everything and holding still (the lightest choice for the TV). Changing the setting while casting switches the TV straight away.
+
 ## 1.3.13
 - **Choose your background style.** Settings → Background style: *Flowing colours* (the song's colours drifting behind the player, as before) or *Glass* (the song's cover blurred behind everything, holding still). The colours are also prepared ahead and remembered, so skipping a song changes the background instantly with a smooth fade, and the background rests while the player opens and closes.
 - **Smoother on slower TVs and TV boxes.** The TV now checks how smoothly it's running and adjusts itself: on a weak box the background holds still and the lyrics use lighter effects, on a strong TV the colours drift (with an extra swirl on the fastest ones). It keeps checking while you listen and calms things down if it starts to struggle. This was built in before, but the phone app never switched it on, so every TV got the heaviest background.

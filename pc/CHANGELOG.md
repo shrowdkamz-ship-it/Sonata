@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.6
+- **The TV follows your background style.** Casting from the PC now uses Settings → Background style on the TV too: *Flowing colours*, or *Glass* (the song's cover blurred and still). Changing it while casting switches the TV straight away.
+
 ## 1.3.5
 - **A new background for the player.** It's now painted with the song cover's own main colours, drifting slowly under a soft frosted-glass layer. Grey covers stay grey, and bright covers are darkened a little so the buttons stay easy to read.
 - **Choose your background style** in Settings: **Flowing colours** (the cover's colours moving), or **Glass** (the cover itself, blurred like frosted glass).
