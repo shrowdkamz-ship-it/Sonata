@@ -1446,32 +1446,49 @@ function batNow(){try{const o=JSON.parse(SN.battery()||'{}');return o&&o.now!=nu
 function flowMeasure(){if(BS()){toast('Turn off Battery Saver first: it holds the background still');return}if(cfg.flow===false){toast('Turn on Flowing background first');return}
  if(!flowW){toast("This phone draws the background the slow way, so it can't be measured");return}if(cur<0){toast('Play a song first');return}
  const b0=NATIVE?batNow():null,plug=b0&&b0.plug;
- sheet({title:'Measure on this phone',sub:'Sonata tries each movement step for 20 seconds (about 2½ minutes), with the player showing, and measures it.',
-  html:`<ul class="bsl"><li><b>Unplug the charger</b>${plug?' <span style="color:#ff6b6b">(it\'s plugged in now)</span>':''}: the battery numbers only mean something on battery.</li><li><b>Keep the screen on</b> and don't touch the phone until it's done.</li><li>Music keeps playing. Your own setting comes back afterwards.</li></ul><div class="row2" style="gap:12px"><button class="bt" id="fmc" style="flex:1">Cancel</button><button class="bt m" id="fmo" style="flex:1;background:var(--ac);color:var(--bg);box-shadow:none">Start</button></div>`,
+ sheet({title:'Measure on this phone',sub:'Sonata tries each movement step for about 20 seconds (about 3 minutes in all), with the player showing, and measures it.',
+  html:`<ul class="bsl"><li><b>Unplug the charger</b>${plug?' <span style="color:#ff6b6b">(it\'s plugged in now)</span>':''}: the battery numbers only mean something on battery.</li><li><b>Keep the screen on</b> and don't touch the phone until it's done.</li><li>Wi-Fi gives steadier numbers than mobile data.</li><li>Music keeps playing. Your own setting comes back afterwards.</li></ul><div class="row2" style="gap:12px"><button class="bt" id="fmc" style="flex:1">Cancel</button><button class="bt m" id="fmo" style="flex:1;background:var(--ac);color:var(--bg);box-shadow:none">Start</button></div>`,
   init:el=>{el.querySelector('#fmc').onclick=closeSheet;el.querySelector('#fmo').onclick=()=>{closeSheet();flowMeasureRun()}}})}
 async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promise(r=>setTimeout(r,ms));let stop=false;
  show('pl');if(au.paused)tog();
  const bar=document.createElement('div');bar.id='fmbar';bar.style.cssText='position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:80;padding:12px 16px;border-radius:18px;background:rgba(20,18,30,.82);color:#fff;font-size:14px;font-weight:700;display:flex;gap:12px;align-items:center';
  bar.innerHTML='<span id="fmt" style="flex:1">Getting ready…</span><button style="border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:6px 12px;font:inherit">Stop</button>';document.body.appendChild(bar);bar.querySelector('button').onclick=()=>{stop=true};
  const ask=()=>new Promise(r=>{flowStatCb=st=>{flowStatCb=null;r(st)};flowW.postMessage({stat:1});setTimeout(()=>{if(flowStatCb){flowStatCb=null;r({f:0,b:0})}},1500)});
- for(let lv=1;lv<=7&&!stop;lv++){cfg.flowlv=lv;flowLvSend();flowSent='';flowKick();
-  for(let s=4;s>0&&!stop;s--){$('#fmt').textContent=`Step ${lv} of 7 · ${FLV[lv].n} · settling…`;await wait(1000)}
+ // Still is measured first and again last; every step is compared with the average of the two, which cancels
+ // the "just opened" spike and slow drifts (the phone warming up, the signal changing)
+ const plan=[1,2,3,4,5,6,7,1];
+ for(let n=0;n<plan.length&&!stop;n++){const lv=plan[n],tag=`${n+1} of ${plan.length} · ${FLV[lv].n}`;cfg.flowlv=lv;flowLvSend();flowSent='';flowKick();
+  for(let s=n?5:15;s>0&&!stop;s--){$('#fmt').textContent=`${tag} · settling…`;await wait(1000)}
   await ask();const t0=performance.now(),bc=[];
-  for(let s=16;s>0&&!stop;s--){$('#fmt').textContent=`Step ${lv} of 7 · ${FLV[lv].n} · ${s}s`;if(NATIVE){const b=batNow();if(b&&b.now)bc.push(Math.abs(+b.now))}await wait(1000)}
+  for(let s=16;s>0&&!stop;s--){$('#fmt').textContent=`${tag} · ${s}s`;if(NATIVE){const b=batNow();if(b&&b.now)bc.push(Math.abs(+b.now))}await wait(1000)}
   if(stop)break;const st=await ask(),sec=(performance.now()-t0)/1000;
-  let ma=null;if(bc.length){bc.sort((a,b)=>a-b);const mid=bc.slice(Math.floor(bc.length*.2),Math.ceil(bc.length*.8)),avg=mid.reduce((a,b)=>a+b,0)/mid.length;ma=avg>10000?avg/1000:avg} // most phones report µA, some mA
-  res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,want:FLV[lv].step?1000/FLV[lv].step:0})}
- bar.remove();cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<7){toast('Measuring stopped');return}
- const b1=NATIVE?batNow():null,cap=b1&&b1.cnt>0&&b1.pct>0?b1.cnt/1000/(b1.pct/100):0,base=res[0].ma,hasBat=res.every(r=>r.ma!=null&&r.ma>0)&&!(b1&&b1.plug);
- res.forEach(r=>{r.extra=hasBat?Math.max(0,r.ma-base):null;r.ph=hasBat&&cap?r.extra/cap*100:null;r.smooth=r.lv===1||r.fps>=r.want*.85});
- // "too much" = it couldn't keep up or drawing got heavy; recommended = the liveliest step that costs little battery
- // (≤ about 2.5% an hour on top of Still). Without battery readings, Normal is the safe pick if the phone keeps up.
- let rec=1,max=1;res.forEach(r=>{if(r.lv===1)return;if(r.smooth&&r.busy<=10)max=r.lv;
-  const cheap=hasBat?(r.ph!=null?r.ph<=2.5:r.extra<=80):r.lv<=4;if(r.smooth&&r.busy<=6&&cheap)rec=r.lv});rec=Math.min(rec,max);
+  let ma=null,sd=null;if(bc.length>=6){const big=bc.reduce((a,b)=>a+b,0)/bc.length>10000,ms=bc.map(v=>big?v/1000:v).sort((a,b)=>a-b),med=a=>{const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2};
+   // middle value and typical jump (median absolute deviation): a few wild readings can't drag them around
+   ma=med(ms);sd=1.4826*med(ms.map(v=>Math.abs(v-ma)).sort((a,b)=>a-b))}
+  res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,sd,want:FLV[lv].step?1000/FLV[lv].step:0})}
+ bar.remove();cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<plan.length){toast('Measuring stopped');return}
+ const b1=NATIVE?batNow():null,cap=b1&&b1.cnt>0&&b1.pct>0?b1.cnt/1000/(b1.pct/100):0,charging=!!(b1&&b1.plug),
+  s0=res[0],s1=res[res.length-1],hasBat=!charging&&res.every(r=>r.ma!=null&&r.ma>0),
+  spread=hasBat?Math.max(...res.map(r=>r.sd||0)):0,
+  // if the first Still reading is far off the last one, the phone was still busy at the start: trust the last one alone
+  odd=hasBat&&Math.abs(s0.ma-s1.ma)>Math.max(3*spread,40),
+  // otherwise the Still level is drawn as a line from the first to the last measurement, which takes out slow drift
+  baseAt=i=>odd?s1.ma:s0.ma+(s1.ma-s0.ma)*i/(res.length-1),
+  noise=hasBat?(odd?spread:Math.max(spread,Math.abs(s0.ma-s1.ma)/2))*1.5+5:0,
+  rows=res.slice(0,7);
+ rows.forEach((r,i)=>{r.smooth=r.lv===1||r.fps>=r.want*.85;if(!hasBat)return;r.extra=r.ma-baseAt(i);r.real=r.lv!==1&&r.extra>noise;r.ph=cap?r.extra/cap*100:null});
+ const base=hasBat?baseAt(0):0,fine=hasBat&&noise<=80;
+ let rec=1,max=1;rows.forEach(r=>{if(r.lv===1)return;if(r.smooth&&r.busy<=10)max=r.lv;
+  // a step's battery cost only counts when it is bigger than the readings' jumpiness; then it must stay small (≤ ~2.5%/h)
+  const cheap=fine?(!r.real||(r.ph!=null?r.ph<=2.5:r.extra<=80)):r.lv<=4;if(r.smooth&&r.busy<=6&&cheap)rec=r.lv});rec=Math.min(rec,max);
  cfg.flowCap={rec,max,at:Date.now()};saveCfg();flowLvUI();$('#v-flowm').textContent='Measured · recommended: '+FLV[rec].n;
- const row=r=>`<tr${r.lv>max?' style="color:#ff6b6b"':''}><td>${FLV[r.lv].n}${r.lv===rec?' ✓':''}</td><td>${r.lv===1?'—':Math.round(r.fps)+'/'+Math.round(r.want)}</td><td>${r.busy.toFixed(1)}%</td><td>${hasBat?(r.lv===1?Math.round(r.ma)+' mA':'+'+Math.round(r.extra)+' mA'+(r.ph!=null?'<br><span style="opacity:.7">≈ +'+r.ph.toFixed(1)+'%/h</span>':'')):'—'}</td></tr>`;
- sheet({title:'Your phone, step by step',sub:(hasBat?'Battery is compared to Still. ':'This phone didn\u2019t give battery readings'+(b1&&b1.plug?' (it was charging)':'')+', so only the drawing work is shown. ')+'✓ marks the step that suits this phone best; red means more than it handles well.',
-  html:`<table class="fmt"><tr><th>Step</th><th>Pictures /s</th><th>Busy</th><th>Battery</th></tr>${res.map(row).join('')}</table><p class="mu" style="font-size:12px;margin:10px 4px 0">"Pictures /s" is how many it drew out of how many it aimed for. "Busy" is how much of one processor core the drawing took. The screen itself uses more battery than any step, so these are the extra costs on top.</p>`,
+ const bat=r=>{if(!hasBat)return'—';if(r.lv===1)return Math.round(odd?s1.ma:base)+' mA';const d=Math.round(r.extra),t=(d>=0?'+':'−')+Math.abs(d)+' mA';
+  return r.real?t+(r.ph!=null?'<br><span style="opacity:.7">≈ +'+r.ph.toFixed(1)+'%/h</span>':''):'<span style="opacity:.6">'+t+'<br>too small to tell</span>'};
+ const row=r=>`<tr${r.lv>max?' style="color:#ff6b6b"':''}><td>${FLV[r.lv].n}${r.lv===rec?' ✓':''}</td><td>${r.lv===1?'—':Math.round(r.fps)+'/'+Math.round(r.want)}</td><td>${r.busy.toFixed(1)}%</td><td>${bat(r)}</td></tr>`;
+ const sub=hasBat?`Battery is compared to Still (measured at the start and the end). The readings on this phone jump by about ±${Math.round(noise)} mA, so smaller differences are marked "too small to tell".`+(fine?'':' That\u2019s too jumpy to judge battery, so the recommendation plays it safe.')
+  :'This phone didn\u2019t give battery readings'+(charging?' (it was charging)':'')+', so only the drawing work is shown.';
+ sheet({title:'Your phone, step by step',sub:sub+' ✓ marks the step that suits this phone best; red means more than it handles well.',
+  html:`<table class="fmt"><tr><th>Step</th><th>Pictures /s</th><th>Busy</th><th>Battery</th></tr>${rows.map(row).join('')}</table><p class="mu" style="font-size:12px;margin:10px 4px 0">"Pictures /s" is how many it drew out of how many it aimed for. "Busy" is how much of one processor core the drawing took. For steadier battery numbers, use Wi-Fi (not mobile data) and keep the brightness fixed.</p>`,
   items:[[`Use ${FLV[rec].n} (recommended)`,()=>{cfg.flowlv=rec;saveCfg();flowLvUI();flowLvSend();flowSent='';flowKick()}],['Keep my setting',()=>{}]]})}
 $('#s-flowm').onclick=flowMeasure;
 function flowOn(){return flowLv()>1&&!(typeof plCtl!=='undefined'&&plCtl)&&cfg.flow!==false&&!(typeof CAST!=='undefined'&&CAST&&CAST.st==='on')&&!flowRM.matches&&!document.hidden&&!appAway&&!au.paused&&!document.documentElement.classList.contains('calm')}
