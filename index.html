@@ -644,6 +644,7 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 <label class="sr" id="r-bsave"><span><b>Battery Saver</b><i>Less movement, the screen can turn off, 3D/8D and skipping silences pause, and Connect is off, so music lasts longer</i></span><input type="checkbox" class="tg" id="i-bsave"></label>
 <label class="sr"><span><b>Flowing background</b><i>The song's colours move slowly behind the player</i></span><input type="checkbox" class="tg" id="i-flow"></label>
 <button class="sr" id="s-bgs"><span><b>Background style</b><i id="v-bgs">Flowing colours</i></span></button>
+<div class="sr" id="r-gblur" hidden><span><b>Glass blur</b><i id="v-gblur">Medium</i></span><input type="range" id="i-gblur" min="0" max="100" step="5" aria-label="Glass blur"></div>
 </div>
 <div class="sl">Library</div><div class="card"><button class="sr" id="chg"><span><b>Choose music folder</b></span></button><button class="sr" id="s-inst" hidden><span><b>Install Sonata on this computer</b><i>Its own window and taskbar icon, works offline</i></span></button><button class="sr" id="rs"><span><b>Rescan for new songs</b></span></button><button class="sr" id="s-clean"><span><b>Manage library</b><i id="v-clean">Least listened to, and duplicated songs</i></span></button></div>
 <p class="about"><span id="ver">Sonata 1.0</span><br><a href="https://github.com/shrowdkamz-ship-it/Sonata" target="_blank" rel="noopener">About this project on GitHub</a></p>
@@ -877,7 +878,7 @@ let miniBgK='';function miniBg(s,u){const m=document.querySelector('#mini .mbg')
    Bright covers are darkened a little more so the white buttons stay readable. Two layers cross-fade between songs. */
 let plGlK='',plGlI=0,plCl=null;
 /* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
-function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'bgs',v:cfg.bgs==='glass'?'glass':'flow'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
+function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'bgs',v:cfg.bgs==='glass'?'glass':'flow',b:gBlur()}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();
@@ -894,11 +895,16 @@ function plMake(u){if(plMem.has(u))return Promise.resolve(plMem.get(u));return n
    const L=ord.reduce((a,v,i)=>a+(.2126*v[0]+.7152*v[1]+.0722*v[2])/255*(N[C.indexOf(v)]||0),0)/P.length,b=Math.max(.68,Math.min(.86,.98-L*.55));
    const D=v=>v.map(q=>Math.round(q*b)),R=v=>'rgb('+D(v).join(',')+')';
    // the Glass style: the cover itself, squeezed small and blurred (the canvas stretches it into frosted glass)
-   const gc=document.createElement('canvas');gc.width=60;gc.height=108;const gx=gc.getContext('2d');gx.filter='blur(3px) saturate(1.45)';const z=Math.max(60/im.width,108/im.height)*1.15,w=im.width*z,h=im.height*z;gx.drawImage(im,(60-w)/2,(108-h)/2,w,h);gx.filter='none';
-   gx.fillStyle=`rgba(0,0,0,${(1-Math.max(.58,Math.min(.82,.95-L*.6))).toFixed(3)})`;gx.fillRect(0,0,60,108);
+   const gb=gBlur(),gk=gb<50?1+(50-gb)/50*1.5:1,GW=Math.round(60*gk),GH=Math.round(108*gk); // less blur needs a sharper (bigger) picture
+   const gc=document.createElement('canvas');gc.width=GW;gc.height=GH;const gx=gc.getContext('2d');gx.filter=`blur(${(gb/100*6*gk).toFixed(2)}px) saturate(1.45)`;const z=Math.max(GW/im.width,GH/im.height)*1.15,w=im.width*z,h=im.height*z;gx.drawImage(im,(GW-w)/2,(GH-h)/2,w,h);gx.filter='none';
+   gx.fillStyle=`rgba(0,0,0,${(1-Math.max(.58,Math.min(.82,.95-L*.6))).toFixed(3)})`;gx.fillRect(0,0,GW,GH);
    const o={rgb:ord.map(D),cols:ord.map(R),base:R(ord[0].map(v=>v*.55)),glass:gc};plMem.set(u,o);if(plMem.size>40)plMem.delete(plMem.keys().next().value);res(o)}catch{res(null)}};
  im.onerror=()=>res(null);im.src=u})}
 function plUse(k,o){if(plGlK!==k)return;plCl=o?Object.assign({k},o):null;flowImgSet();flowColour();if(o)castClouds()}
+/* Glass blur (Settings, shown when Glass is picked): 0 = clearest, 100 = softest. 50 is how Glass has always looked. */
+function gBlur(){const v=+cfg.gblur;return isFinite(v)&&cfg.gblur!=null?Math.max(0,Math.min(100,v)):50}
+function gBlurUI(){const r=$('#r-gblur');if(!r)return;r.hidden=cfg.bgs!=='glass';const v=gBlur();$('#i-gblur').value=v;$('#v-gblur').textContent=v<=15?'Clear':v<40?'Light':v<=60?'Medium':v<85?'Soft':'Very soft'}
+let gBlurT=0;function gBlurSet(v){cfg.gblur=v;gBlurUI();clearTimeout(gBlurT);gBlurT=setTimeout(()=>{saveCfg();plMem.clear();const s=cs();plGlK='';flowImgK='';flowSent='';if(s)plGlass(s,cu(s));try{flowKick()}catch{}try{castClouds()}catch{}},120)}
 function plGlass(s,u){const k=u||('g:'+s.title);if(k===plGlK)return;plGlK=k;
  if(!u){plUse(k,null);return}
  if(plMem.has(u)){plUse(k,plMem.get(u));return}
@@ -1398,8 +1404,9 @@ $('#i-bsave').onchange=e=>{
   init:el=>{el.querySelector('#bsc').onclick=closeSheet;el.querySelector('#bso').onclick=()=>{closeSheet();cfg.bsave=true;saveCfg();$('#i-bsave').checked=true;bsApply();toast('Battery Saver on')}}})};
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet()};
 /* Background style: the cover's colours flowing (default), or the cover itself blurred behind glass. Both are drawn in the same small canvas. */
-const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow}
-$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();flowImgSet();try{const c=cs();if(c&&c.nid&&CAST&&CAST.st==='on')SN.castExtra(String(c.nid),JSON.stringify({tv:{t:'bgs',v:k}}))}catch{}}])});
+const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow;gBlurUI()}
+$('#i-gblur').oninput=e=>gBlurSet(+e.target.value);
+$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();gBlurUI();flowSent='';flowImgSet();try{flowKick()}catch{}try{const c=cs();if(c&&c.nid&&CAST&&CAST.st==='on')SN.castExtra(String(c.nid),JSON.stringify({tv:{t:'bgs',v:k}}))}catch{}}])});
 function flowSet(){document.documentElement.classList.toggle('flow',cfg.flow!==false);flowKick()}
 /* the flowing background: soft colour blobs on slow, never-quite-repeating paths.
    They're painted in a Worker (its own thread), so lyrics, scrolling and taps never wait for it.
@@ -1423,7 +1430,7 @@ function flowPaint(x,W,H,s,cols,img){x.clearRect(0,0,W,H);if(cols[4]){x.fillStyl
   x.save();x.translate(px,py);x.rotate(.7*Math.sin(s*w*.5+ph));x.scale(sx,sy);const g=x.createRadialGradient(0,0,0,0,0,r);
   g.addColorStop(0,`rgba(${R},${G},${Bl},1)`);g.addColorStop(.5,`rgba(${R},${G},${Bl},.5)`);g.addColorStop(1,`rgba(${R},${G},${Bl},0)`);
   x.fillStyle=g;x.fillRect(-r,-r,2*r,2*r);x.restore()})}
-function flowSize(cv){const r=(cv.clientWidth||1)/(cv.clientHeight||1),w=Math.max(24,Math.round(Math.sqrt(5200*r)));return[w,Math.max(24,Math.round(5200/w))]}
+function flowSize(cv){const A=cfg.bgs==='glass'?5200*(1+(1-gBlur()/100)*5):5200,r=(cv.clientWidth||1)/(cv.clientHeight||1),w=Math.max(24,Math.round(Math.sqrt(A*r)));return[w,Math.max(24,Math.round(A/w))]}
 // start the painter thread; the canvases are handed over only once it has said hello
 function flowStart(){if(flowW!==null)return;flowW=false;
  try{if(!window.Worker||!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen)return;
