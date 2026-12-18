@@ -873,7 +873,7 @@ let miniBgK='';function miniBg(s,u){const m=document.querySelector('#mini .mbg')
    Bright covers are darkened a little more so the white buttons stay readable. Two layers cross-fade between songs. */
 let plGlK='',plGlI=0,plCl=null;
 /* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
-function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
+function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'bgs',v:cfg.bgs==='glass'?'glass':'flow'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();
@@ -1391,7 +1391,7 @@ $('#i-bsave').onchange=e=>{
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet()};
 /* Background style: the cover's colours flowing (default), or the cover itself blurred behind glass. Both are drawn in the same small canvas. */
 const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow}
-$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();flowImgSet()}])});
+$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();flowImgSet();try{const c=cs();if(c&&c.nid&&CAST&&CAST.st==='on')SN.castExtra(String(c.nid),JSON.stringify({tv:{t:'bgs',v:k}}))}catch{}}])});
 function flowSet(){document.documentElement.classList.toggle('flow',cfg.flow!==false);flowKick()}
 /* the flowing background: soft colour blobs on slow, never-quite-repeating paths.
    They're painted in a Worker (its own thread), so lyrics, scrolling and taps never wait for it.

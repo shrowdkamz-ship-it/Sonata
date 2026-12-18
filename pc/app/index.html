@@ -874,7 +874,7 @@ function artLoad(u){if(!u)return Promise.resolve(false);let p=artReady.get(u);if
  artReady.set(u,p);if(artReady.size>40)artReady.delete(artReady.keys().next().value);return p}
 let plGlK='',plCl=null;
 /* the TV gets the same colour clouds, and is asked to pick its own light/normal/rich mode */
-function castClouds(){try{if(!plCl||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!PC||!PC.cast)return;PC.cast.custom({t:'perf'});PC.cast.custom({t:'clouds',colors:plCl.cols,base:plCl.base})}catch{}}
+function castClouds(){try{if(!plCl||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!PC||!PC.cast)return;PC.cast.custom({t:'perf'});PC.cast.custom({t:'bgs',v:cfg.bgs==='glass'?'glass':'flow'});PC.cast.custom({t:'clouds',colors:plCl.cols,base:plCl.base})}catch{}}
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();
@@ -1345,7 +1345,7 @@ $('#i-dark').onchange=e=>{cfg.dark=e.target.checked;saveCfg();theme()};
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet()};
 /* Background style: the cover's colours flowing (default), or the cover itself blurred behind glass. Both are drawn in the same small canvas. */
 const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow}
-$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();flowImgSet()}])});
+$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();flowImgSet();try{castClouds()}catch{}}])});
 function flowSet(){document.documentElement.classList.toggle('flow',cfg.flow!==false);flowKick()}
 /* the flowing background: soft colour blobs on slow, never-quite-repeating paths.
    They're painted in a Worker (its own thread), so lyrics, scrolling and taps never wait for it.
