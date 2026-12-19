@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.19
+- **The big cover is back.** The title, artist and the buttons under them are a little smaller instead, so the progress bar and everything below it still fit.
+- **No more flickering lists.** The Play on TV list no longer looks like it keeps refreshing while it searches. The same fix covers people nearby, Jam and sending songs or lyrics: the list only changes when something new is found, and stays where you scrolled.
+
 ## 1.3.18
 - **The progress bar is back for every song.** Since 1.3.17 it could vanish on some songs (often ones with long titles), because the new Flowing / Glass switch made the player a little too tall. Now the cover gets slightly smaller on shorter screens instead, so the progress bar and buttons always fit.
 

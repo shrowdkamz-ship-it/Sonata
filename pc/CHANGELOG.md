@@ -4,6 +4,9 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.9
+- **No more flickering lists.** The Play on TV list no longer looks like it keeps refreshing while it searches. The same fix covers people nearby, Jam and sending: the list only changes when something new is found, and stays where you scrolled.
+
 ## 1.3.8
 - **Flowing / Glass switch in Now playing.** A small switch next to the volume changes the background style in one click, no trip to Settings needed. It changes the TV too when you cast, and stays in step with Settings.
 
