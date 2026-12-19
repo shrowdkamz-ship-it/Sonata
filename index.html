@@ -81,9 +81,12 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #pl .top{display:flex;justify-content:space-between;align-items:center}
 #pl .top .g{width:44px;height:44px}
 /* the cover gives up size on shorter screens, so the progress bar and buttons always fit */
-#pl .big{width:clamp(140px,calc(100dvh - 560px),min(290px,72vw));flex-shrink:0;aspect-ratio:1;margin:22px auto 0;border-radius:40px;box-shadow:0 0 90px 22px var(--gl)}
-#pl h3{font-size:26px;line-height:1.15;margin:26px 0 0;font-weight:800}
-#pl .ar{color:var(--mu);margin-top:2px}
+#pl .big{width:clamp(150px,calc(100dvh - 484px),min(290px,72vw));flex-shrink:0;aspect-ratio:1;margin:22px auto 0;border-radius:40px;box-shadow:0 0 90px 22px var(--gl)}
+#pl h3{font-size:23px;line-height:1.15;margin:22px 0 0;font-weight:800}
+#pl .ar{color:var(--mu);margin-top:1px;font-size:14px}
+/* the row under the title: smaller buttons, closer to the title, so the big cover keeps its size */
+#pl .pr{margin-top:10px}#pl .pr .g{width:40px;height:40px}#pl .pr .g svg{width:19px;height:19px}
+#pl #sk{margin-top:8px}
 #sk{flex-shrink:0;width:100%;height:30px;margin-top:14px;touch-action:none;cursor:pointer;display:block}
 #w1{animation:skw 1.85s steps(40) infinite;animation-play-state:paused}
 #pl.playing #w1{animation-play-state:running}
