@@ -2,6 +2,11 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.16
+- **Background movement.** A new slider in Settings sets how much the background moves, in 7 steps from *Still* to *Wild*. Lower steps are calmer and lighter on the battery.
+- **Measure on this phone.** Settings → Measure on this phone tries every step for a few seconds and shows how smoothly your phone draws it and how much battery it costs. It then marks the step that suits your phone best (recommended), and steps it can't handle well turn red.
+- **TV movement.** When you cast, the Playing on TV panel has its own movement slider. It shows the step that suits your TV as *recommended* and turns red when a step is too much for it.
+
 ## 1.3.15
 - **The progress bar moves.** While a song plays, the squiggly part you've already heard flows gently towards the dot, with wider, calmer waves. It rests when you pause, when a menu, full screen or the lyrics cover it, and on Battery Saver.
 - **Glass blur.** With Background style set to Glass, a new slider sets how blurred the cover is, from clear to very soft. The TV uses the same setting when you cast.

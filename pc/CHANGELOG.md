@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.7
+- **Background movement.** A new slider in Settings sets how much the background moves, in 7 steps from *Still* to *Wild*.
+- **Glass blur.** With Background style set to Glass, a new slider sets how blurred the cover is, from clear to very soft. The TV uses the same setting when you cast.
+- **TV movement.** When you cast, the Playing on TV panel (click the cast button) has a movement slider for the TV. It shows the step that suits your TV as *recommended* and turns red when a step is too much for it.
+
 ## 1.3.6
 - **The TV follows your background style.** Casting from the PC now uses Settings → Background style on the TV too: *Flowing colours*, or *Glass* (the song's cover blurred and still). Changing it while casting switches the TV straight away.
 
