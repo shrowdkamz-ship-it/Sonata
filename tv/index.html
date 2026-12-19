@@ -48,7 +48,12 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 :root.perf #lyl p{transition:color .4s,transform .4s,opacity .4s}
 :root.perf.t-light #lyl p{transition:color .3s,opacity .3s}
 :root.perf.t-light #lyl p.on{transform:none}
-:root.perf #bar-fill,:root.perf .bar i{transform-origin:0 50%}
+:root.perf #bar-fill,:root.perf .bar i{transform-origin:0 50%;will-change:transform}
+/* the dot slides with transform (no redraw); it used to move by "left", which made the TV redraw around it every step */
+:root.perf .bar b{left:0;will-change:transform}
+/* Glass: line changes without colour fades. A colour fade redraws the big lyrics text for every frame of it;
+   now the colour switches at once (one redraw) and only cheap fades and the slide are animated. */
+:root.perf.glass #lyl p{transition:opacity .35s}
 #shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,14,.3),rgba(10,10,14,.58));will-change:transform;transform:translateZ(0)}
 .brand{position:absolute;left:120px;top:64px;display:flex;align-items:center;gap:14px;opacity:.75;font-size:26px;font-weight:800}
 .cover{border-radius:40px;background:#2a2b33 center/cover;box-shadow:0 40px 120px rgba(0,0,0,.45)}
@@ -224,7 +229,7 @@ function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0)+lead;const L=
 let fLast={tc:'',td:'',p:-1,pl:null};
 function frameLite(c){const p=c.d?Math.min(1,c.t/c.d):0,tc=fmt(c.t),td=fmt(c.d);
  if(tc!==fLast.tc){fLast.tc=tc;$$('.tc').forEach(e=>e.textContent=tc)}if(td!==fLast.td){fLast.td=td;$$('.td').forEach(e=>e.textContent=td)}
- const q=Math.round(p*1000);if(q!==fLast.p){fLast.p=q;$$('.bar i').forEach(e=>{e.style.width='100%';e.style.transform=`scaleX(${p})`});$$('.bar b').forEach(e=>e.style.left=p*100+'%')}
+ const q=Math.round(p*1000);if(q!==fLast.p){fLast.p=q;$$('.bar i').forEach(e=>{e.style.width='100%';e.style.transform=`scaleX(${p})`});$$('.bar b').forEach(e=>{const w=e.parentNode.offsetWidth;e.style.left='0';e.style.transform=`translateX(${(p*w).toFixed(1)}px)`})}
  if(c.playing!==fLast.pl){fLast.pl=c.playing;const pp=$('#tvpp');if(pp)pp.classList.toggle('off',!c.playing)}lyTick(c.t)}
 function frame(now){perfTick(now);const c=clock();if(song&&PERF){frameLite(c);requestAnimationFrame(frame);return}if(song){const p=c.d?Math.min(1,c.t/c.d):0;$$('.tc').forEach(e=>e.textContent=fmt(c.t));$$('.td').forEach(e=>e.textContent=fmt(c.d));
  $$('.bar i').forEach(e=>e.style.width=p*100+'%');{const pp=$('#tvpp');if(pp)pp.classList.toggle('off',!c.playing)}$$('.bar b').forEach(e=>e.style.left=p*100+'%');lyTick(c.t)}requestAnimationFrame(frame)}
