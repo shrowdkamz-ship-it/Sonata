@@ -2,6 +2,13 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.20
+- **Tidier casting screen.** While casting, the player shows only the TV volume, with a small options button next to it. That button opens Playing on TV, which has Lyrics on TV, TV movement, Lyrics timing and Stop.
+- **TV colours that really move.** At Vivid and Wild the colours on the TV now drift, swell and blend like on your phone, instead of one picture sliding around. Lower steps stay as before.
+- **Smoother Glass on the TV.** The blurred cover no longer gets redrawn every time a lyric line moves.
+- On Glass, the TV movement setting is replaced by a short note, since Glass holds still on the TV.
+- The "Stop playing on TV" button sits level with "Close" again.
+
 ## 1.3.19
 - **The big cover is back.** The title, artist and the buttons under them are a little smaller instead, so the progress bar and everything below it still fit.
 - **No more flickering lists.** The Play on TV list no longer looks like it keeps refreshing while it searches. The same fix covers people nearby, Jam and sending songs or lyrics: the list only changes when something new is found, and stays where you scrolled.
