@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.17
+- **Flowing / Glass switch on the player.** A small switch under the play button changes the background style in one tap, no trip to Settings needed. It changes the TV too when you cast, and stays in step with Settings.
+
 ## 1.3.16
 - **Background movement.** A new slider in Settings sets how much the background moves, in 7 steps from *Still* to *Wild*. Lower steps are calmer and lighter on the battery.
 - **Measure on this phone.** Settings → Measure on this phone tries every step for a few seconds and shows how smoothly your phone draws it and how much battery it costs. It then marks the step that suits your phone best (recommended), and steps it can't handle well turn red.
