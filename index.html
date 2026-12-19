@@ -1447,10 +1447,12 @@ function flowMeasure(){if(BS()){toast('Turn off Battery Saver first: it holds th
  if(!flowW){toast("This phone draws the background the slow way, so it can't be measured");return}if(cur<0){toast('Play a song first');return}
  const b0=NATIVE?batNow():null,plug=b0&&b0.plug;
  sheet({title:'Measure on this phone',sub:'Sonata tries each movement step for about 20 seconds (about 3 minutes in all), with the player showing, and measures it.',
-  html:`<ul class="bsl"><li><b>Unplug the charger</b>${plug?' <span style="color:#ff6b6b">(it\'s plugged in now)</span>':''}: the battery numbers only mean something on battery.</li><li><b>Keep the screen on</b> and don't touch the phone until it's done.</li><li>Wi-Fi gives steadier numbers than mobile data.</li><li>Music keeps playing. Your own setting comes back afterwards.</li></ul><div class="row2" style="gap:12px"><button class="bt" id="fmc" style="flex:1">Cancel</button><button class="bt m" id="fmo" style="flex:1;background:var(--ac);color:var(--bg);box-shadow:none">Start</button></div>`,
+  html:`<ul class="bsl"><li><b>Unplug the charger</b>${plug?' <span style="color:#ff6b6b">(it\'s plugged in now)</span>':''}: the battery numbers only mean something on battery.</li><li><b>Keep the screen on</b> and don't touch the phone until it's done.</li><li>Wi-Fi gives steadier numbers than mobile data.</li><li>The screen stays on by itself, so you don\u2019t need to touch it.</li><li>Music keeps playing. Your own setting comes back afterwards.</li></ul><div class="row2" style="gap:12px"><button class="bt" id="fmc" style="flex:1">Cancel</button><button class="bt m" id="fmo" style="flex:1;background:var(--ac);color:var(--bg);box-shadow:none">Start</button></div>`,
   init:el=>{el.querySelector('#fmc').onclick=closeSheet;el.querySelector('#fmo').onclick=()=>{closeSheet();flowMeasureRun()}}})}
 async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promise(r=>setTimeout(r,ms));let stop=false;
  show('pl');if(au.paused)tog();
+ // keep the screen on while measuring: a touch would disturb the numbers, and a screen turning off would end the test
+ const awake=on=>{try{if(NATIVE&&SN.keepOn&&!FS)SN.keepOn(on)}catch{}};awake(true);
  const bar=document.createElement('div');bar.id='fmbar';bar.style.cssText='position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 12px);z-index:80;padding:12px 16px;border-radius:18px;background:rgba(20,18,30,.82);color:#fff;font-size:14px;font-weight:700;display:flex;gap:12px;align-items:center';
  bar.innerHTML='<span id="fmt" style="flex:1">Getting ready…</span><button style="border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:6px 12px;font:inherit">Stop</button>';document.body.appendChild(bar);bar.querySelector('button').onclick=()=>{stop=true};
  const ask=()=>new Promise(r=>{flowStatCb=st=>{flowStatCb=null;r(st)};flowW.postMessage({stat:1});setTimeout(()=>{if(flowStatCb){flowStatCb=null;r({f:0,b:0})}},1500)});
@@ -1466,7 +1468,7 @@ async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promis
    // middle value and typical jump (median absolute deviation): a few wild readings can't drag them around
    ma=med(ms);sd=1.4826*med(ms.map(v=>Math.abs(v-ma)).sort((a,b)=>a-b))}
   res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,sd,want:FLV[lv].step?1000/FLV[lv].step:0})}
- bar.remove();cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<plan.length){toast('Measuring stopped');return}
+ bar.remove();awake(false);cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<plan.length){toast('Measuring stopped');return}
  const b1=NATIVE?batNow():null,cap=b1&&b1.cnt>0&&b1.pct>0?b1.cnt/1000/(b1.pct/100):0,charging=!!(b1&&b1.plug),
   s0=res[0],s1=res[res.length-1],hasBat=!charging&&res.every(r=>r.ma!=null&&r.ma>0),
   spread=hasBat?Math.max(...res.map(r=>r.sd||0)):0,
