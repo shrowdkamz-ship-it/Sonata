@@ -80,10 +80,11 @@ button:focus-visible{outline:2px solid #c9c2ff;outline-offset:3px}
 #pl,#ly,#qp{overflow-x:hidden;overscroll-behavior:contain}
 #pl .top{display:flex;justify-content:space-between;align-items:center}
 #pl .top .g{width:44px;height:44px}
-#pl .big{width:min(290px,72vw);aspect-ratio:1;margin:22px auto 0;border-radius:40px;box-shadow:0 0 90px 22px var(--gl)}
+/* the cover gives up size on shorter screens, so the progress bar and buttons always fit */
+#pl .big{width:clamp(140px,calc(100dvh - 560px),min(290px,72vw));flex-shrink:0;aspect-ratio:1;margin:22px auto 0;border-radius:40px;box-shadow:0 0 90px 22px var(--gl)}
 #pl h3{font-size:26px;line-height:1.15;margin:26px 0 0;font-weight:800}
 #pl .ar{color:var(--mu);margin-top:2px}
-#sk{width:100%;height:30px;margin-top:14px;touch-action:none;cursor:pointer;display:block}
+#sk{flex-shrink:0;width:100%;height:30px;margin-top:14px;touch-action:none;cursor:pointer;display:block}
 #w1{animation:skw 1.85s steps(40) infinite;animation-play-state:paused}
 #pl.playing #w1{animation-play-state:running}
 /* the wave rests whenever something covers the player (a menu, full screen, lyrics), so it never competes with them;
@@ -211,7 +212,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #azt{position:absolute;right:2px;top:0;width:32px;height:44px;border-radius:16px;background:color-mix(in srgb,var(--tx) 22%,transparent);display:grid;place-items:center;color:var(--tx)}
 #azb{position:absolute;right:46px;top:-6px;width:56px;height:56px;border-radius:50%;background:var(--mn);color:var(--ac);display:grid;place-items:center;font-size:26px;font-weight:800}
 .hb.on{color:#ff7a9c}.hb.on svg{fill:currentColor}
-.bgsw{align-self:center;display:flex;gap:2px;margin-top:18px;padding:3px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.bgsw{flex-shrink:0;align-self:center;display:flex;gap:2px;margin-top:18px;padding:3px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
 .bgsw button{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;color:rgba(255,255,255,.62);font-weight:700;font-size:13px;transition:background .25s,color .25s}
 .bgsw button[aria-checked=true]{background:rgba(255,255,255,.2);color:#fff}
 .lyb{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mu);font-weight:700;font-size:13px;width:100%}
