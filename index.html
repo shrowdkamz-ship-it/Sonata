@@ -1467,27 +1467,32 @@ async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promis
   let ma=null,sd=null;if(bc.length>=6){const big=bc.reduce((a,b)=>a+b,0)/bc.length>10000,ms=bc.map(v=>big?v/1000:v).sort((a,b)=>a-b),med=a=>{const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2};
    // middle value and typical jump (median absolute deviation): a few wild readings can't drag them around
    ma=med(ms);sd=1.4826*med(ms.map(v=>Math.abs(v-ma)).sort((a,b)=>a-b))}
-  res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,sd,want:FLV[lv].step?1000/FLV[lv].step:0})}
+  res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,sd,n:bc.length,want:FLV[lv].step?1000/FLV[lv].step:0})}
  bar.remove();awake(false);cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<plan.length){toast('Measuring stopped');return}
  const b1=NATIVE?batNow():null,cap=b1&&b1.cnt>0&&b1.pct>0?b1.cnt/1000/(b1.pct/100):0,charging=!!(b1&&b1.plug),
   s0=res[0],s1=res[res.length-1],hasBat=!charging&&res.every(r=>r.ma!=null&&r.ma>0),
-  spread=hasBat?Math.max(...res.map(r=>r.sd||0)):0,
-  // if the first Still reading is far off the last one, the phone was still busy at the start: trust the last one alone
-  odd=hasBat&&Math.abs(s0.ma-s1.ma)>Math.max(3*spread,40),
+  // how sure each step's middle value is: single readings jump a lot, but the middle of many readings is much steadier
+  se=r=>1.25*(r.sd||0)/Math.sqrt(Math.max(r.n||1,1)),
+  // if the first Still is far above the last one, the phone was still busy at the start: trust the last one alone
+  odd=hasBat&&s0.ma-s1.ma>Math.max(3*Math.hypot(se(s0),se(s1)),40),
   // otherwise the Still level is drawn as a line from the first to the last measurement, which takes out slow drift
   baseAt=i=>odd?s1.ma:s0.ma+(s1.ma-s0.ma)*i/(res.length-1),
-  noise=hasBat?(odd?spread:Math.max(spread,Math.abs(s0.ma-s1.ma)/2))*1.5+5:0,
-  rows=res.slice(0,7);
- rows.forEach((r,i)=>{r.smooth=r.lv===1||r.fps>=r.want*.85;if(!hasBat)return;r.extra=r.ma-baseAt(i);r.real=r.lv!==1&&r.extra>noise;r.ph=cap?r.extra/cap*100:null});
+  seB=odd?se(s1):Math.hypot(se(s0),se(s1))/2,
+  // a difference counts as real only when it's bigger than about twice the combined uncertainty
+  unc=r=>2*Math.hypot(se(r),seB)+5,
+  rows=res.slice(0,7),noise=hasBat?Math.max(...rows.slice(1).map(unc)):0;
+ rows.forEach((r,i)=>{r.smooth=r.lv===1||r.fps>=r.want*.85;if(!hasBat)return;r.extra=r.ma-baseAt(i);r.real=r.lv!==1&&r.extra>unc(r);r.ph=cap?r.extra/cap*100:null});
  const base=hasBat?baseAt(0):0,fine=hasBat&&noise<=80;
  let rec=1,max=1;rows.forEach(r=>{if(r.lv===1)return;if(r.smooth&&r.busy<=10)max=r.lv;
   // a step's battery cost only counts when it is bigger than the readings' jumpiness; then it must stay small (≤ ~2.5%/h)
-  const cheap=fine?(!r.real||(r.ph!=null?r.ph<=2.5:r.extra<=80)):r.lv<=4;if(r.smooth&&r.busy<=6&&cheap)rec=r.lv});rec=Math.min(rec,max);
+  // with good battery numbers: cheap means no real extra cost, or a small one (≤ ~2.5% an hour).
+  // Without them: go by the drawing work alone, keeping it light (≤ 3% of a core) and leaving Wild as the person's own choice
+  const cheap=fine?(!r.real||(r.ph!=null?r.ph<=2.5:r.extra<=80)):(r.busy<=3&&r.lv<=6);if(r.smooth&&r.busy<=6&&cheap)rec=r.lv});rec=Math.min(rec,max);
  cfg.flowCap={rec,max,at:Date.now()};saveCfg();flowLvUI();$('#v-flowm').textContent='Measured · recommended: '+FLV[rec].n;
  const bat=r=>{if(!hasBat)return'—';if(r.lv===1)return Math.round(odd?s1.ma:base)+' mA';const d=Math.round(r.extra),t=(d>=0?'+':'−')+Math.abs(d)+' mA';
   return r.real?t+(r.ph!=null?'<br><span style="opacity:.7">≈ +'+r.ph.toFixed(1)+'%/h</span>':''):'<span style="opacity:.6">'+t+'<br>too small to tell</span>'};
  const row=r=>`<tr${r.lv>max?' style="color:#ff6b6b"':''}><td>${FLV[r.lv].n}${r.lv===rec?' ✓':''}</td><td>${r.lv===1?'—':Math.round(r.fps)+'/'+Math.round(r.want)}</td><td>${r.busy.toFixed(1)}%</td><td>${bat(r)}</td></tr>`;
- const sub=hasBat?`Battery is compared to Still (measured at the start and the end). The readings on this phone jump by about ±${Math.round(noise)} mA, so smaller differences are marked "too small to tell".`+(fine?'':' That\u2019s too jumpy to judge battery, so the recommendation plays it safe.')
+ const sub=hasBat?`Battery is compared to Still (measured at the start and the end). Differences smaller than about ±${Math.round(noise)} mA can\u2019t be told apart from the phone\u2019s own ups and downs, so they\u2019re marked "too small to tell".`+(fine?'':' Battery can\u2019t be judged closely on this phone, so the recommendation goes by the drawing work.')
   :'This phone didn\u2019t give battery readings'+(charging?' (it was charging)':'')+', so only the drawing work is shown.';
  sheet({title:'Your phone, step by step',sub:sub+' ✓ marks the step that suits this phone best; red means more than it handles well.',
   html:`<table class="fmt"><tr><th>Step</th><th>Pictures /s</th><th>Busy</th><th>Battery</th></tr>${rows.map(row).join('')}</table><p class="mu" style="font-size:12px;margin:10px 4px 0">"Pictures /s" is how many it drew out of how many it aimed for. "Busy" is how much of one processor core the drawing took. For steadier battery numbers, use Wi-Fi (not mobile data) and keep the brightness fixed.</p>`,
