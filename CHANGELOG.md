@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.18
+- **The progress bar is back for every song.** Since 1.3.17 it could vanish on some songs (often ones with long titles), because the new Flowing / Glass switch made the player a little too tall. Now the cover gets slightly smaller on shorter screens instead, so the progress bar and buttons always fit.
+
 ## 1.3.17
 - **Flowing / Glass switch on the player.** A small switch under the play button changes the background style in one tap, no trip to Settings needed. It changes the TV too when you cast, and stays in step with Settings.
 
