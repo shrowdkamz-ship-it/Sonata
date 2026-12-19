@@ -211,6 +211,9 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #azt{position:absolute;right:2px;top:0;width:32px;height:44px;border-radius:16px;background:color-mix(in srgb,var(--tx) 22%,transparent);display:grid;place-items:center;color:var(--tx)}
 #azb{position:absolute;right:46px;top:-6px;width:56px;height:56px;border-radius:50%;background:var(--mn);color:var(--ac);display:grid;place-items:center;font-size:26px;font-weight:800}
 .hb.on{color:#ff7a9c}.hb.on svg{fill:currentColor}
+.bgsw{align-self:center;display:flex;gap:2px;margin-top:18px;padding:3px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.bgsw button{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;color:rgba(255,255,255,.62);font-weight:700;font-size:13px;transition:background .25s,color .25s}
+.bgsw button[aria-checked=true]{background:rgba(255,255,255,.2);color:#fff}
 .lyb{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mu);font-weight:700;font-size:13px;width:100%}
 #ly{z-index:40;background:var(--cb);display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom),20px)}
 .lyh{display:flex;align-items:center;gap:14px}
@@ -695,6 +698,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 <button class="g" id="nx" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M5 6v12l9-6z"/></svg></button>
 <button class="g n" id="rp" aria-label="Repeat: off"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg></button>
 </div>
+<div class="bgsw" id="bgsw" role="radiogroup" aria-label="Background style"><button data-k="flow" role="radio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9c3-3 6 3 9 0s6-3 9 0M3 15c3-3 6 3 9 0s6-3 9 0"/></svg>Flowing</button><button data-k="glass" role="radio"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 15l7-7M12 17l5-5"/></svg>Glass</button></div>
 <div id="tvx" hidden><div class="tvvol"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/></svg><label><span>TV</span><input type="range" id="tvv" min="0" max="1" step="0.02" value="0.5" aria-label="TV volume"></label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></div><div class="tvvol tvmv"><span class="tvmk">TV movement</span><input type="range" id="tvmv" class="tvmvs" min="1" max="7" step="1" value="4" aria-label="How much the TV background moves"><b id="tvmvl" class="tvmvl">Normal</b></div><div class="tvbt"><button id="tvly" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Lyrics on TV</button><button id="tvstop"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 9l6 4M15 9l-6 4"/></svg>Stop on TV</button></div></div>
 <button class="lyb" id="lyb"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>Swipe up for lyrics</button>
 </section>
@@ -1417,9 +1421,13 @@ $('#i-bsave').onchange=e=>{
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet();flowLvUI()}
 $('#i-flowlv').oninput=e=>{cfg.flowlv=+e.target.value;flowLvUI();flowLvSend();flowSent='';flowStillK='';try{flowKick()}catch{}};$('#i-flowlv').onchange=()=>saveCfg();setTimeout(flowLvUI,0);;
 /* Background style: the cover's colours flowing (default), or the cover itself blurred behind glass. Both are drawn in the same small canvas. */
-const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow;gBlurUI()}
+const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow;gBlurUI();try{bgswUI()}catch{}}
 $('#i-gblur').oninput=e=>gBlurSet(+e.target.value);
-$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>{cfg.bgs=k;saveCfg();bgsLabel();gBlurUI();flowSent='';flowImgSet();try{flowKick()}catch{}try{const c=cs();if(c&&c.nid&&CAST&&CAST.st==='on')SN.castExtra(String(c.nid),JSON.stringify({tv:{t:'bgs',v:k}}))}catch{}}])});
+/* one place that switches the style: Settings and the Flowing / Glass switch on the player both use it */
+function bgsSet(k){if(k===(cfg.bgs||'flow'))return;cfg.bgs=k;saveCfg();bgsLabel();gBlurUI();flowSent='';flowImgSet();try{flowKick()}catch{}try{const c=cs();if(c&&c.nid&&CAST&&CAST.st==='on')SN.castExtra(String(c.nid),JSON.stringify({tv:{t:'bgs',v:k,b:gBlur()}}))}catch{}}
+function bgswUI(){const w=$('#bgsw');if(w)w.hidden=cfg.flow===false;document.querySelectorAll('#bgsw button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===(cfg.bgs==='glass'?'glass':'flow')))}
+document.querySelectorAll('#bgsw button').forEach(b=>b.onclick=()=>bgsSet(b.dataset.k));
+$('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>bgsSet(k)])});
 function flowSet(){document.documentElement.classList.toggle('flow',cfg.flow!==false);flowKick()}
 /* the flowing background: soft colour blobs on slow, never-quite-repeating paths.
    They're painted in a Worker (its own thread), so lyrics, scrolling and taps never wait for it.
@@ -1436,7 +1444,7 @@ let appAway=false; // Sonata is in the background (the app says so when you leav
 const FLV=[null,{n:'Still'},{n:'Very calm',spd:.3,amp:.55,step:100},{n:'Calm',spd:.55,amp:.8,step:80},{n:'Normal',spd:1,amp:1,step:62},{n:'Lively',spd:1.45,amp:1.2,step:50},{n:'Vivid',spd:2,amp:1.4,step:40},{n:'Wild',spd:2.7,amp:1.6,step:33}];
 function flowLv(){const v=Math.round(+cfg.flowlv);return v>=1&&v<=7?v:4}
 function flowLvSend(){const o=FLV[flowLv()];if(flowW&&o.spd)flowW.postMessage({lvl:{spd:o.spd,amp:o.amp,step:o.step}})}
-function flowLvUI(){const r=$('#r-flowlv');if(!r)return;r.hidden=cfg.flow===false;const m=$('#s-flowm');if(m)m.hidden=cfg.flow===false;const v=flowLv(),c=cfg.flowCap;$('#i-flowlv').value=v;
+function flowLvUI(){const r=$('#r-flowlv');if(!r)return;try{bgswUI()}catch{}r.hidden=cfg.flow===false;const m=$('#s-flowm');if(m)m.hidden=cfg.flow===false;const v=flowLv(),c=cfg.flowCap;$('#i-flowlv').value=v;
  const over=c&&v>c.max,el=$('#v-flowlv');el.innerHTML=esc(FLV[v].n)+(c&&v===c.rec?' <span style="color:var(--mu)">(recommended)</span>':'')+(over?' · too much for this phone':'');el.style.color=over?'#ff6b6b':''}
 /* ---------- Measure on this phone ----------
    Runs each movement step for a while with the player showing, and records: how many pictures it really drew, how long
