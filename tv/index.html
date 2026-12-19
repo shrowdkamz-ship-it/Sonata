@@ -163,8 +163,7 @@ function tierSet(t){const was=TIER;TIER=t;R0.classList.remove('t-light','t-norma
 let MV=0;const MVD=[0,0,60,40,25,18,13,9],MVD2=[0,0,0,0,0,0,12,8];
 function mvApply(){const a=$('#bgc'),b=$('#bgc2');if(!a||!b)return;if(!MV){a.style.animation=b.style.cssText='';return}
  a.style.animation=MV===1?'none':`pd ${MVD[MV]}s ease-in-out infinite alternate`;
- // Vivid and Wild: no second layer (that made lyrics stutter); instead the colours themselves move, like on the phone
- b.style.cssText='display:none';liveSet()}
+ b.style.cssText=MV>=6?`display:block;opacity:.5;transform:scale(-1.3,-1.3);animation:pe ${MVD2[MV]}s ease-in-out infinite alternate`:'display:none'}
 function perfOn(){if(PERF)return;PERF=true;R0.classList.add('perf');
  // a hint before measuring: very old graphics chips start in light mode
  let gpu='';try{const g=document.createElement('canvas').getContext('webgl'),e=g&&g.getExtension('WEBGL_debug_renderer_info');gpu=e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''}catch{}
@@ -172,25 +171,8 @@ function perfOn(){if(PERF)return;PERF=true;R0.classList.add('perf');
  tierSet(m?m[1]:(/Mali-4|Mali-T6|PowerVR SGX|Adreno \(TM\) 3/i.test(gpu)?'light':'normal'));if(m)tierLock=true;
  bgDraw();lyIdx=-1}
 // paint the clouds once into the tiny canvases (only when the colours change)
-/* ---------- Live colours (Vivid and Wild, chosen on the phone): like the phone, the colour clouds drift, stretch and
-   blend, redrawn many times a second. Only the tiny 96x54 picture is redrawn and the TV stretches it, so it stays light;
-   one layer only. Vivid redraws 20 times a second, Wild 30, with bigger, faster moves. ---------- */
-let LV={cols:null,base:'#15121f',on:false,raf:0,last:0,t:0};
-const LIVE={6:{fps:20,spd:.55,amp:.16},7:{fps:30,spd:.85,amp:.22}};
-const LB=[[.2,.2,0,.38,.13,.71],[.82,.3,1,.36,.17,.53],[.26,.68,2,.36,.11,.83],[.78,.82,3,.38,.19,.61],[.52,.48,1,.28,.23,.47],[.1,.92,0,.3,.15,.91],[.92,.6,2,.3,.21,.67]];
-function liveSet(){const want=PERF&&MV>=6&&!R0.classList.contains('glass')&&!document.hidden;if(want===LV.on)return;LV.on=want;cancelAnimationFrame(LV.raf);LV.last=0;if(want)LV.raf=requestAnimationFrame(liveTick);else bgDraw()}
-function liveTick(now){if(!LV.on)return;LV.raf=requestAnimationFrame(liveTick);const L=LIVE[MV]||LIVE[6];if(LV.last&&now-LV.last<1000/L.fps-2)return;
- const dt=LV.last?Math.min(now-LV.last,200):0;LV.last=now;LV.t+=dt/1000*L.spd;liveDraw(L)}
-function liveDraw(L){const cv=document.getElementById('bgc');if(!cv||!LV.cols)return;const x=cv.getContext('2d'),W=cv.width,H=cv.height,t=LV.t,c=LV.cols;
- x.fillStyle=LV.base;x.fillRect(0,0,W,H);
- for(let i=0;i<LB.length;i++){const[cx,cy,k,r,f1,f2]=LB[i],ph=i*1.7,
-  px=(cx+L.amp*Math.sin(t*f1*6.28+ph)+L.amp*.5*Math.sin(t*f2*6.28+ph*2))*W,py=(cy+L.amp*Math.cos(t*f2*6.28+ph)+L.amp*.5*Math.sin(t*f1*6.28+ph*1.3))*H,
-  rr=r*W*(1+.25*Math.sin(t*(f1+f2)*6.28+ph));
-  const g=x.createRadialGradient(px,py,0,px,py,rr);g.addColorStop(0,c[k]);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}}
-document.addEventListener('visibilitychange',liveSet);
 function bgDraw(){if(!PERF)return;const st=getComputedStyle(R0),cl=R0.classList.contains('clouds'),
  cols=(cl?['--k1','--k2','--k3','--k4']:['--c1','--c2','--c3','--c1']).map(v=>st.getPropertyValue(v).trim()||'#444'),base=cl?(st.getPropertyValue('--kb').trim()||'#15121f'):'#15121f';
- LV.cols=cols;LV.base=base;if(LV.on){liveDraw(LIVE[MV]||LIVE[6]);return}
  for(const id of ['bgc','bgc2']){const cv=document.getElementById(id);if(!cv)continue;const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.fillStyle=base;x.fillRect(0,0,W,H);
   [[.2,.2,0,.38],[.82,.3,1,.36],[.26,.68,2,.36],[.78,.82,3,.38],[.52,.48,1,.26],[.1,.92,0,.3],[.92,.6,2,.28]].forEach(([cx,cy,k,r])=>{const g=x.createRadialGradient(cx*W,cy*H,0,cx*W,cy*H,r*W);
    g.addColorStop(0,cols[k]);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)})}}
@@ -280,7 +262,7 @@ if(!DEMO){
    if(P.got>=P.n){const full=P.a.join('');delete artParts[d.k];if(/^data:image\/(jpeg|png);base64,/.test(full)){const im=new Image();im.onload=()=>{song.art=full;song.sharp=true;$$('.cover').forEach(e=>e.style.backgroundImage=`url("${full}")`)};im.src=full}}}
   else if(d.t==='clouds'){clouds(d.colors,d.base)}
   else if(d.t==='mv'){MV=Math.max(0,Math.min(7,Math.round(+d.lv)||0));mvApply();tellSize()}
-  else if(d.t==='bgs'){R0.classList.toggle('glass',d.v==='glass');setTimeout(liveSet,0);if(d.b!=null&&isFinite(+d.b))glassB=Math.max(0,Math.min(100,+d.b));glassDraw(true)}
+  else if(d.t==='bgs'){R0.classList.toggle('glass',d.v==='glass');if(d.b!=null&&isFinite(+d.b))glassB=Math.max(0,Math.min(100,+d.b));glassDraw(true)}
   else if(d.t==='perf'){perfOn()}
   else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
  ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
