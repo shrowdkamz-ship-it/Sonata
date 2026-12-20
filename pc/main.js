@@ -389,8 +389,11 @@ function bubSide() {
   const p = bubHome(), a = bubArea(p.x, p.y);
   return p.x + BUB.w / 2 < a.x + a.width / 2 ? 'left' : 'right';
 }
+let bubPosAt = 0;
 function bubSend(extra) {
-  if (bub && !bub.isDestroyed()) bub.webContents.send('bub:state', { ...bubSt, mode: bubMode, side: bubSide(), ...(extra || {}) });
+  // the position is brought up to date for the time that passed since Sonata last sent it (e.g. while the bubble was hidden)
+  const pos = bubSt.playing && bubPosAt ? (bubSt.pos || 0) + (Date.now() - bubPosAt) / 1000 * (bubSt.rate || 1) : bubSt.pos;
+  if (bub && !bub.isDestroyed()) bub.webContents.send('bub:state', { ...bubSt, pos, mode: bubMode, side: bubSide(), ...(extra || {}) });
 }
 // Windows can refuse to make a non-resizable window smaller (bar back to bubble): allow it for a moment.
 // The shape keeps clicks only on what you can see, so a too-wide window never blocks what's behind it.
@@ -580,6 +583,11 @@ function bubbleWire() {
     if ('cover' in st) clean.cover = typeof st.cover === 'string' && /^data:image\/(jpeg|png);base64,/.test(st.cover) && st.cover.length < 200000 ? st.cover : '';
     for (const k of ['has', 'playing', 'liked', 'off', 'shuf']) if (k in st) clean[k] = !!st[k];
     for (const k of ['pos', 'dur']) if (k in st) clean[k] = Math.max(0, +st[k] || 0);
+    if ('pos' in clean) bubPosAt = Date.now();
+    if ('rate' in st) clean.rate = Math.min(4, Math.max(0.25, +st.rate || 1));
+    if ('lyo' in st) clean.lyo = Math.max(-30, Math.min(30, +st.lyo || 0));
+    // the song's timed lyrics (time, line), so the bubble keeps them in step on its own clock
+    if ('lys' in st) clean.lys = Array.isArray(st.lys) ? st.lys.slice(0, 2000).map(x => [Math.max(0, +(x && x[0]) || 0), String((x && x[1]) || '').slice(0, 300)]) : null;
     if ('playing' in clean && clean.playing !== bubSt.playing) bubQuietSince = clean.playing ? 0 : Date.now();
     bubSt = { ...bubSt, ...clean };
     bubAwake();

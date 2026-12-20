@@ -33,7 +33,7 @@ body.bar #b{display:none}body.bar #bar{display:flex}
 #tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:grab}
 #tx div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #t{font-size:15px;font-weight:800}#a{font-size:12.5px;font-weight:600;color:#a3a5ad}
-#tx #l{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.28;margin-top:1px;font-size:13px;font-weight:700;color:var(--ac);transition:opacity .25s}/* long lyric lines get a second line */#l.out{opacity:0}
+#tx #l{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.28;margin-top:1px;font-size:13px;font-weight:700;color:var(--ac);transition:opacity .12s}/* long lyric lines get a second line */#l.out{opacity:0}
 #ct{display:flex;align-items:center;gap:2px;flex:none}
 #ct button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
 #ct button:hover{background:rgba(255,255,255,.1)}
@@ -83,7 +83,12 @@ body.playing #bg{animation-play-state:running}
 const $=s=>document.querySelector(s);
 let st={},lineNow='',art='';
 const PLAY='M8 5v14l11-7z',PAUSE='M6 5h4v14H6zM14 5h4v14h-4z';
-function frac(){if(!st.dur)return 0;const p=st.pos+(st.playing?(Date.now()-st.at)/1000:0);return Math.max(0,Math.min(1,p/st.dur))}
+function posNow(){return (st.pos||0)+(st.playing?(Date.now()-st.at)/1000*(st.rate||1):0)}
+function frac(){if(!st.dur)return 0;return Math.max(0,Math.min(1,posNow()/st.dur))}
+/* timed lyrics: the bubble picks the line itself from the song's position and your sync offset, every frame,
+   so it changes on the beat like the app. The new line is started a moment early to cover its short fade. */
+function lineSet(ln){if(ln===lineNow)return;lineNow=ln;const l=$('#l');l.classList.add('out');setTimeout(()=>{if(lineNow===ln){l.textContent=ln;l.classList.remove('out')}},120)}
+function lyTick(){const L=st.lys;if(!L||!L.length)return;const t=posNow()+(st.lyo||0)+.12;let k=-1;for(let j=0;j<L.length;j++){if(L[j][0]<=t)k=j;else break}lineSet(k>=0?L[k][1]:'')}
 let seekF=null,hoverF=null;
 const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 /* the same squiggly line as Sonata's own progress bar: wavy where you've listened, flat for the rest */
@@ -92,7 +97,7 @@ const fmt=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(
 let pgW=0,pgX=-1;function pgDraw(f){const svg=$('#pg svg'),W=svg.clientWidth;if(!W)return;
  if(W!==pgW){pgW=W;svg.setAttribute('viewBox',`0 0 ${W} 14`);$('#pw1').setAttribute('d','M3 7q5 -3.5 10 0'+'t10 0'.repeat(Math.ceil(W/10)))}
  const x=Math.round((3+f*(W-6))*4)/4;if(x===pgX)return;pgX=x;$('#pgr').setAttribute('width',x);$('#pw2').setAttribute('d','M'+x+' 7H'+(W-3));$('#pth').setAttribute('cx',x)}
-function tick(){const f=seekF!=null?seekF:frac();$('#ring').setAttribute('stroke-dashoffset',String(194.8*(1-f)));pgDraw(f);
+function tick(){lyTick();const f=seekF!=null?seekF:frac();$('#ring').setAttribute('stroke-dashoffset',String(194.8*(1-f)));pgDraw(f);
  const lab=seekF!=null?seekF:hoverF;if(lab!=null&&st.dur){const u=$('#pg u');u.textContent=fmt(lab*st.dur);u.style.left=(Math.min(.94,Math.max(.06,lab))*100)+'%'}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 Bub.on(s=>{const{pop,...rest}=s;st={...st,...rest,at:s.pos!=null?Date.now():st.at};
@@ -102,7 +107,7 @@ Bub.on(s=>{const{pop,...rest}=s;st={...st,...rest,at:s.pos!=null?Date.now():st.a
  document.body.classList.toggle('playing',!!st.playing);$('#b').classList.toggle('paused',!st.playing);$('#b').classList.toggle('playing',!!st.playing);
  $('#sh').classList.toggle('on',!!st.shuf);$('#sh').setAttribute('aria-pressed',st.shuf?'true':'false');
  $('#t').textContent=st.title||'';$('#a').textContent=st.artist||'';
- const ln=st.line||'';if(ln!==lineNow){lineNow=ln;const l=$('#l');l.classList.add('out');setTimeout(()=>{l.textContent=ln;l.classList.remove('out')},180)}
+ if(!st.lys||!st.lys.length)lineSet(st.line||'');
  if(st.cover!==undefined&&st.cover!==art){art=st.cover||'';$('#cv').style.backgroundImage=art?`url("${art}")`:'';$('#cv').classList.toggle('has',!!art);document.body.style.setProperty('--art',art?`url("${art}")`:'none');document.body.classList.toggle('cov',!!art);$('#b').classList.toggle('cov',!!art)}
  $('#lk').classList.toggle('on',!!st.liked);$('#lk').setAttribute('aria-label',st.liked?'Liked':'Like');
  $('#pi').innerHTML=`<path d="${st.playing?PAUSE:PLAY}"/>`;$('#pp').setAttribute('aria-label',st.playing?'Pause':'Play');

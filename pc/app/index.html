@@ -2678,10 +2678,17 @@ if(PC&&PC.bubble){let last={},coverKey='';
  const lineAt=()=>{const s=cs(),L=s&&(LY[s.path]||(cl===LY[s.path]?cl:null));if(!L||!L.s||!L.s.length)return'';const t=au.currentTime+(L.o||0);let k=-1;for(let j=0;j<L.s.length;j++){if(L.s[j][0]<=t)k=j;else break}return k>=0?String(L.s[k][1]||'').replace(/\s+/g,' ').trim():''};
  const feed=async()=>{const s=cs(),has=!!s&&cur>=0,st={has,off:cfg.bubble===false,playing:has&&!au.paused,title:s?s.title||'':'',artist:s?s.artist||'':'',liked:!!(s&&favs[s.path]),shuf:!!shuf,line:has?lineAt():'',ac:getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()};
   const out={};for(const k in st)if(st[k]!==last[k])out[k]=st[k];
-  const p=Math.round((au.currentTime||0)*10)/10,d=isFinite(au.duration)?Math.round(au.duration):0;if(Math.abs(p-(last.pos||0))>2||d!==last.dur||'playing' in out){out.pos=p;out.dur=d}
+  // position: sent whenever the bubble's own estimate (last position + time passed × speed) is off by more than a quarter second
+  const p=Math.round((au.currentTime||0)*100)/100,d=isFinite(au.duration)?Math.round(au.duration):0,rate=au.playbackRate||1,
+   est=(last.pos||0)+(last.playing&&last.at?(performance.now()-last.at)/1000*(last.rate||1):0);
+  if(Math.abs(p-est)>.25||d!==last.dur||'playing' in out||rate!==last.rate){out.pos=p;out.dur=d;out.rate=rate}
+  // the timed lyrics themselves, with your sync offset, so the bubble works out the line on its own clock, in step with the app
+  {const L=has&&(LY[s.path]||(cl===LY[s.path]?cl:null)),ok=L&&L.s&&L.s.length,k=ok?s.path+'|'+L.s.length+'|'+(L.s[0]&&L.s[0][0])+'|'+(L.s[L.s.length-1]&&L.s[L.s.length-1][0]):'';
+   if(k!==last.lyk){last.lyk=k;out.lys=ok?L.s.map(x=>[+x[0]||0,String(x[1]||'').replace(/\s+/g,' ').trim()]):null}
+   const o=ok?+(L.o||0):0;if(o!==last.lyo){last.lyo=o;out.lyo=o}}
   if(has&&s.path!==coverKey){coverKey=s.path;out.cover='';try{out.cover=await castArtData(s)||''}catch{}}
-  if(Object.keys(out).length){Object.assign(last,out,out.pos!=null?{pos:p}:{});PC.bubble.state(out)}};
- setInterval(feed,500);['play','pause','seeked'].forEach(ev=>A.forEach(el=>el.addEventListener(ev,()=>setTimeout(feed,30))));
+  if(Object.keys(out).length){const{lys,lyo,...keep}=out;Object.assign(last,keep,out.pos!=null?{pos:p,at:performance.now()}:{});PC.bubble.state(out)}};
+ setInterval(feed,500);['play','pause','seeked','ratechange'].forEach(ev=>A.forEach(el=>el.addEventListener(ev,()=>setTimeout(feed,30))));
  PC.bubble.on(c=>{if(c.startsWith('seek:')){const f=Math.min(1,Math.max(0,+c.slice(5)||0));if(cur>=0&&isFinite(au.duration)&&au.duration>0){au.currentTime=Math.min(au.duration-.25,f*au.duration);setTimeout(feed,60)}return}if(c==='toggle')$('#pb').click();else if(c==='next'){nxt(1);setTimeout(feed,80)}else if(c==='prev'){prev();setTimeout(feed,80)}else if(c==='like'){$('#hb').onclick();setTimeout(feed,60)}else if(c==='shuffle'){if(JAM){toast('Shuffle is off during a Jam');return}$('#sh').onclick();setTimeout(feed,60)}})}
 function pcLater(){if(!PC)return;if(cfg.space){try{audioGraph();SPC.set(cfg.space)}catch{}}spaceUI();$('#dksp').hidden=$('#npsp').hidden=$('#fssp').hidden=false;$('#r-space').hidden=false;
  $('#r-bub').hidden=false;$('#i-bub').checked=cfg.bubble!==false;$('#i-bub').onchange=e=>{cfg.bubble=!!e.target.checked;saveCfg();toast(cfg.bubble?'The bubble shows when Sonata is minimised':'No floating bubble')};
