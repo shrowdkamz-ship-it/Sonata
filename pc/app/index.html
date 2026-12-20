@@ -1401,7 +1401,7 @@ $('#i-flowlv').oninput=e=>{cfg.flowlv=+e.target.value;flowLvUI();flowLvSend();fl
 const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow;gBlurUI();try{bgswUI()}catch{}}
 $('#i-gblur').oninput=e=>gBlurSet(+e.target.value);
 /* one place that switches the style: Settings and the Flowing / Glass switch on the player both use it */
-function bgsSet(k){if(k===(cfg.bgs||'flow'))return;cfg.bgs=k;saveCfg();bgsLabel();plMem.clear();plGlK='';flowImgK='';{const s=cs();if(s)plGlass(s,cu(s))}flowImgSet();try{flowKick()}catch{}try{castClouds()}catch{}}
+function bgsSet(k){if(k===(cfg.bgs||'flow'))return;cfg.bgs=k;saveCfg();bgsLabel();plMem.clear();plGlK='';flowImgK=null;{const s=cs();if(s)plGlass(s,cu(s))}flowImgSet();try{flowKick()}catch{}try{castClouds()}catch{}}
 function bgswUI(){document.querySelectorAll('.bgsw').forEach(w=>w.hidden=cfg.flow===false);document.querySelectorAll('.bgsw button').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===(cfg.bgs==='glass'?'glass':'flow')))}
 document.querySelectorAll('.bgsw button').forEach(b=>b.onclick=()=>bgsSet(b.dataset.k));
 $('#s-bgs').onclick=()=>sheet({title:'Background style',sub:'What moves behind the player and the lyrics.',items:Object.entries(BGS).map(([k,v])=>[(k===(cfg.bgs||'flow')?'✓ ':'')+v,()=>bgsSet(k)])});
