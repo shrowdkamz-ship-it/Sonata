@@ -618,10 +618,12 @@ function bubbleWire() {
   ipcMain.on('bub:drag', (_e, phase, x, y) => {
     if (!bub || bub.isDestroyed()) return;
     const b = bub.getBounds();
-    if (phase === 'start') bubDrag = { dx: x - b.x, dy: y - b.y, moved: false };
+    if (phase === 'start') bubDrag = { dx: x - b.x, dy: y - b.y, w: bubMode === 'bubble' ? BUB.w : BAR.w, h: bubMode === 'bubble' ? BUB.h : BAR.h, moved: false };
     else if (phase === 'move' && bubDrag) {
       bubDrag.moved = true;
-      bub.setPosition(Math.round(x - bubDrag.dx), Math.round(y - bubDrag.dy));
+      // the size is given again with every move: on Windows with display scaling (125%, 150%) moving a window by
+      // position alone makes it grow a little each time, which stretched and cut off the expanded bubble while dragging
+      bub.setBounds({ x: Math.round(x - bubDrag.dx), y: Math.round(y - bubDrag.dy), width: bubDrag.w, height: bubDrag.h });
     } else if (phase === 'end' && bubDrag) {
       const moved = bubDrag.moved;
       bubDrag = null;
