@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.11
+- **Switching back to Flowing works again.** After picking Glass, the Flowing / Glass switch and Settings couldn't bring the flowing colours back.
+- **Bubble lyrics in step with the app.** The lyric line in the floating bubble no longer lags behind on some songs. It now follows the same timing as the app, including your own Sync lyrics changes, and changes right on the beat.
+
 ## 1.3.10
 - **Choose what playlists and Favorites do with only-when-picked songs.** A new chip under the playlist name (and at the top of Favorites) shows how many such songs are in it. Click it to pick: *Play*, *Skip this time* (until you leave, handy when other people are listening) or *Always skip*. Playlists start on Play, Favorites on Always skip, so nothing changes until you choose.
 - **Shuffle all no longer plays only-when-picked songs.** The same goes for clicking a song in your top songs.
