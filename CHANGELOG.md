@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.21
+- **Choose what playlists and Favorites do with only-when-picked songs.** A new chip under the playlist name (and at the top of Favorites) shows how many such songs are in it. Tap it to pick: *Play*, *Skip this time* (until you leave, handy when other people are listening) or *Always skip*. Playlists start on Play, Favorites on Always skip, so nothing changes until you choose.
+- **Shuffle all no longer plays only-when-picked songs.** The same goes for tapping a song in your top songs.
+
 ## 1.3.20
 - **Tidier casting screen.** While casting, the player shows only the TV volume, with a small options button next to it. That button opens Playing on TV, which has Lyrics on TV, TV movement, Lyrics timing and Stop.
 - **TV colours that really move.** At Vivid and Wild the colours on the TV now drift, swell and blend like on your phone, instead of one picture sliding around. Lower steps stay as before.

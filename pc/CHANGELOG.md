@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.10
+- **Choose what playlists and Favorites do with only-when-picked songs.** A new chip under the playlist name (and at the top of Favorites) shows how many such songs are in it. Click it to pick: *Play*, *Skip this time* (until you leave, handy when other people are listening) or *Always skip*. Playlists start on Play, Favorites on Always skip, so nothing changes until you choose.
+- **Shuffle all no longer plays only-when-picked songs.** The same goes for clicking a song in your top songs.
+
 ## 1.3.9
 - **No more flickering lists.** The Play on TV list no longer looks like it keeps refreshing while it searches. The same fix covers people nearby, Jam and sending: the list only changes when something new is found, and stays where you scrolled.
 
