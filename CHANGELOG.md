@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.1
+- **Replace clears the full-screen line too.** After you tap Replace on a song's lyrics, the line under the title in full screen goes away until you choose new lyrics.
+
 ## 1.4.0
 - **Lyrics under the title in full screen.** With the lyrics panel closed, full screen now shows the current line right under the song's title, like the PC's floating player. It follows the same timing as the full lyrics, including your own Sync lyrics changes. The top-right button still opens the full lyrics.
 
