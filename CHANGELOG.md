@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.2
+- **Replace really puts lyrics away.** After you tap Replace, that song's lyrics stay hidden everywhere: the lyrics view, full screen (the panel and the line under the title) and the TV. Opening or closing full screen no longer brings them back. Choose new lyrics, or tap *Keep the old lyrics*, to bring them back.
+
 ## 1.4.1
 - **Replace clears the full-screen line too.** After you tap Replace on a song's lyrics, the line under the title in full screen goes away until you choose new lyrics.
 
