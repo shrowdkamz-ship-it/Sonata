@@ -2,6 +2,9 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.0
+- **Lyrics under the title in full screen.** With the lyrics panel closed, full screen now shows the current line right under the song's title, like the PC's floating player. It follows the same timing as the full lyrics, including your own Sync lyrics changes. The top-right button still opens the full lyrics.
+
 ## 1.3.23
 - **Measure on this phone explains itself.** If the moving background can't run (animations turned off on the phone, Flowing background off, or an old Android System WebView), it now says why and what to change, instead of showing a red table.
 
