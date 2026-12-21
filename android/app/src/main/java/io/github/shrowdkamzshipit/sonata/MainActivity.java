@@ -76,7 +76,9 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3, REQ_WRITE = 4, REQ_TAG = 5, REQ_TAGPERM = 6;
+    private static final int REQ_PERMISSION = 1, REQ_DELETE = 2, REQ_FILE = 3, REQ_WRITE = 4, REQ_TAG = 5, REQ_TAGPERM = 6, REQ_RECVPERM = 7;
+    private volatile boolean recvAsked = false;
+    private volatile String[] pendRecv = null;
     private static final int BG = 0xFF0F1014;
 
     private WebView web;
@@ -884,6 +886,12 @@ public class MainActivity extends Activity {
             else emitTag(pt[0], false, "denied");
             return;
         }
+        if (requestCode == REQ_RECVPERM) {
+            String[] p = pendRecv;
+            pendRecv = null;
+            if (p != null && near != null) near.receiveSong(p[0], p[1], p[2]); // saved either way: Music/Sonata if allowed, else Sonata's own folder
+            return;
+        }
         if (requestCode == REQ_WRITE) {
             boolean w = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             emit("{\"t\":\"wperm\",\"ok\":" + w + "}");
@@ -1325,6 +1333,14 @@ public class MainActivity extends Activity {
         /** Accepts a song a friend sent: downloads it into Music/Sonata ("recv" events report progress). */
         @JavascriptInterface public void receiveSong(String url, String name, String mime) {
             if (url == null || !url.startsWith("http://")) return;
+            // Android 9 and older need the storage permission to save into Music/Sonata: ask once, then go on
+            // either way (without it the song is saved in Sonata's own folder instead)
+            if (Build.VERSION.SDK_INT < 29 && !recvAsked && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                recvAsked = true;
+                pendRecv = new String[]{url, name, mime};
+                main.post(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_RECVPERM));
+                return;
+            }
             near.receiveSong(url, name, mime);
         }
 

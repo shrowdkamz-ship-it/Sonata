@@ -584,8 +584,16 @@ class Nearby {
                     if (target == null) throw new java.io.IOException("no space");
                     out = ctx.getContentResolver().openOutputStream(target);
                 } else {
+                    // Android 9 and older: Music/Sonata needs the storage permission; without it (or if that folder
+                    // can't be made) the song goes to Sonata's own music folder, which never needs a permission
                     @SuppressWarnings("deprecation")
                     java.io.File dir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MUSIC), "Sonata");
+                    boolean canPublic = ctx.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                    if (!canPublic || (!dir.exists() && !dir.mkdirs())) {
+                        java.io.File own = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC);
+                        if (own == null) own = new java.io.File(ctx.getFilesDir(), "Music");
+                        dir = new java.io.File(own, "Sonata");
+                    }
                     if (!dir.exists()) dir.mkdirs();
                     file = new java.io.File(dir, name);
                     partFile = file;
