@@ -1492,7 +1492,12 @@ function flowLvUI(){const r=$('#r-flowlv');if(!r)return;try{bgswUI()}catch{}r.hi
    drawing took (how busy it kept the phone), and, where the phone reports it, how much current the battery gave. */
 var flowStatCb=null;
 function batNow(){try{const o=JSON.parse(SN.battery()||'{}');return o&&o.now!=null?o:null}catch{return null}}
-function flowMeasure(){if(BS()){toast('Turn off Battery Saver first: it holds the background still');return}if(cfg.flow===false){toast('Turn on Flowing background first');return}
+/* why the moving background can't run right now, if it can't (so measuring wouldn't see anything) */
+function flowWhyNot(){if(cfg.flow===false)return['Flowing background is off','Turn it on in Settings first, then measure again.'];
+ if(flowRM.matches)return['Your phone has animations turned off','Android\u2019s \u201cRemove animations\u201d setting is on, so Sonata holds the background still. On Samsung it\u2019s in Settings \u2192 Accessibility \u2192 Visibility enhancements. Turn it off, then measure again.'];
+ if(!window.Worker||!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen)return['This phone can\u2019t draw the moving background','Its web engine (Android System WebView) is too old for it, so the background stays still. Updating \u201cAndroid System WebView\u201d and \u201cChrome\u201d in the Play Store may fix it.'];
+ if(flowW===false)return['The moving background couldn\u2019t start on this phone','Sonata shows a still background instead. Restarting the app may help.'];return null}
+function flowMeasure(){{const w=flowWhyNot();if(w){sheet({title:w[0],sub:w[1],items:[['OK',()=>{}]]});return}}if(BS()){toast('Turn off Battery Saver first: it holds the background still');return}if(cfg.flow===false){toast('Turn on Flowing background first');return}
  if(!flowW){toast("This phone draws the background the slow way, so it can't be measured");return}if(cur<0){toast('Play a song first');return}
  const b0=NATIVE?batNow():null,plug=b0&&b0.plug;
  sheet({title:'Measure on this phone',sub:'Sonata tries each movement step for about 20 seconds (about 3 minutes in all), with the player showing, and measures it.',
@@ -1518,6 +1523,7 @@ async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promis
    ma=med(ms);sd=1.4826*med(ms.map(v=>Math.abs(v-ma)).sort((a,b)=>a-b))}
   res.push({lv,fps:st.f/sec,busy:st.b/(sec*1000)*100,ma,sd,n:bc.length,want:FLV[lv].step?1000/FLV[lv].step:0})}
  bar.remove();awake(false);cfg.flowlv=keep;flowLvSend();flowSent='';flowKick();if(stop&&res.length<plan.length){toast('Measuring stopped');return}
+ if(res.slice(1,7).every(r=>r.fps<.5)){const w=flowWhyNot()||['The background didn\u2019t move during the test','So there was nothing to measure. Check that Flowing background is on and the phone isn\u2019t holding animations still, then try again.'];sheet({title:w[0],sub:w[1],items:[['OK',()=>{}]]});return}
  const b1=NATIVE?batNow():null,cap=b1&&b1.cnt>0&&b1.pct>0?b1.cnt/1000/(b1.pct/100):0,charging=!!(b1&&b1.plug),
   s0=res[0],s1=res[res.length-1],hasBat=!charging&&res.every(r=>r.ma!=null&&r.ma>0),
   // how sure each step's middle value is: single readings jump a lot, but the middle of many readings is much steadier
