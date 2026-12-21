@@ -1123,7 +1123,7 @@ let lyCache={k:-1,T:null,f:[]};
 function lySweep(p,k,t){if(lyCache.k!==k||lyCache.c!==cl){lyCache={k,c:cl,T:lyWords.times(k),f:[]}}const T=lyCache.T;if(!T)return;const sp=p.children;
  for(let j=0;j<sp.length&&j<T.st.length;j++){const x=Math.min(1,Math.max(0,(t-T.st[j])/Math.max(.05,T.en[j]-T.st[j]))),v=Math.round(-15+x*115);if(lyCache.f[j]!==v){lyCache.f[j]=v;sp[j].style.setProperty('--f',v+'%')}}}
 function lyTick(jump){if(!cl||!cl.s||lyOff())return;const t=au.currentTime+(cl.o||0),L=cl.s,ps=$('#lyl').children;let i=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)i=k;else break}if(i!==li||jump){if(ps[li])ps[li].classList.remove('on');for(let k=0;k<ps.length;k++)ps[k].classList.toggle('past',k<i);li=i;if(ps[i]){ps[i].classList.add('on');const c=$('#lyv');c.scrollTo({top:ps[i].offsetTop-c.clientHeight/2+ps[i].offsetHeight/2,behavior:jump?'auto':'smooth'})}}if(ps[li])lySweep(ps[li],li,t)}
-async function saveLy(s,txt,dur){const sy=parseLrc(txt),v=sy.length>2?{s:sy}:{p:txt.trim()};if(dur)v.d=dur;LY[s.path]=v;await kv('lyr',LY);if(s===cs()){cl=v;renderLy()}}
+async function saveLy(s,txt,dur){const sy=parseLrc(txt),v=sy.length>2?{s:sy}:{p:txt.trim()};if(dur)v.d=dur;LY[s.path]=v;await kv('lyr',LY);if(s===cs()){cl=v;renderLy();if(FS)fsUI()}}
 /* Lyrics search. Titles from downloaded videos ("ARTIST - SONG (Official Video)") are cleaned first,
    synced lyrics are preferred, and of those the one whose length best matches this file. */
 const deacc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1165,7 +1165,7 @@ async function webLy(syncedOnly){const s=cs();$('#lym').textContent='Searchingâ€
  await saveLy(s,c.syncedLyrics||c.plainLyrics,c.duration);if(syncedOnly)toast('Found synced lyrics')}catch{$('#lym').textContent='Could not reach the lyrics service. Check your connection, or use Import.';if(syncedOnly)toast('Could not reach the lyrics service')}}
 function openLy(){if(cur<0)return;$('#ly').hidden=false;renderLy();lyTick(true);lyLoop()}
 $('#lyb').onclick=openLy;$('#lycl').onclick=()=>$('#ly').hidden=true;
-$('#lyw').onclick=()=>webLy(false);$('#lyf').onclick=()=>$('#lf').click();$('#lyp').onclick=()=>$('#lpw').hidden=false;$('#lyr2').onclick=()=>renderLy(1);
+$('#lyw').onclick=()=>webLy(false);$('#lyf').onclick=()=>$('#lf').click();$('#lyp').onclick=()=>$('#lpw').hidden=false;$('#lyr2').onclick=()=>{renderLy(1);if(FS)fsLnStart()};
 $('#lf').onchange=async e=>{const f=e.target.files[0];if(f)await saveLy(cs(),await f.text());e.target.value=''};
 $('#lps').onclick=async()=>{const t=$('#lpt').value;if(t.trim()){await saveLy(cs(),t);$('#lpt').value=''}};
 $('#pv2').onclick=prev;$('#nx2').onclick=()=>nxt(1);$('#pb2').onclick=tog;
@@ -2292,7 +2292,7 @@ function fsNextSong(){if(!q.length)return null;let k;if(shuf&&qOrd.length===q.le
    started a moment early so it lands on the beat after its short fade */
 let fsLnT=0,fsLnNow=null;
 function fsLnSet(ln){if(ln===fsLnNow)return;fsLnNow=ln;const e=$('#fsln');e.classList.add('out');setTimeout(()=>{if(fsLnNow===ln){e.textContent=ln;e.classList.remove('out')}},120)}
-function fsLnTick(){const on=FS&&$('#fs').classList.contains('nolyr')&&cl&&cl.s&&cl.s.length;$('#fs').classList.toggle('lnon',!!on);
+function fsLnTick(){const on=FS&&$('#fs').classList.contains('nolyr')&&cl&&cl.s&&cl.s.length&&!$('#lyv').hidden;$('#fs').classList.toggle('lnon',!!on);
  if(!on){clearInterval(fsLnT);fsLnT=0;fsLnNow=null;$('#fsln').textContent='';return}
  const t=au.currentTime+(cl.o||0)+.12,L=cl.s;let k=-1;for(let j=0;j<L.length;j++){if(L[j][0]<=t)k=j;else break}fsLnSet(k>=0?String(L[k][1]||'').replace(/\s+/g,' ').trim():'')}
 function fsLnStart(){fsLnTick();if(!fsLnT&&$('#fs').classList.contains('lnon'))fsLnT=setInterval(fsLnTick,100)}
