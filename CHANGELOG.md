@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.3.22
+- **Dragging songs behaves.** In Up next, the list no longer scrolls on its own while you drag a song, and a song changing mid-drag no longer throws the drag off. The same fix covers playlists.
+- **Measure on this phone explains itself.** If the moving background can't run (animations turned off on the phone, Flowing background off, or an old Android System WebView), it now says why and what to change, instead of showing a red table.
+
 ## 1.3.21
 - **Choose what playlists and Favorites do with only-when-picked songs.** A new chip under the playlist name (and at the top of Favorites) shows how many such songs are in it. Tap it to pick: *Play*, *Skip this time* (until you leave, handy when other people are listening) or *Always skip*. Playlists start on Play, Favorites on Always skip, so nothing changes until you choose.
 - **Shuffle all no longer plays only-when-picked songs.** The same goes for tapping a song in your top songs.

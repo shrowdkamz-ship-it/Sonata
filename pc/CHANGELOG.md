@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.12
+- **The floating bubble keeps its size while you drag it.** With Windows display scaling (125%, 150%) it used to grow and cut off its buttons while being dragged.
+- **Dragging songs behaves.** In Up next and playlists, the list no longer scrolls on its own while you drag a song, and a song changing mid-drag no longer throws the drag off.
+
 ## 1.3.11
 - **Switching back to Flowing works again.** After picking Glass, the Flowing / Glass switch and Settings couldn't bring the flowing colours back.
 - **Bubble lyrics in step with the app.** The lyric line in the floating bubble no longer lags behind on some songs. It now follows the same timing as the app, including your own Sync lyrics changes, and changes right on the beat.
