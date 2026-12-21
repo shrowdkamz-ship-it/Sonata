@@ -497,7 +497,11 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #fs.nolyr{grid-template-columns:minmax(0,1fr)}#fs.nolyr .fsr{display:none}
 #fs.nolyr .fsl{flex-direction:row;align-items:center;justify-content:center;gap:clamp(24px,5vw,56px);padding-left:0}
 #fs.nolyr .fsa{width:calc(100vh - 72px);max-width:46vw}
-#fs.nolyr .fsi{width:min(360px,40vw)}#fs.nolyr .fsh b{font-size:24px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#fs.nolyr .fsi{width:min(360px,40vw)}.fsln{display:none;font-style:normal}
+/* with the lyrics panel closed, the current line sits under the title, like on the PC's floating player */
+#fs.nolyr.lnon .fsln{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;margin-top:10px;font-size:18px;line-height:1.3;font-weight:700;color:var(--ac);transition:opacity .12s;min-height:2.6em}
+#fs.nolyr.lnon .fsln.out{opacity:0}
+#fs.nolyr .fsh b{font-size:24px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .fsn{position:absolute;right:max(env(safe-area-inset-right),24px);bottom:max(env(safe-area-inset-bottom),14px);display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:16px;background:rgba(255,255,255,.1);max-width:40vw}
 .fsna{width:34px;height:34px;border-radius:9px;flex:none}.fsn small{display:block;font-size:9.5px;letter-spacing:.08em;color:rgba(244,244,246,.6);font-weight:700}.fsn b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fsn>span:last-child{min-width:0}
 @media (orientation:portrait){#fs{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);padding-top:max(env(safe-area-inset-top),60px)}.fsl{padding-left:0}.fsa{width:min(60vw,36vh)}#fs.nolyr .fsl{flex-direction:column}#fs.nolyr .fsa{width:min(80vw,46vh);max-width:none}#fs.nolyr .fsi{width:min(80vw,400px)}}
@@ -751,7 +755,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 <button class="g" id="fsly" aria-label="Show lyrics" aria-pressed="true" hidden><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 11h11M4 16h13M4 21h8"/></svg></button>
 <button class="g" id="fsx" aria-label="Exit full screen"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
 <div class="fsl"><div class="art fsa"></div>
-<div class="fsi"><div class="fsh"><span class="tx"><b id="fst"></b><i id="fsa"></i></span><button class="fsk" id="fslk" aria-label="Favourite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button></div>
+<div class="fsi"><div class="fsh"><span class="tx"><b id="fst"></b><i id="fsa"></i><em id="fsln" class="fsln" aria-live="off"></em></span><button class="fsk" id="fslk" aria-label="Favourite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button></div>
 <div class="fsp"><span id="fs0">0:00</span><div class="fsbar" id="fsbar" role="slider" aria-label="Song position" tabindex="0"><i></i><b></b></div><span id="fs1">0:00</span></div>
 <div class="fsc"><button class="fsk" id="fssh" aria-label="Shuffle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M17 4l3 3-3 3M17 14l3 3-3 3M4 17h3c1.5 0 2.6-.8 3.5-2M13.5 9c.9-1.2 2-2 3.5-2h3"/></svg></button><button class="fsk" id="fspv" aria-label="Previous"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h2v14H7zM20 5v14L10 12z"/></svg></button><button class="fspb" id="fspb" aria-label="Play or pause"></button><button class="fsk" id="fsnx" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15 5h2v14h-2zM4 5v14l10-7z"/></svg></button><button class="fsk" id="fsrp" aria-label="Repeat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11V9a3 3 0 0 1 3-3h12l-3-3M20 13v2a3 3 0 0 1-3 3H5l3 3"/></svg><small>1</small></button></div></div></div>
 <div class="fsr" id="fsr"></div>
@@ -2284,10 +2288,18 @@ function fsOpen(){if(cur<0)return;FS=true;const v=$('#lyv');lyHome=v.nextElement
 function fsClose(){if(!FS)return;FS=false;setTimeout(()=>{try{flowKick()}catch{}},0);clearTimeout(fsDimT);if(fsDimmed&&NATIVE)SN.setDim(false);fsDimmed=false;const v=$('#lyv');$('#ly').insertBefore(v,lyHome&&lyHome.parentNode===$('#ly')?lyHome:$('#lyo2'));$('#fs').hidden=true;
  if(NATIVE&&SN.setFullscreen)SN.setFullscreen(false);else{try{if(document.fullscreenElement)document.exitFullscreen()}catch{}}if(!$('#ly').hidden){renderLy();lyTick(true)}}
 function fsNextSong(){if(!q.length)return null;let k;if(shuf&&qOrd.length===q.length){const p=qOrd.indexOf(qi);k=p>=0&&p+1<qOrd.length?qOrd[p+1]:(rep===1?qOrd[0]:-1)}else k=qi+1<q.length?qi+1:(rep===1?0:-1);return k>=0?songs[q[k]]:null}
+/* the line under the title: worked out from the song's position and your sync timing, 10 times a second,
+   started a moment early so it lands on the beat after its short fade */
+let fsLnT=0,fsLnNow=null;
+function fsLnSet(ln){if(ln===fsLnNow)return;fsLnNow=ln;const e=$('#fsln');e.classList.add('out');setTimeout(()=>{if(fsLnNow===ln){e.textContent=ln;e.classList.remove('out')}},120)}
+function fsLnTick(){const on=FS&&$('#fs').classList.contains('nolyr')&&cl&&cl.s&&cl.s.length;$('#fs').classList.toggle('lnon',!!on);
+ if(!on){clearInterval(fsLnT);fsLnT=0;fsLnNow=null;$('#fsln').textContent='';return}
+ const t=au.currentTime+(cl.o||0)+.12,L=cl.s;let k=-1;for(let j=0;j<L.length;j++){if(L[j][0]<=t)k=j;else break}fsLnSet(k>=0?String(L[k][1]||'').replace(/\s+/g,' ').trim():'')}
+function fsLnStart(){fsLnTick();if(!fsLnT&&$('#fs').classList.contains('lnon'))fsLnT=setInterval(fsLnTick,100)}
 function fsUI(){if(!FS)return;const s=cs();if(!s)return;$('#fst').textContent=s.title;$('#fsa').textContent=[s.artist,s.album].filter(Boolean).join(' · ');
  const lyx=!!cl&&(!!cl.s||!!cl.p),has=lyx&&cfg.fsly!==false;$('#fs').classList.toggle('nolyr',!has);$('#fsly').hidden=!lyx;$('#fsly').classList.toggle('on',has);$('#fsly').setAttribute('aria-pressed',String(has));$('#fsly').setAttribute('aria-label',has?'Hide lyrics':'Show lyrics');
  $('#fssh').classList.toggle('on',shuf);$('#fsrp').classList.toggle('on',rep>0);$('#fsrp').classList.toggle('one',rep===2);$('#fslk').classList.toggle('on',!!favs[s.path]);
- const n=fsNextSong();$('#fsn').hidden=has||!n||n===s;if(n){$('#fsn b').textContent=n.title+' · '+n.artist;const u=cu(n);$('#fsn .fsna').style.background=u?`center/cover url(${u}),${grad(n.title)}`:grad(n.title)}}
+ setTimeout(fsLnStart,0);const n=fsNextSong();$('#fsn').hidden=has||!n||n===s;if(n){$('#fsn b').textContent=n.title+' · '+n.artist;const u=cu(n);$('#fsn .fsna').style.background=u?`center/cover url(${u}),${grad(n.title)}`:grad(n.title)}}
 let fsDrag=false;
 function fsProg(){const d=au.duration,t=au.currentTime,p=d?Math.min(1,t/d)*100:0;if(!fsDrag){$('#fsbar i').style.width=p+'%';$('#fsbar b').style.left=p+'%'}$('#fs0').textContent=fmt(t);$('#fs1').textContent=fmt(d)}
 {const bar=$('#fsbar'),at=(e,go)=>{const r=bar.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));$('#fsbar i').style.width=f*100+'%';$('#fsbar b').style.left=f*100+'%';if(go&&au.duration)au.currentTime=f*au.duration};
