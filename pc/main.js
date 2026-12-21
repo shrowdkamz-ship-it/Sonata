@@ -211,6 +211,12 @@ function createWindow() {
   // The window's expand (maximize) button fills the whole screen, over the taskbar too.
   // Moving the mouse to the top edge shows Sonata's own minimize / expand / close buttons (pc/app/index.html, #wbar).
   win.on('maximize', () => {
+    // On some laptops Windows puts the window back to "maximized" right after it leaves full screen; that used to
+    // count as pressing expand again and threw Sonata straight back into full screen, so it could never be left.
+    if (Date.now() - fullLeftAt < 1500) {
+      win.unmaximize();
+      return;
+    }
     win.setFullScreen(true);
   });
   win.on('enter-full-screen', () => {
@@ -224,6 +230,10 @@ function createWindow() {
     fullLeftAt = Date.now();
     // coming back from full screen lands on a normal window, not a maximized one (that would go full screen again)
     if (win.isMaximized()) win.unmaximize();
+    // (and once more a moment later, for the laptops where Windows maximizes it after this)
+    setTimeout(() => {
+      if (win && !win.isDestroyed() && !win.isFullScreen() && win.isMaximized()) win.unmaximize();
+    }, 250);
     fsTell();
   });
   win.webContents.on('did-finish-load', fsTell);
