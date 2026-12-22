@@ -252,11 +252,16 @@ if(!DEMO){
  /* Some TVs only update the song's position a few times a second (or less), which made the lyrics and the
     progress bar move in steps and fall behind. Between updates the clock now runs on by itself, and small
     corrections are eased in instead of jumping. */
- const ck={raw:-1,base:0,at:0};
+ const ck={raw:-1,base:0,at:0},sh={t:0,at:0};
  clock=()=>{const raw=pm.getCurrentTimeSec()||0,now=performance.now(),playing=pm.getPlayerState()==='PLAYING',run=()=>ck.base+(playing&&ck.at?Math.min(2,(now-ck.at)/1000):0);
   if(raw!==ck.raw){const ext=run(),off=raw-ext;ck.raw=raw;ck.base=(playing&&ck.at&&Math.abs(off)<.35)?ext+off*.3:raw;ck.at=now}
   else if(!playing){ck.base=raw;ck.at=now}
-  return{t:Math.max(0,run()),d:pm.getDurationSec()||0,playing}};
+  // what's shown never steps backwards: when the estimate ran ahead of the TV's real position, the shown time
+  // slows down a little until they meet (and speeds up a little when behind); only a real jump (a seek) moves it at once
+  const est=Math.max(0,run());
+  if(!playing||!sh.at||Math.abs(est-sh.t)>1.5){sh.t=est}else{const dt=Math.min(.25,(now-sh.at)/1000),err=est-sh.t;sh.t+=dt*(1+Math.max(-.6,Math.min(.6,err*.8)))}
+  sh.at=now;
+  return{t:sh.t,d:pm.getDurationSec()||0,playing}};
  const fromMedia=m=>{if(!m)return null;const md=m.metadata||{},cd=m.customData||{};return{title:md.title,artist:md.artist,album:md.albumName,art:md.images&&md.images[0]&&md.images[0].url,colors:cd.colors,lyrics:cd.lyrics,next:cd.next,phone:cd.phone}};
  pm.setMessageInterceptor(cast.framework.messages.MessageType.LOAD,req=>{const s=fromMedia(req.media);if(s)showSong(s);return req});
  pm.addEventListener(E.PLAYER_LOAD_COMPLETE,()=>{if(!song){const s=fromMedia(pm.getMediaInformation());if(s)showSong(s)}});
