@@ -912,7 +912,7 @@ let miniBgK='';function miniBg(s,u){const m=document.querySelector('#mini .mbg')
    Bright covers are darkened a little more so the white buttons stay readable. Two layers cross-fade between songs. */
 let plGlK='',plGlI=0,plCl=null;
 /* the TV gets the same colour clouds (the TV page only uses them when the phone sends them) */
-function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'bgs',v:cfg.bgs==='glass'?'glass':'flow',b:gBlur()}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.cols,base:plCl.base}}))}catch{}}
+function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!SN||!SN.castExtra)return;SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'perf'}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'bgs',v:cfg.bgs==='glass'?'glass':'flow',b:gBlur()}}));SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'clouds',colors:plCl.viv?plCl.viv.cols.map(c=>'rgb('+c.join(',')+')'):plCl.cols,base:plCl.viv?'rgb('+plCl.viv.base.join(',')+')':plCl.base}}))}catch{}}
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();

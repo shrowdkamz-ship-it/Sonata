@@ -904,7 +904,7 @@ function tvMvUI(){const el=document.getElementById('tvmvl');if(!el)return;const 
 function tvMvSend(){try{if(typeof CAST!=='undefined'&&CAST&&CAST.st==='on'&&PC&&PC.cast)PC.cast.custom({t:'mv',lv:cfg.tvlv>=1?tvMvLv():0})}catch{}}
 const tvLm=()=>cfg.tvlm==='line'?'line':'full';
 function tvLmSend(){try{if(typeof CAST!=='undefined'&&CAST&&CAST.st==='on'&&PC&&PC.cast)PC.cast.custom({t:'lymode',v:tvLm()})}catch{}}
-function castClouds(){try{if(!plCl||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!PC||!PC.cast)return;PC.cast.custom({t:'perf'});PC.cast.custom({t:'bgs',v:cfg.bgs==='glass'?'glass':'flow',b:gBlur()});tvMvSend(),tvLmSend();PC.cast.custom({t:'clouds',colors:plCl.cols,base:plCl.base})}catch{}}
+function castClouds(){try{if(!plCl||typeof CAST==='undefined'||!CAST||CAST.st!=='on'||!PC||!PC.cast)return;PC.cast.custom({t:'perf'});PC.cast.custom({t:'bgs',v:cfg.bgs==='glass'?'glass':'flow',b:gBlur()});tvMvSend(),tvLmSend();PC.cast.custom({t:'clouds',colors:plCl.viv?plCl.viv.cols.map(c=>'rgb('+c.join(',')+')'):plCl.cols,base:plCl.viv?'rgb('+plCl.viv.base.join(',')+')':plCl.base})}catch{}}
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();
