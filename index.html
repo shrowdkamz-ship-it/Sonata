@@ -916,6 +916,22 @@ function castClouds(){try{const s=cs();if(!plCl||!s||!s.nid||typeof CAST==='unde
 /* The cover's colours (and the Glass picture) are worked out once per cover and remembered, and the next songs'
    are prepared ahead of time, so skipping changes the background straight away instead of after the cover loads. */
 const plMem=new Map();
+/* "True colours" for the flowing background: the cover's brightest separate colours, not its biggest areas
+   (a busy cover's biggest areas are black and grey, which made the clouds dull). Covers with hardly any colour
+   keep the old picks. */
+function plVivid(im){try{const N=48,t=document.createElement('canvas');t.width=t.height=N;const x=t.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,N,N);const d=x.getImageData(0,0,N,N).data;
+ const hsv=(r,g,b)=>{const M=Math.max(r,g,b),m=Math.min(r,g,b),c=M-m;let h=0;if(c){h=M===r?((g-b)/c)%6:M===g?(b-r)/c+2:(r-g)/c+4;h/=6;if(h<0)h+=1}return[h,M?c/M:0,M]},
+  rgb=(h,S,V)=>{const i=Math.floor(h*6),f=h*6-i,p=V*(1-S),q=V*(1-f*S),u=V*(1-(1-f)*S);return[[V,u,p],[q,V,p],[p,V,u],[p,q,V],[u,p,V],[V,p,q]][i%6].map(v=>Math.round(v*255))};
+ const bins=Array.from({length:24},()=>({w:0,px:[]}));
+ for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,[h,S,V]=hsv(r,g,b);if(S>.35&&V>.3){const k=Math.floor(h*24)%24;bins[k].w+=S*V;bins[k].px.push([r,g,b])}}
+ const top=Math.max(...bins.map(b=>b.w));if(top<3)return null; // almost no colour on this cover
+ const order=bins.map((b,k)=>[b,k]).sort((a,b)=>b[0].w-a[0].w),pick=[];
+ for(const[b,k]of order){if(b.w<top*.06||pick.length>=5)break;if(pick.every(p=>Math.min(Math.abs(p[1]-k),24-Math.abs(p[1]-k))>=3))pick.push([b,k])}
+ if(pick.length<2)return null;
+ const out=pick.map(([b])=>{const med=j=>{const a=b.px.map(p=>p[j]).sort((x,y)=>x-y);return a[a.length>>1]};let[h,S,V]=hsv(med(0),med(1),med(2));S=Math.min(1,S*1.15);V=Math.min(.8,Math.max(.5,V));return rgb(h,S,V).map(v=>Math.round(v*.78))});
+ while(out.length<4)out.push(out[out.length%2].map((v,j)=>Math.round(v*.7+out[(out.length+1)%out.length][j]*.3)));
+ const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],dk=out.reduce((a,c)=>lum(c)<lum(a)?c:a);
+ return{cols:out,base:dk.map(v=>Math.round(v*.28))}}catch{return null}}
 function plMake(u){if(plMem.has(u))return Promise.resolve(plMem.get(u));return new Promise(res=>{const im=new Image();if(!/^(data|blob):/.test(u))im.crossOrigin='anonymous';
  im.onload=()=>{try{
    // pick the cover's main colours (a quick sort of its pixels into 4 groups), then paint them as soft clouds in different spots
@@ -932,7 +948,7 @@ function plMake(u){if(plMem.has(u))return Promise.resolve(plMem.get(u));return n
    const gb=gBlur(),gk=gb<50?1+(50-gb)/50*1.5:1,GW=Math.round(60*gk),GH=Math.round(108*gk); // less blur needs a sharper (bigger) picture
    const gc=document.createElement('canvas');gc.width=GW;gc.height=GH;const gx=gc.getContext('2d');gx.filter=`blur(${(gb/100*6*gk).toFixed(2)}px) saturate(1.45)`;const z=Math.max(GW/im.width,GH/im.height)*1.15,w=im.width*z,h=im.height*z;gx.drawImage(im,(GW-w)/2,(GH-h)/2,w,h);gx.filter='none';
    gx.fillStyle=`rgba(0,0,0,${(1-Math.max(.58,Math.min(.82,.95-L*.6))).toFixed(3)})`;gx.fillRect(0,0,GW,GH);
-   const o={rgb:ord.map(D),cols:ord.map(R),base:R(ord[0].map(v=>v*.55)),glass:gc};plMem.set(u,o);if(plMem.size>40)plMem.delete(plMem.keys().next().value);res(o)}catch{res(null)}};
+   const o={rgb:ord.map(D),cols:ord.map(R),base:R(ord[0].map(v=>v*.55)),glass:gc,viv:plVivid(im)};plMem.set(u,o);if(plMem.size>40)plMem.delete(plMem.keys().next().value);res(o)}catch{res(null)}};
  im.onerror=()=>res(null);im.src=u})}
 function plUse(k,o){if(plGlK!==k)return;plCl=o?Object.assign({k},o):null;flowImgSet();flowColour();if(o)castClouds()}
 /* Glass blur (Settings, shown when Glass is picked): 0 = clearest, 100 = softest. 50 is how Glass has always looked. */
@@ -1561,7 +1577,7 @@ async function flowMeasureRun(){const keep=cfg.flowlv,res=[],wait=ms=>new Promis
   items:[[`Use ${FLV[rec].n} (recommended)`,()=>{cfg.flowlv=rec;saveCfg();flowLvUI();flowLvSend();flowSent='';flowKick()}],['Keep my setting',()=>{}]]})}
 $('#s-flowm').onclick=flowMeasure;
 function flowOn(){return flowLv()>1&&!(typeof plCtl!=='undefined'&&plCtl)&&cfg.flow!==false&&!(typeof CAST!=='undefined'&&CAST&&CAST.st==='on')&&!flowRM.matches&&!document.hidden&&!appAway&&!au.paused&&!document.documentElement.classList.contains('calm')}
-function flowColsNow(){if(plCl&&plCl.rgb&&plCl.k===plGlK&&plCl.rgb.length>=4)return [...plCl.rgb.slice(0,4),plCl.rgb[0].map(v=>Math.round(v*.55))];const st=getComputedStyle(document.documentElement);const c=['--c1','--c2','--c3'].map(v=>flowRgb(st.getPropertyValue(v).trim()||'#444'));return[c[0],c[1],c[2],c[0].map((v,k)=>Math.round(v*.55+c[2][k]*.45))]}
+function flowColsNow(){if(plCl&&plCl.viv&&plCl.k===plGlK)return [...plCl.viv.cols.slice(0,4),plCl.viv.base];if(plCl&&plCl.rgb&&plCl.k===plGlK&&plCl.rgb.length>=4)return [...plCl.rgb.slice(0,4),plCl.rgb[0].map(v=>Math.round(v*.55))];const st=getComputedStyle(document.documentElement);const c=['--c1','--c2','--c3'].map(v=>flowRgb(st.getPropertyValue(v).trim()||'#444'));return[c[0],c[1],c[2],c[0].map((v,k)=>Math.round(v*.55+c[2][k]*.45))]}
 // one picture of the blobs at time s (seconds); used by the Worker and by the fallback
 function flowPaint(x,W,H,s,cols,img,A){A=A==null?1:A;x.clearRect(0,0,W,H);if(cols[4]){x.fillStyle=`rgb(${cols[4].join(',')})`;x.fillRect(0,0,W,H)}
  if(img){const d=(z,tx,ty,flip,al)=>{x.save();x.globalAlpha=al;x.translate(W/2+tx*W,H/2+ty*H);x.scale(flip?-z:z,flip?-z:z);const f=Math.max(W/img.width,H/img.height);x.drawImage(img,-img.width*f/2,-img.height*f/2,img.width*f,img.height*f);x.restore()},w1=2*Math.PI/30,w2=2*Math.PI/21.6;
