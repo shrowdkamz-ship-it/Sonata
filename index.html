@@ -1924,8 +1924,9 @@ function tvPaint(){if(!CAST||CAST.st!=='on'||$('#pl').hidden)return;const s=cs()
  ['tvl0','tvl1','tvl2'].forEach((id,n)=>$('#'+id).textContent=L?txt(i+n):n===0?(s.artist||''):'')}
 $('#tvnm').onclick=()=>castSheet();$('#tvopt').onclick=()=>castSheet();
 {let vt=0;$('#tvv').oninput=e=>{const v=+e.target.value;if(CAST)CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)}}
-function tvlyUI(){const b=$('#tvly');if(!b)return;const on=cfg.tvly!==false;b.setAttribute('aria-pressed',String(on));b.classList.toggle('off',!on);b.lastChild.textContent=on?'Lyrics on TV: On':'Lyrics on TV: Off'}
-function tvlyTap(){cfg.tvly=cfg.tvly===false;saveCfg();tvlyUI();castSent={};castExtras();tvPaint();toast(cfg.tvly!==false?'Lyrics now show on the TV':'Lyrics hidden on the TV. Tap again to show them')}
+function tvlyUI(){const b=$('#tvly');if(!b)return;const on=cfg.tvly!==false;b.setAttribute('aria-pressed',String(on));b.classList.toggle('off',!on);b.lastChild.textContent=!on?'Lyrics on TV: Off':tvLm()==='line'?'Lyrics on TV: One line':'Lyrics on TV: Full'}
+/* each tap: Full → One line → Off → Full */
+function tvlyTap(){if(cfg.tvly===false){cfg.tvly=true;cfg.tvlm='full'}else if(tvLm()==='full')cfg.tvlm='line';else{cfg.tvly=false;cfg.tvlm='full'}saveCfg();tvlyUI();castSent={};castExtras();tvLmSend();tvPaint();toast(cfg.tvly===false?'Lyrics hidden on the TV. Tap again for the full lyrics':tvLm()==='line'?'The TV shows the current line under the title':'The TV shows the full lyrics')}
 /* the TV page shows each song's colours and lyrics: send them for the song playing and the next few */
 let castSent={},castT=0;
 function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=cfg.tvly===false||lyRep.has(s.path)?null:(LY[s.path]||null),key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
@@ -1936,10 +1937,13 @@ function tvMvCap(){const t=castInfo&&castInfo.tier;return TVMV[t]||null}
 function tvMvLv(){const c=tvMvCap(),v=Math.round(+cfg.tvlv);return v>=1&&v<=7?v:(c?c.rec:4)}
 function tvMvUI(){const c=tvMvCap(),v=tvMvLv(),over=c&&v>c.max,h=esc(TVMV_N[v])+(c&&v===c.rec?' <i style="font-style:normal;color:var(--mu);font-weight:600">(recommended)</i>':'')+(over?' · too much for this TV':'');
  document.querySelectorAll('.tvmvs').forEach(r=>{if(document.activeElement!==r)r.value=v});document.querySelectorAll('.tvmvl').forEach(el=>{el.classList.toggle('over',!!over);el.style.color=over?'#ff6b6b':'';el.innerHTML=h})}
-function tvMvIn(v){cfg.tvlv=v;tvMvUI();clearTimeout(tvMvT);tvMvT=setTimeout(()=>{saveCfg();tvMvSend()},150)}
+function tvMvIn(v){cfg.tvlv=v;tvMvUI();clearTimeout(tvMvT);tvMvT=setTimeout(()=>{saveCfg();tvMvSend(),tvLmSend()},150)}
 function tvMvSend(){if(!CAST||CAST.st!=='on')return;const s=cs();if(!s||!s.nid)return;try{SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'mv',lv:cfg.tvlv>=1?tvMvLv():0}}))}catch{}}
+/* how the TV shows lyrics: the full lyrics, or just the current line under the song's title (like full screen) */
+const tvLm=()=>cfg.tvlm==='line'?'line':'full';
+function tvLmSend(){if(!CAST||CAST.st!=='on')return;const s=cs();if(!s||!s.nid)return;try{SN.castExtra(String(s.nid),JSON.stringify({tv:{t:'lymode',v:tvLm()}}))}catch{}}
 var tvMvT=0;0;
-function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);castClouds();tvMvSend();tvMvUI();for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
+function castExtras(){if(!CAST||CAST.st!=='on')return;clearTimeout(castT);castT=setTimeout(()=>{castExtra(cs(),true);castClouds();tvMvSend(),tvLmSend();tvMvUI();for(let k=1;k<=3;k++){const j=q[(qi+k)%Math.max(1,q.length)];if(j!=null&&q.length>k)castExtra(songs[j],false)}},1300)}
 {const _ui=ui;ui=function(){_ui.apply(this,arguments);if(CAST)castExtras()}}
 {const _l=lyr;lyr=function(){_l.apply(this,arguments);if(CAST)castExtras()}}
 function pendingTake(){if(!NATIVE||!SN.takePending)return;try{JSON.parse(SN.takePending()||'[]').forEach(m=>{try{__nat(m)}catch{}})}catch{}}

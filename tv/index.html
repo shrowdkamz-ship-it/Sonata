@@ -76,6 +76,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0f1014;col
 #noLy .info{position:absolute;left:1040px;right:150px;top:140px;height:800px;display:flex;flex-direction:column;justify-content:center}
 #noLy .t{font-size:76px}
 #noLy .a{margin-top:16px;font-size:36px}
+/* "One line" lyrics: the current line sits under the title, as on the phone's full screen */
+#noLy .ln{display:none}
+#noLy.lm .ln{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:30px;font-size:46px;line-height:1.25;font-weight:700;color:#fff;opacity:.95;min-height:2.5em;transition:opacity .15s}
+#noLy.lm .ln.out{opacity:0}
 #noLy .prog{margin-top:48px;font-size:26px}
 #noLy .bar{height:8px}#noLy .bar b{width:24px;height:24px;margin:-12px 0 0 -12px}
 .ctl{display:flex;align-items:center;justify-content:center;gap:90px;margin-top:44px;color:#f4f4f6}
@@ -109,7 +113,7 @@ cast-media-player{position:absolute;width:1px;height:1px;opacity:0;pointer-event
 
  <section id="noLy" hidden>
   <div class="cover"></div>
-  <div class="info"><div class="t"></div><div class="a"></div>
+  <div class="info"><div class="t"></div><div class="a"></div><div class="ln" id="tvln"></div>
    <div class="prog"><span class="tc">0:00</span><div class="bar"><i></i><b></b></div><span class="td">0:00</span></div>
    <div class="ctl" aria-hidden="true">
     <svg width="58" height="58" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 5.5v13L9.5 12z"/></svg>
@@ -149,8 +153,11 @@ addEventListener('resize',fit);if(window.visualViewport)visualViewport.addEventL
 let song=null,ly=null,clock=()=>({t:0,d:0,playing:false}),artParts={};
 /* "Lyrics timing on TV" from the phone or PC: seconds the lyrics run early (+) or late (-), remembered by this TV */
 let lead=0;try{lead=Math.max(-2,Math.min(2,+localStorage.getItem('sonataLead')||0))}catch(e){}
+let LYM='full';
 function view(){const has=!!song;$('#ready').hidden=has;$('#from').hidden=!has||!song.phone;
- const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p);$('#withLy').hidden=!has||!(synced||plain);$('#noLy').hidden=!has||synced||plain}
+ const synced=!!(ly&&ly.s&&ly.s.length),plain=!!(ly&&ly.p),line=LYM==='line'&&synced;$('#withLy').hidden=!has||!(synced||plain)||line;$('#noLy').hidden=!has||((synced||plain)&&!line);$('#noLy').classList.toggle('lm',line);if(!line){lnNow=null;$('#tvln').textContent=''}}
+/* the single line: picked from the song's position and your timing, started a moment early to cover its fade */
+let lnNow=null;function lnSet(t){if(t===lnNow)return;lnNow=t;const e=$('#tvln');e.classList.add('out');setTimeout(()=>{if(lnNow===t){e.textContent=t;e.classList.remove('out')}},150)}
 /* the "Up next" box; also redrawn on its own when the queue changes on the phone */
 function nextUI(){const n=song&&song.next;$('#next').hidden=!n;if(n){$('#next span').textContent=[n.title,n.artist].filter(Boolean).join(' · ');$('#next .na').style.backgroundImage=n.art?`url("${String(n.art).replace(/"/g,'%22')}")`:''}}
 let PERF=false,TIER='normal',tierLock=false;const R0=document.documentElement;
@@ -209,7 +216,8 @@ const words={split(raw){raw=raw||'';if(/<\d+:\d+(?:\.\d+)?>/.test(raw)){const ou
   if(ws[0].t!=null){const st=ws.map(x=>x.t);return{st,en:st.map((x,j)=>j+1<st.length&&st[j+1]>x?st[j+1]:Math.min(nx,x+.6))}}
   const chars=ws.reduce((n,x)=>n+x.w.length,0),sing=Math.max(.2,Math.min(nx-a-.05,Math.max(1.2,.28*ws.length+.05*chars))),wt=ws.map(x=>x.w.length+2),tot=wt.reduce((n,x)=>n+x,0),st=[],en=[];let c=a;wt.forEach(x=>{st.push(c);c+=sing*x/tot;en.push(c)});return{st,en}}};
 let lyIdx=-1,lyCache={k:-1};
-function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0)+lead;const L=ly.s,ps=$('#lyl').children;let li=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)li=k;else break}
+function lyTick(t){if(!ly||!ly.s||!ly.s.length)return;t+=(ly.o||0)+lead;
+ if(LYM==='line'){const L=ly.s,u=t+.15;let k=-1;for(let j=0;j<L.length;j++){if(L[j][0]<=u)k=j;else break}lnSet(k>=0?String(L[k][1]||'').replace(/\s+/g,' ').trim():'');return}const L=ly.s,ps=$('#lyl').children;let li=-1;for(let k=0;k<L.length;k++){if(L[k][0]<=t)li=k;else break}
  if(li!==lyIdx){lyIdx=li;for(let k=0;k<ps.length;k++){ps[k].classList.toggle('on',k===li);ps[k].classList.toggle('past',k<li)}
   if(PERF){const c=Math.max(0,li);for(let k=0;k<ps.length;k++){const d=k-c;
    // lines above: the last two, the third faint; lines below fill the screen down to the bottom edge, fading there
@@ -247,7 +255,7 @@ if(!DEMO){
  window.__tell=o=>{try{ctx.sendCustomMessage(NS,undefined,o)}catch(e){}};
  try{ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,()=>setTimeout(tellSize,800))}catch(e){}
  // the phone sends lyrics found later, timing nudges and the next song here
- ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
+ ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lymode'){LYM=d.v==='line'?'line':'full';lyIdx=-1;if(song){view();renderLy()}return}if(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};view();renderLy()}
   else if(d.t==='next'){song.next=d.next||null;nextUI()}
   /* the next song's cover (a small JPEG), sent once the current song has loaded */
