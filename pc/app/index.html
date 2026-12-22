@@ -1397,7 +1397,8 @@ $('#i-lock').onchange=e=>{cfg.lock=e.target.checked;saveCfg();mediaKeys()};
 $('#i-dup').onchange=e=>{cfg.nodup=e.target.checked;saveCfg()};
 $('#i-dark').onchange=e=>{cfg.dark=e.target.checked;saveCfg();theme()};
 $('#i-flow').onchange=e=>{cfg.flow=e.target.checked;saveCfg();flowSet();flowLvUI()}
-$('#i-flowlv').oninput=e=>{cfg.flowlv=+e.target.value;flowLvUI();flowLvSend();flowSent='';flowStillK='';try{flowKick()}catch{}};$('#i-flowlv').onchange=()=>saveCfg();setTimeout(flowLvUI,0);;
+$('#i-flowlv').oninput=e=>{cfg.flowlv=+e.target.value;clearTimeout(flowLvSaveT);flowLvSaveT=setTimeout(saveCfg,300);flowLvUI();flowLvSend();flowSent='';flowStillK='';try{flowKick()}catch{}};var flowLvSaveT=0;$('#i-flowlv').onchange=()=>{clearTimeout(flowLvSaveT);saveCfg()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&flowLvSaveT){clearTimeout(flowLvSaveT);flowLvSaveT=0;saveCfg()}});setTimeout(flowLvUI,0);;
 /* Background style: the cover's colours flowing (default), or the cover itself blurred behind glass. Both are drawn in the same small canvas. */
 const BGS={flow:'Flowing colours',glass:'Glass'};function bgsLabel(){$('#v-bgs').textContent=BGS[cfg.bgs]||BGS.flow;gBlurUI();try{bgswUI()}catch{}}
 $('#i-gblur').oninput=e=>gBlurSet(+e.target.value);
@@ -2600,7 +2601,7 @@ async function openPip(){if(pipW&&!pipW.closed){pipW.close();pipW=null;return}
 let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#s-inst').hidden=false});
 dkSet();
 
-(async()=>{try{songs=await kv('songs')||[];NM=await kv('names')||{};dir=await kv('dir')||null;stats=await kv('stats')||{};favs=await kv('favs')||{};LY=await kv('lyr')||{};const c=await kv('cfg');if(c){cfg={...cfg,...c};for(const t of CF0.tabs)if(!cfg.tabs.find(x=>x[0]===t[0]))cfg.tabs.push([...t])}cfgReady=true;pls=await kv('pls')||[];solo=await kv('solo')||{};covs=await kv('covs')||{};me=await kv('me')||null;friends=await kv('friends')||[];pcNetInit.ok=1;pls.forEach(p=>{delete p._u;p.add=p.add||{};p.sort=p.sort||'custom'});needRf=songs.some(s=>!s.path);if(PC){songs.forEach(s=>{if(s.fp)pcH(s)});if(songs.length&&!songs.some(s=>s.fp))needRf=true}songs.forEach(s=>{delete s._u;delete s._k;if(!s.path)s.path=(s.h&&s.h.name)||s.title});for(const o of [stats,favs,LY])delete o.undefined;songs.sort(cmp);$('#rf').hidden=!needRf}catch{}
+(async()=>{try{songs=await kv('songs')||[];NM=await kv('names')||{};dir=await kv('dir')||null;stats=await kv('stats')||{};favs=await kv('favs')||{};LY=await kv('lyr')||{};const c=await kv('cfg');if(c){cfg={...cfg,...c};for(const t of CF0.tabs)if(!cfg.tabs.find(x=>x[0]===t[0]))cfg.tabs.push([...t])}cfgReady=true;try{flowLvUI();flowLvSend();flowSent='';flowKick()}catch{}pls=await kv('pls')||[];solo=await kv('solo')||{};covs=await kv('covs')||{};me=await kv('me')||null;friends=await kv('friends')||[];pcNetInit.ok=1;pls.forEach(p=>{delete p._u;p.add=p.add||{};p.sort=p.sort||'custom'});needRf=songs.some(s=>!s.path);if(PC){songs.forEach(s=>{if(s.fp)pcH(s)});if(songs.length&&!songs.some(s=>s.fp))needRf=true}songs.forEach(s=>{delete s._u;delete s._k;if(!s.path)s.path=(s.h&&s.h.name)||s.title});for(const o of [stats,favs,LY])delete o.undefined;songs.sort(cmp);$('#rf').hidden=!needRf}catch{}
 theme();chips();setUI();mediaKeys();A.forEach(x=>{x.defaultPlaybackRate=x.playbackRate=cfg.speed});
 if(NATIVE)nInit();else if(songs.length){list();show('home');if(dir&&dir.queryPermission&&await dir.queryPermission({mode:'read'})!=='granted')$('#rc').hidden=false}else show('welcome')})();
 $('#rc').onclick=async()=>{if(await dir.requestPermission({mode:'read'})==='granted')$('#rc').hidden=true};
