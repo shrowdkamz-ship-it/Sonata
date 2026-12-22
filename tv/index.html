@@ -180,8 +180,11 @@ function perfOn(){if(PERF)return;PERF=true;R0.classList.add('perf');
  tierSet(m?m[1]:(/Mali-4|Mali-T6|PowerVR SGX|Adreno \(TM\) 3/i.test(gpu)?'light':'normal'));if(m)tierLock=true;
  bgDraw();lyIdx=-1}
 // paint the clouds once into the tiny canvases (only when the colours change)
+let bgKey='';
 function bgDraw(){if(!PERF)return;const st=getComputedStyle(R0),cl=R0.classList.contains('clouds'),
  cols=(cl?['--k1','--k2','--k3','--k4']:['--c1','--c2','--c3','--c1']).map(v=>st.getPropertyValue(v).trim()||'#444'),base=cl?(st.getPropertyValue('--kb').trim()||'#15121f'):'#15121f';
+ // repaint only when the colours really changed (other class or style changes used to repaint it and make it hitch)
+ {const k=cols.join()+'|'+base;if(k===bgKey)return;bgKey=k}
  for(const id of ['bgc','bgc2']){const cv=document.getElementById(id);if(!cv)continue;const x=cv.getContext('2d'),W=cv.width,H=cv.height;x.fillStyle=base;x.fillRect(0,0,W,H);
   [[.2,.2,0,.38],[.82,.3,1,.36],[.26,.68,2,.36],[.78,.82,3,.38],[.52,.48,1,.26],[.1,.92,0,.3],[.92,.6,2,.28]].forEach(([cx,cy,k,r])=>{const g=x.createRadialGradient(cx*W,cy*H,0,cx*W,cy*H,r*W);
    g.addColorStop(0,cols[k]);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)})}}
@@ -262,7 +265,7 @@ if(!DEMO){
  window.__tell=o=>{try{ctx.sendCustomMessage(NS,undefined,o)}catch(e){}};
  try{ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,()=>setTimeout(tellSize,800))}catch(e){}
  // the phone sends lyrics found later, timing nudges and the next song here
- ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lymode'){LYM=d.v==='line'?'line':'full';lyIdx=-1;if(song){view();renderLy()}return}if(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
+ ctx.addCustomMessageListener(NS,e=>{const d=e.data||{};if(d.t==='lymode'){const m=d.v==='line'?'line':'full';if(m===LYM)return;LYM=m;lyIdx=-1;if(song)view();return} // the lines are already there: only the layout switches, nothing is rebuiltif(d.t==='lead'){lead=Math.max(-2,Math.min(2,+d.o||0));try{localStorage.setItem('sonataLead',String(lead))}catch(e){}lyIdx=-1;return}if(!song)return;
   if(d.t==='lyrics'){ly=d.lyrics||null;lyIdx=-1;lyCache={k:-1};view();renderLy()}
   else if(d.t==='next'){song.next=d.next||null;nextUI()}
   /* the next song's cover (a small JPEG), sent once the current song has loaded */
@@ -276,7 +279,7 @@ if(!DEMO){
   else if(d.t==='mv'){MV=Math.max(0,Math.min(7,Math.round(+d.lv)||0));mvApply();tellSize()}
   else if(d.t==='bgs'){R0.classList.toggle('glass',d.v==='glass');if(d.b!=null&&isFinite(+d.b))glassB=Math.max(0,Math.min(100,+d.b));glassDraw(true)}
   else if(d.t==='perf'){perfOn()}
-  else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||'');if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c))document.documentElement.style.setProperty(v,c)})}});
+  else if(d.t==='colors'&&Array.isArray(d.colors)){['--c1','--c2','--c3'].forEach((v,i)=>{const c=String(d.colors[i]||''),R=document.documentElement;if(/^(#|hsl|rgb)[\w\s(),.%#-]*$/.test(c)&&R.style.getPropertyValue(v).trim()!==c)R.style.setProperty(v,c)})}});
  ctx.addEventListener(cast.framework.system.EventType.SENDER_CONNECTED,e=>{$('#readyMsg').textContent='Connected. Play any song on your phone and it starts here.'});
  const opts=new cast.framework.CastReceiverOptions();opts.maxInactivity=3600;opts.disableIdleTimeout=false;opts.supportedCommands=cast.framework.messages.Command.ALL_BASIC_MEDIA;
  ctx.start(opts);
