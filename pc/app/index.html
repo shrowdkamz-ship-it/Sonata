@@ -1747,7 +1747,7 @@ function castSheet(refresh){if(!castOk())return;if(JAM){toast('Leave the Jam fir
   <div class="row2 stick"><button class="bt" id="tvc">Close</button><button class="bt dgb" id="tvx2">Stop playing on TV</button></div>`,
   init:el=>{el.querySelector('#tvld').oninput=e=>{cfg.tvLead=Math.round(+e.target.value*10)/10;$('#tvldv').textContent=leadTxt(cfg.tvLead);clearTimeout(window.__ldT);window.__ldT=setTimeout(()=>{saveCfg();castLead()},120)};let vt=0;el.querySelector('#tvvol').oninput=e=>{const v=+e.target.value;CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>PC.cast.volume(v),60)};
    el.querySelector('#tvmv').oninput=e=>{cfg.tvlv=+e.target.value;tvMvUI();clearTimeout(window.__mvT);window.__mvT=setTimeout(()=>{saveCfg();tvMvSend(),tvLmSend()},150)};tvMvUI();
-   el.querySelector('#tvlyc').onchange=e=>{cfg.tvly=!!e.target.checked;saveCfg();castSent={};castExtras();el.querySelector('#tvlmr').hidden=!cfg.tvly;toast(cfg.tvly!==false?'Lyrics on the TV':'No lyrics on the TV')};
+   el.querySelector('#tvlyc').onchange=e=>{cfg.tvly=!!e.target.checked;saveCfg();castSent={};castExtras();tvLmSend();el.querySelector('#tvlmr').hidden=!cfg.tvly;toast(cfg.tvly!==false?'Lyrics on the TV':'No lyrics on the TV')};
    el.querySelector('#tvlmc').onchange=e=>{cfg.tvlm=e.target.checked?'line':'full';saveCfg();tvLmSend();toast(cfg.tvlm==='line'?'The TV shows the current line under the title':'The TV shows the full lyrics')};
    el.querySelector('#tvc').onclick=closeSheet;el.querySelector('#tvx2').onclick=()=>{PC.cast.stop();closeSheet()}}});
   $('#sheet').dataset.k='tvon';return}

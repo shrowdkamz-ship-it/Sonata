@@ -1926,7 +1926,9 @@ $('#tvnm').onclick=()=>castSheet();$('#tvopt').onclick=()=>castSheet();
 {let vt=0;$('#tvv').oninput=e=>{const v=+e.target.value;if(CAST)CAST.vol=v;clearTimeout(vt);vt=setTimeout(()=>SN.castVolume(v),60)}}
 function tvlyUI(){const b=$('#tvly');if(!b)return;const on=cfg.tvly!==false;b.setAttribute('aria-pressed',String(on));b.classList.toggle('off',!on);b.lastChild.textContent=!on?'Lyrics on TV: Off':tvLm()==='line'?'Lyrics on TV: One line':'Lyrics on TV: Full'}
 /* each tap: Full → One line → Off → Full */
-function tvlyTap(){if(cfg.tvly===false){cfg.tvly=true;cfg.tvlm='full'}else if(tvLm()==='full')cfg.tvlm='line';else{cfg.tvly=false;cfg.tvlm='full'}saveCfg();tvlyUI();castSent={};castExtras();tvLmSend();tvPaint();toast(cfg.tvly===false?'Lyrics hidden on the TV. Tap again for the full lyrics':tvLm()==='line'?'The TV shows the current line under the title':'The TV shows the full lyrics')}
+function tvlyTap(){const wasOff=cfg.tvly===false;if(wasOff){cfg.tvly=true;cfg.tvlm='full'}else if(tvLm()==='full')cfg.tvlm='line';else{cfg.tvly=false;cfg.tvlm='full'}saveCfg();tvlyUI();
+ // Full ↔ One line only tells the TV the new layout; lyrics are resent (for the song playing only) just when they go on or off
+ if(wasOff||cfg.tvly===false){const c=cs();if(c&&c.nid)delete castSent[c.nid];castExtras()}tvLmSend();tvPaint();toast(cfg.tvly===false?'Lyrics hidden on the TV. Tap again for the full lyrics':tvLm()==='line'?'The TV shows the current line under the title':'The TV shows the full lyrics')}
 /* the TV page shows each song's colours and lyrics: send them for the song playing and the next few */
 let castSent={},castT=0;
 function castExtra(s,cur){if(!s||!s.nid)return;const st=document.documentElement.style,cols=cur?['--c1','--c2','--c3'].map(v=>st.getPropertyValue(v).trim()).filter(Boolean):null,ly=cfg.tvly===false||lyRep.has(s.path)?null:(LY[s.path]||null),key=(cols||[]).join()+'|'+(ly?JSON.stringify(ly).length:0);
