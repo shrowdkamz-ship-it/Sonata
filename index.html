@@ -1582,12 +1582,13 @@ function flowColsNow(){if(plCl&&plCl.viv&&plCl.k===plGlK)return [...plCl.viv.col
 function flowPaint(x,W,H,s,cols,img,A){A=A==null?1:A;x.clearRect(0,0,W,H);if(cols[4]){x.fillStyle=`rgb(${cols[4].join(',')})`;x.fillRect(0,0,W,H)}
  if(img){const d=(z,tx,ty,flip,al)=>{x.save();x.globalAlpha=al;x.translate(W/2+tx*W,H/2+ty*H);x.scale(flip?-z:z,flip?-z:z);const f=Math.max(W/img.width,H/img.height);x.drawImage(img,-img.width*f/2,-img.height*f/2,img.width*f,img.height*f);x.restore()},w1=2*Math.PI/30,w2=2*Math.PI/21.6;
   d(1.25+.1*A*Math.sin(s*w1),.06*A*Math.sin(s*w1+1),.06*A*Math.cos(s*w1*.8),false,1);d(1.3+.1*A*Math.sin(s*w2+2),.06*A*Math.sin(s*w2+3),.06*A*Math.cos(s*w2),true,.5);return}
- const B=[[.24,.2,.27,.2,13,0],[.78,.44,.3,.24,16,1.7],[.34,.86,.26,.26,19,3.1],[.8,.8,.24,.22,11,4.4]];
- B.forEach(([cx,cy,ax,ay,per,ph],k)=>{const w=2*Math.PI/per,px=(cx+ax*A*Math.sin(s*w+ph))*W,py=(cy+ay*A*Math.sin(s*w*.8+ph*1.3))*H,
-  r=Math.max(W,H)*(.42+.1*A*Math.sin(s*w*1.3+ph)),sx=1+.28*A*Math.sin(s*w*.7+ph),sy=1+.28*A*Math.cos(s*w*.9+ph),[R,G,Bl]=cols[k];
-  x.save();x.translate(px,py);x.rotate(.7*A*Math.sin(s*w*.5+ph));x.scale(sx,sy);const g=x.createRadialGradient(0,0,0,0,0,r);
-  g.addColorStop(0,`rgba(${R},${G},${Bl},1)`);g.addColorStop(.5,`rgba(${R},${G},${Bl},.5)`);g.addColorStop(1,`rgba(${R},${G},${Bl},0)`);
-  x.fillStyle=g;x.fillRect(-r,-r,2*r,2*r);x.restore()})}
+ // Aurora (test): soft curtains of the cover's colours sweeping across, added together where they overlap
+ x.globalCompositeOperation='lighter';x.filter=`blur(${(W*.07).toFixed(1)}px)`;
+ for(let k=0;k<4;k++){const c=cols[k],y0=H*(.12+k*.21),ph=k*1.9,v=.45+k*.12;x.beginPath();
+  for(let i=0;i<=24;i++){const xx=W*i/24,yy=y0+H*.1*A*Math.sin(i*.38+s*v+ph)+H*.05*A*Math.sin(i*.9-s*.3+ph);i?x.lineTo(xx,yy):x.moveTo(xx,yy)}
+  for(let i=24;i>=0;i--){const xx=W*i/24,yy=y0+H*.24+H*.08*A*Math.sin(i*.33+s*(v-.05)+ph+1)+H*.03*A*Math.sin(i*1.1+s*.5);x.lineTo(xx,yy)}x.closePath();
+  const g=x.createLinearGradient(0,y0-H*.1,0,y0+H*.34);g.addColorStop(0,`rgba(${c[0]},${c[1]},${c[2]},0)`);g.addColorStop(.45,`rgba(${c[0]},${c[1]},${c[2]},.7)`);g.addColorStop(1,`rgba(${c[0]},${c[1]},${c[2]},0)`);x.fillStyle=g;x.fill()}
+ x.filter='none';x.globalCompositeOperation='source-over'}
 function flowSize(cv){const A=cfg.bgs==='glass'?5200*(1+(1-gBlur()/100)*5):5200,r=(cv.clientWidth||1)/(cv.clientHeight||1),w=Math.max(24,Math.round(Math.sqrt(A*r)));return[w,Math.max(24,Math.round(A/w))]}
 // start the painter thread; the canvases are handed over only once it has said hello
 function flowStart(){if(flowW!==null)return;flowW=false;
