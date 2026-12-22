@@ -4,6 +4,10 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.13
+- **True colours.** The flowing background now uses the cover's brightest separate colours instead of the colours that cover the most space, so busy covers glow in their real colours instead of grey.
+- **Your background movement step sticks.** It's saved as you slide and applied as soon as Sonata opens, instead of falling back to Normal.
+
 ## 1.3.12
 - **The floating bubble keeps its size while you drag it.** With Windows display scaling (125%, 150%) it used to grow and cut off its buttons while being dragged.
 - **Dragging songs behaves.** In Up next and playlists, the list no longer scrolls on its own while you drag a song, and a song changing mid-drag no longer throws the drag off.
