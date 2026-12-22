@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.4
+- **One line lyrics on the TV.** In Playing on TV, the lyrics button now cycles Full → One line → Off. One line shows the big cover with the current line under the song's title, like full screen on your phone, in time with your Sync lyrics.
+- **True colours on the TV.** The TV's flowing background now uses the same bright cover colours as your phone.
+
 ## 1.4.3
 - **True colours.** The flowing background now uses the cover's brightest separate colours instead of the colours that cover the most space, so busy covers glow in their real colours instead of grey. Covers with hardly any colour look as before.
 - **Your background movement step sticks.** It's saved as you slide (it could get lost before) and applied as soon as Sonata opens, instead of falling back to Normal.
