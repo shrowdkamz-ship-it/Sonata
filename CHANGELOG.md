@@ -2,6 +2,11 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.6
+- **Full-screen search.** Tap the search bar in Library and it fills the screen over a slow, liquid background in the playing song's colours. Your recent searches show as chips (tap × to remove one), with Jump back in for songs you played lately. Close it with ✕ or the back button.
+- **New Library top.** All songs sits across the top with Shuffle and a row of covers, with Albums and Connect as two squares under it. Connect keeps Jam, TV, Tap, Nearby, Friends and My QR one tap away.
+- **Clear glass.** The Library cards are now clear glass that shows the cover art through it, with no moving background or shine. (The cover pictures weren't actually showing on those cards before; now they do.)
+
 ## 1.4.5
 - **Calmer dragging in Up next and playlists.** Holding a song near the top or bottom no longer sends the list racing off on its own: it only scrolls after a short pause at the edge, starts slowly, and moves at the same speed on every screen (it used to run faster on high-refresh screens).
 - **Smoother lyrics switching on the TV.** Switching Full / One line now only tells the TV the new layout; lyrics are resent only when they go on or off.

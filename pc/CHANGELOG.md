@@ -4,6 +4,13 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.16
+- **Full-screen search.** Click the search bar in Library and it fills the window (the menu stays) over a slow, liquid background in the playing song's colours, with recent searches and Jump back in. Press Esc or ✕ to close.
+- **New Library top.** All songs, Albums and Connect in one row of clear glass cards that show the cover art through them.
+- **New song screen.** With Lyrics off, the song screen is laid out like the phone in landscape: big cover on the left, title and controls on the right.
+- **Lyrics under the title.** With Lyrics off, the current line shows under the song's title, in time with your Sync lyrics.
+- **Replace hides lyrics everywhere.** After Replace, the line, the lyrics panel and the floating bubble stay clear until you add new lyrics, or tap Keep the old lyrics.
+
 ## 1.3.15
 - **A thin glass strip on the floating bubble.** The two rings around the bubble are now one thin strip made from the song's cover, blurred like the Glass background. The part of the song already played is bright.
 - **Calmer dragging in Up next and playlists.** Holding a song near the top or bottom no longer sends the list racing off on its own: it only scrolls after a short pause at the edge, starts slowly, and moves at the same speed on every screen.
