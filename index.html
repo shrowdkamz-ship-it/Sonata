@@ -115,6 +115,8 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #sxbg,#sxsh{position:fixed;display:none;pointer-events:none;z-index:0}
 #sxbg{filter:blur(2.5px) saturate(1.3);transform:scale(1.08)}
 #sxsh{background:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.42) 70%,rgba(0,0,0,.6))}
+.lqon{isolation:isolate}.lqon>#sxbg,.lqon>#sxsh{display:block;z-index:-1}
+.lqon .r .tx i,.lqon .mu,.lqon [data-m]{color:rgba(255,255,255,.78)}.lqon .r .tx b{color:#fff}
 #search.sx #sxbg,#search.sx #sxsh{display:block;animation:sxf .3s both}
 @keyframes sxf{from{opacity:0}}
 #search.sx>:not(#sxbg):not(#sxsh){position:relative;z-index:1}
@@ -955,15 +957,15 @@ function sxDraw(s){const cv=$('#sxbg'),x=cv.getContext('2d'),W=cv.width,H=cv.hei
   d[o]=(a[0]+(b[0]-a[0])*t)*k;d[o+1]=(a[1]+(b[1]-a[1])*t)*k;d[o+2]=(a[2]+(b[2]-a[2])*t)*k;d[o+3]=255;o+=4}
  x.putImageData(im,0,0)}
 // 15 pictures a second at most, only while search is open and Sonata is on screen; Battery Saver / no motion: one still picture
-function sxTick(t){SX.raf=0;if(!SX.on||document.hidden)return;if(t-SX.last>=66){SX.last=t;const T=sxCols();SX.cols=SX.cols.map((c,k)=>c.map((v,m)=>v+(T[k][m]-v)*.07));sxDraw((t-SX.t0)/1000)}if(!(typeof BS==='function'&&BS())&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))SX.raf=requestAnimationFrame(sxTick)}
-function sxFit(){const r=$('#search').getBoundingClientRect(),cv=$('#sxbg');if(!SX.fw||Math.abs(r.width-SX.fw)>1){SX.fw=r.width;SX.fh=r.height}else SX.fh=Math.max(SX.fh,r.height);const fw=SX.fw,fh=SX.fh,A=Math.max(.3,Math.min(3.5,fw/Math.max(1,fh))),W=Math.max(20,Math.round(Math.sqrt(2560*A))),H=Math.max(20,Math.round(2560/W));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;if(SX.on)sxDraw((performance.now()-SX.t0)/1000)}const st=`left:${r.left}px;top:${r.top}px;width:${fw}px;height:${fh}px`;if(cv.style.cssText!==st){cv.style.cssText=st;$('#sxsh').style.cssText=st}}
+function sxTick(t){SX.raf=0;if(!(SX.on||LQ.host)||document.hidden)return;if(t-SX.last>=66){SX.last=t;const T=sxCols();SX.cols=SX.cols.map((c,k)=>c.map((v,m)=>v+(T[k][m]-v)*.07));sxDraw((t-SX.t0)/1000)}if(!(typeof BS==='function'&&BS())&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))SX.raf=requestAnimationFrame(sxTick)}
+function sxFit(){const r=(LQ.host||$('#search')).getBoundingClientRect(),cv=$('#sxbg');if(!SX.fw||Math.abs(r.width-SX.fw)>1){SX.fw=r.width;SX.fh=r.height}else SX.fh=Math.max(SX.fh,r.height);const fw=SX.fw,fh=SX.fh,A=Math.max(.3,Math.min(3.5,fw/Math.max(1,fh))),W=Math.max(20,Math.round(Math.sqrt(2560*A))),H=Math.max(20,Math.round(2560/W));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;if(SX.on||LQ.host)sxDraw((performance.now()-SX.t0)/1000)}const st=`left:${r.left}px;top:${r.top}px;width:${fw}px;height:${fh}px`;if(cv.style.cssText!==st){cv.style.cssText=st;$('#sxsh').style.cssText=st}}
 function sxRecent(){return Array.isArray(cfg.sxr)?cfg.sxr:[]}
 function sxSave(q){q=String(q||'').trim();if(q.length<2)return;cfg.sxr=[q,...sxRecent().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,8);saveCfg()}
 function sxFill(){const R=sxRecent();$('#sxc').innerHTML=R.map((q,k)=>`<button data-sxq="${k}">${esc(q)}<i data-sxd="${k}" role="button" aria-label="Remove ${esc(q)}">×</i></button>`).join('');
  const seen=new Set(),J=[];for(let k=HIST.ev.length-1;k>=0&&J.length<50;k--){const p=HIST.ev[k][1];if(seen.has(p))continue;seen.add(p);const i=PI.get(p);if(i!=null&&songs[i])J.push(i)}qs.sxj=J;
  $('#sxj').innerHTML=J.length?`<h3>Jump back in</h3><div class="sxl" data-q="sxj">${J.map(i=>rowH(i)).join('')}</div>`:''}
-function sxOpen(){if(SX.on)return;SX.on=true;SX.cols=sxCols().map(c=>c.slice());SX.t0=performance.now();SX.last=0;SX.fw=0;sxFit();sxFill();$('#search').classList.add('sx');$('#sxx').hidden=false;$('#search').classList.toggle('sxe',!$('#q').value.trim());$('#search').scrollTop=0;sxDraw(0);if(!SX.raf)SX.raf=requestAnimationFrame(sxTick)}
-function sxClose(){if(!SX.on)return;SX.on=false;cancelAnimationFrame(SX.raf);SX.raf=0;$('#search').classList.remove('sx','sxe');$('#sxx').hidden=true;$('#q').value='';$('#q').oninput();$('#q').blur()}
+function sxOpen(){if(SX.on)return;lqSet(null);SX.on=true;SX.cols=sxCols().map(c=>c.slice());SX.t0=performance.now();SX.last=0;SX.fw=0;sxFit();sxFill();$('#search').classList.add('sx');$('#sxx').hidden=false;$('#search').classList.toggle('sxe',!$('#q').value.trim());$('#search').scrollTop=0;sxDraw(0);if(!SX.raf)SX.raf=requestAnimationFrame(sxTick)}
+function sxClose(){if(!SX.on)return;SX.on=false;cancelAnimationFrame(SX.raf);SX.raf=0;$('#search').classList.remove('sx','sxe');$('#sxx').hidden=true;$('#q').value='';$('#q').oninput();$('#q').blur();setTimeout(lqSync,0)}
 $('#q').addEventListener('focus',sxOpen);$('#sxx').onclick=sxClose;
 $('#q').addEventListener('input',()=>$('#search').classList.toggle('sxe',SX.on&&!$('#q').value.trim()));
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')sxSave($('#q').value);if(e.key==='Escape')sxClose()});
@@ -971,8 +973,19 @@ $('#rl').addEventListener('click',()=>{if(SX.on)sxSave($('#q').value)},true);
 $('#sxp').onclick=e=>{const d=e.target.closest('[data-sxd]');if(d){e.stopPropagation();const R=sxRecent();R.splice(+d.dataset.sxd,1);cfg.sxr=R;saveCfg();sxFill();return}
  const c=e.target.closest('[data-sxq]');if(c){$('#q').value=sxRecent()[+c.dataset.sxq]||'';$('#q').oninput();$('#search').classList.remove('sxe');return}
  const j=e.target.closest('[data-sxj]');if(j){const i=+j.dataset.sxj;play(i,qf(qs.sxj||[i],i))}};
-addEventListener('resize',()=>{if(SX.on)sxFit()});
-document.addEventListener('visibilitychange',()=>{if(SX.on&&!document.hidden&&!SX.raf)SX.raf=requestAnimationFrame(sxTick)});
+addEventListener('resize',()=>{if(SX.on||LQ.host)sxFit()});
+/* the same liquid background behind every list you open: All songs, Favorites, Albums, an album or artist,
+   a playlist, a folder, Recently added. The search's canvas moves into that screen and keeps drawing there. */
+const LQ={host:null};
+function lqWant(){if(SX.on)return null;const v=id=>!$(id).hidden;
+ if(v('#pp'))return $('#pp');if(v('#rap'))return $('#rap');if(v('#folders')&&folders.cur!=null)return $('#folders');
+ if(v('#search')&&(!$('#sres').hidden||(!$('#shelves').hidden&&shelf!=='lib')))return $('#search');return null}
+function lqSet(h){if(h===LQ.host)return;const bg=$('#sxbg'),sh=$('#sxsh'),srch=$('#search');if(LQ.host)LQ.host.classList.remove('lqon');LQ.host=h;
+ if(h){h.prepend(sh);h.prepend(bg);h.classList.add('lqon');if(!SX.cols)SX.cols=sxCols().map(c=>c.slice());if(!SX.t0)SX.t0=performance.now();SX.fw=0;sxFit();sxDraw((performance.now()-SX.t0)/1000);if(!SX.raf)SX.raf=requestAnimationFrame(sxTick)}
+ else{srch.prepend(sh);srch.prepend(bg);if(!SX.on){cancelAnimationFrame(SX.raf);SX.raf=0}}}
+function lqSync(){lqSet(lqWant())}
+{let q=0;const mo=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(()=>{q=0;lqSync()})});document.querySelectorAll('section.scr').forEach(x=>mo.observe(x,{attributes:true,attributeFilter:['hidden'],subtree:true}));}
+document.addEventListener('visibilitychange',()=>{if((SX.on||LQ.host)&&!document.hidden&&!SX.raf)SX.raf=requestAnimationFrame(sxTick)});
 function folders(open){folders.cur=open??null;const m={};songs.forEach((s,i)=>{const f=s.path.includes('/')?s.path.slice(0,s.path.lastIndexOf('/')):(dir?dir.name:'Songs');(m[f]||(m[f]=[])).push(i)});const names=Object.keys(m).sort();if(open!=null&&m[open]){qs.fl=m[open];$('#fh').hidden=true;$('#fc').innerHTML='<div class="lbk" style="margin:0"><button id="fb" aria-label="Back to all folders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Folders</button><b>'+esc(open.split('/').pop())+'</b></div><div style="margin-top:2px">'+m[open].length+(m[open].length===1?' song':' songs')+'</div>';$('#fl').dataset.q='fl';$('#fl').innerHTML=qs.fl.map(i=>rowH(i)).join('');$('#fb').onclick=()=>folders();return}$('#fh').hidden=false;$('#fh').textContent='Folders';$('#fc').textContent=names.length+' folders';$('#fl').dataset.q='';$('#fl').innerHTML=names.map(n=>`<button class="r" data-f="${esc(n)}"><span class="cv fi"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="tx"><b>${esc(n.split('/').pop())}</b><i>${m[n].length} songs</i></span></button>`).join('')}
 $('#fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b)folders(b.dataset.f)};
 document.addEventListener('click',e=>{if(lpEat){lpEat=false;e.preventDefault();e.stopPropagation();return}if(SEL&&!e.target.closest('#sheet,#selbar,#selact')){const r=e.target.closest('.r[data-i]');if(r){selToggle(+r.dataset.i,r);return}}const m=e.target.closest('[data-m]');if(m){songMenu(+m.dataset.m,(m.closest('[data-ctx]')||{dataset:{}}).dataset.ctx);return}const pm=e.target.closest('[data-pm]');if(pm){plMenu(pm.dataset.pm);return}const pp=e.target.closest('[data-p]');if(pp){openPl(pp.dataset.p);return}if(e.target.closest('#sheet,#qp'))return;const b=e.target.closest('[data-i]');if(!b)return;const c=b.closest('[data-q]'),i=+b.dataset.i;if(JAM&&JAM.st){jamAddSong(i,false);return}qShelf=false;if(cfg.qm==='one'){play(i,[i]);return}const L=(c&&c.dataset.q&&qs[c.dataset.q])||songs.map((_,k)=>k);play(i,c&&c.dataset.ctx==='pl'?plQ(L,i):c&&c.dataset.q==='shv'&&shelf==='fav'?soQ('fav',L,i):qf(L,i))},true);
