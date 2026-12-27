@@ -2,14 +2,15 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
-## 1.4.8
-- **Favorites is back on the Library top.** Albums, Favorites and Connect now sit in a row you swipe sideways, at full size.
-- **Liquid background in every list.** All songs, Favorites, albums, playlists, folders and Recently added now have the same moving background as search, in the playing song's colours. It pauses while you scroll or touch, so lists stay quick.
-- **Lists grow from what you tap.** Opening a list stretches the card or row you tapped out to fill the screen; going back shrinks it into the same spot.
+## 1.4.10
+- **Taps work again after opening a list.** In 1.4.9, opening a playlist could leave the app ignoring taps until you restarted it. Fixed for good.
+- **Calmer opening.** Lists now grow out of the card you tap as a plain panel in the list's own colour, instead of a bright flash.
+- **Search with the keyboard up.** The tabs and mini player hide while you type, so they no longer cover Jump back in.
 
-## 1.4.7
-- **No more blinking in search.** The liquid background no longer flashes when the keyboard opens or closes.
-- **Jump back in is a list.** It now shows your last 50 songs as normal song rows, newest first. Tap one to play it.
+## 1.4.9
+- **Favorites is back on the Library top.** Albums, Favorites and Connect sit in a row you swipe sideways, at full size, with a wider Connect card so its six buttons always fit.
+- **Lists grow from what you tap.** Opening a playlist, folder, album, All songs, Favorites or Recently added stretches the card or row you tapped out to fill the screen, in the playing song's colours. Going back is instant.
+- **Search, smoother.** The liquid background no longer blinks when the keyboard opens or closes, and Jump back in is now a list of your last 50 songs, newest first.
 
 ## 1.4.6
 - **Full-screen search.** Tap the search bar in Library and it fills the screen over a slow, liquid background in the playing song's colours. Your recent searches show as chips (tap × to remove one), with Jump back in for songs you played lately. Close it with ✕ or the back button.
