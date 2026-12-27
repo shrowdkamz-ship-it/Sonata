@@ -252,6 +252,12 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 .lsq.lcn{justify-content:flex-start;gap:10px;container-type:inline-size}@container (max-width:190px){.lcnh .cvz span{display:none}.lcnh b{font-size:19px}}.lsq.lcn .cng{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-top:auto}.lsq.lcn .cnt{min-height:0;padding:7px 2px 6px;gap:3px;border-radius:12px;align-items:center;text-align:center;background:rgba(255,255,255,.13)}.lsq.lcn .cnt svg{width:19px;height:19px}.lsq.lcn .cnt b{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.lsq.lcn>.k{font-size:13px;color:rgba(255,255,255,.75)}
 .lsqs.three{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin-right:-24px;padding-right:24px}.lsqs.three::-webkit-scrollbar{display:none}
 .lsqs.three .lsq{flex:none;width:calc(46% - 5px);scroll-snap-align:start}
+/* Connect needs room for its six buttons: wider than the other squares, same height, tiles that never squeeze */
+.lsqs.three .lsq.lcn{width:calc(72% - 5px);aspect-ratio:auto;gap:8px;padding:13px}
+.lsqs.three .lcn .cng{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.lsqs.three .lcn .cnt{min-width:0;padding:7px 4px 6px;gap:3px;border-radius:12px}.lsqs.three .lcn .cnt svg{width:19px;height:19px;flex:none}
+.lsqs.three .lcn .cnt b{display:block;font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.lsqs.three .lcnh b{font-size:19px}.lsqs.three .lcnh .cvz span{display:inline}
 .lsqs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.lsqs.one{grid-template-columns:1fr}.lsqs.one .lsq{aspect-ratio:auto;min-height:120px}
 .lsq{width:auto;aspect-ratio:1;padding:15px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left}
 .lsq b{display:block;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
