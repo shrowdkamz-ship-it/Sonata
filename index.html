@@ -184,6 +184,14 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #lxc{align-items:stretch}.lx::-webkit-scrollbar{display:none}.lx>*{scroll-snap-align:start;flex:none}
 .lcard{position:relative;overflow:hidden;width:min(320px,calc(100vw - 72px));border-radius:24px;padding:16px;isolation:isolate;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06),0 14px 34px rgba(0,0,0,.3)}
 .lcard .lbg{position:absolute;inset:-30px;z-index:-2;background-size:cover;background-position:center;filter:blur(40px) saturate(1.8);opacity:.5}
+.lcard .lbg{animation:lcd 24s ease-in-out infinite alternate;will-change:transform;opacity:.68}
+.lcard:nth-child(2) .lbg{animation-delay:-8s;animation-duration:28s}.lcard:nth-child(3) .lbg{animation-delay:-15s;animation-duration:21s}.lcard:nth-child(4) .lbg{animation-delay:-4s;animation-duration:26s}
+@keyframes lcd{0%{transform:translate3d(-7%,-5%,0) scale(1.15) rotate(0)}50%{transform:translate3d(6%,4%,0) scale(1.32) rotate(9deg)}100%{transform:translate3d(-3%,7%,0) scale(1.2) rotate(-7deg)}}
+.lcard::after{content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:45%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2) 45%,rgba(255,255,255,.08) 60%,transparent);transform:translateX(-160%) skewX(-18deg);animation:lcs 9s ease-in-out infinite;will-change:transform}
+.lcard:nth-child(2)::after{animation-delay:2.2s}.lcard:nth-child(3)::after{animation-delay:4.4s}.lcard:nth-child(4)::after{animation-delay:6.6s}
+@keyframes lcs{0%{transform:translateX(-160%) skewX(-18deg)}35%,100%{transform:translateX(330%) skewX(-18deg)}}
+:root.calm .lcard .lbg,:root.calm .lcard::after{animation:none}:root.calm .lcard::after{display:none}
+@media(prefers-reduced-motion:reduce){.lcard .lbg,.lcard::after{animation:none}.lcard::after{display:none}}
 .lcard::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(160deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.03) 30%,rgba(15,16,20,.35) 100%)}
 .lch{display:flex;gap:14px;align-items:center;width:100%;text-align:left}
 .lch .mos{width:80px;height:80px;border-radius:14px;overflow:hidden;flex:none;display:grid;grid-template-columns:1fr 1fr;box-shadow:0 6px 18px rgba(0,0,0,.35)}
@@ -910,26 +918,28 @@ $('#q').oninput=()=>{const v=$('#q').value.trim();qs.resG=null;$('#qx').hidden=!
 $('#qx').onclick=()=>{$('#q').value='';$('#q').oninput();$('#q').focus()};
 /* ---------- full-screen search over the Liquid background ---------- */
 const SX={on:false,raf:0,last:0,t0:0,cols:null};
-const sxCols=()=>{try{if(plCl&&plCl.viv&&plCl.viv.cols)return plCl.viv.cols.slice(0,5)}catch{}return[[16,164,186],[147,37,204],[23,156,76],[230,190,40],[219,61,120]]};
+const SXD=[[16,164,186],[147,37,204],[23,156,76],[230,190,40],[219,61,120]];
+// the playing song's True colours (or its cover colours); the default colours only when nothing is playing
+const sxCols=()=>{let c=null;try{if(plGlK)c=flowColsNow()}catch{}if(!c||c.length<2)return SXD;return Array.from({length:5},(_,k)=>c[k%c.length].map(v=>Math.min(255,v*1.18)))};
 // smooth noise, folded into itself (domain warping): marbled ribbons that slowly fold into each other
 const SXP=new Uint8Array(512);{const p=[...Array(256).keys()];for(let i=255;i>0;i--){const j=(Math.sin(i*91.7)*43758.5453%1+1)%1*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)SXP[i]=p[i&255]}
 const sxF=t=>t*t*(3-2*t),sxH=(x,y)=>SXP[SXP[x&255]+(y&255)]/255;
 function sxN(x,y){const xi=Math.floor(x),yi=Math.floor(y),u=sxF(x-xi),v=sxF(y-yi),a=sxH(xi,yi),b=sxH(xi+1,yi),c=sxH(xi,yi+1),d=sxH(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const sxB=(x,y)=>sxN(x,y)*.6+sxN(x*2.1+5.2,y*2.1+1.3)*.3+sxN(x*4.3,y*4.3)*.1;
-function sxDraw(s){const cv=$('#sxbg'),x=cv.getContext('2d'),W=cv.width,H=cv.height,C=SX.cols,n=C.length-1,im=x.createImageData(W,H),d=im.data,sc=2.1/W;let o=0;
+function sxDraw(s){const cv=$('#sxbg'),x=cv.getContext('2d'),W=cv.width,H=cv.height,C=SX.cols,n=C.length-1,im=x.createImageData(W,H),d=im.data,sc=2.1/Math.sqrt(W*H*1.6);let o=0;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=i*sc,py=j*sc*1.1,qx=sxB(px+s*.05,py),qy=sxB(px+5.2,py+1.3-s*.04),rx=sxB(px+3*qx+1.7+s*.08,py+3*qy+9.2),ry=sxB(px+3*qx+8.3,py+3*qy+2.8-s*.06);
   let v=Math.max(0,Math.min(.9999,sxB(px+3*rx,py+3*ry)*1.3-.12))*n;const k0=v|0,t=sxF(v-k0),a=C[k0],b=C[Math.min(n,k0+1)],k=.22+.9*Math.pow(Math.min(1,Math.abs(rx-.5)*2.6),.9);
   d[o]=(a[0]+(b[0]-a[0])*t)*k;d[o+1]=(a[1]+(b[1]-a[1])*t)*k;d[o+2]=(a[2]+(b[2]-a[2])*t)*k;d[o+3]=255;o+=4}
  x.putImageData(im,0,0)}
 // 15 pictures a second at most, only while search is open and Sonata is on screen; Battery Saver / no motion: one still picture
-function sxTick(t){SX.raf=0;if(!SX.on||document.hidden)return;if(t-SX.last>=66){SX.last=t;sxDraw((t-SX.t0)/1000)}if(!(typeof BS==='function'&&BS())&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))SX.raf=requestAnimationFrame(sxTick)}
-function sxFit(){const r=$('#search').getBoundingClientRect(),st=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;$('#sxbg').style.cssText=st;$('#sxsh').style.cssText=st}
+function sxTick(t){SX.raf=0;if(!SX.on||document.hidden)return;if(t-SX.last>=66){SX.last=t;const T=sxCols();SX.cols=SX.cols.map((c,k)=>c.map((v,m)=>v+(T[k][m]-v)*.07));sxDraw((t-SX.t0)/1000)}if(!(typeof BS==='function'&&BS())&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))SX.raf=requestAnimationFrame(sxTick)}
+function sxFit(){const r=$('#search').getBoundingClientRect(),cv=$('#sxbg'),A=Math.max(.3,Math.min(3.5,r.width/Math.max(1,r.height))),W=Math.max(20,Math.round(Math.sqrt(2560*A))),H=Math.max(20,Math.round(2560/W));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const st=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;$('#sxbg').style.cssText=st;$('#sxsh').style.cssText=st}
 function sxRecent(){return Array.isArray(cfg.sxr)?cfg.sxr:[]}
 function sxSave(q){q=String(q||'').trim();if(q.length<2)return;cfg.sxr=[q,...sxRecent().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,8);saveCfg()}
 function sxFill(){const R=sxRecent();$('#sxc').innerHTML=R.map((q,k)=>`<button data-sxq="${k}">${esc(q)}<i data-sxd="${k}" role="button" aria-label="Remove ${esc(q)}">×</i></button>`).join('');
  const seen=new Set(),J=[];for(let k=HIST.ev.length-1;k>=0&&J.length<8;k--){const p=HIST.ev[k][1];if(seen.has(p))continue;seen.add(p);const i=PI.get(p);if(i!=null&&songs[i])J.push(i)}qs.sxj=J;
  $('#sxj').innerHTML=J.length?`<h3>Jump back in</h3><div class="sxg">${J.map(i=>{const t=songs[i],u=cu(t);return `<button data-sxj="${i}"><span style="background:${u?`center/cover url(${u}),${grad(t.title)}`:grad(t.title)}"></span><b>${esc(t.title)}</b></button>`}).join('')}</div>`:''}
-function sxOpen(){if(SX.on)return;SX.on=true;SX.cols=sxCols();SX.t0=performance.now();SX.last=0;sxFit();sxFill();$('#search').classList.add('sx');$('#sxx').hidden=false;$('#search').classList.toggle('sxe',!$('#q').value.trim());$('#search').scrollTop=0;sxDraw(0);if(!SX.raf)SX.raf=requestAnimationFrame(sxTick)}
+function sxOpen(){if(SX.on)return;SX.on=true;SX.cols=sxCols().map(c=>c.slice());SX.t0=performance.now();SX.last=0;sxFit();sxFill();$('#search').classList.add('sx');$('#sxx').hidden=false;$('#search').classList.toggle('sxe',!$('#q').value.trim());$('#search').scrollTop=0;sxDraw(0);if(!SX.raf)SX.raf=requestAnimationFrame(sxTick)}
 function sxClose(){if(!SX.on)return;SX.on=false;cancelAnimationFrame(SX.raf);SX.raf=0;$('#search').classList.remove('sx','sxe');$('#sxx').hidden=true;$('#q').value='';$('#q').oninput();$('#q').blur()}
 $('#q').addEventListener('focus',sxOpen);$('#sxx').onclick=sxClose;
 $('#q').addEventListener('input',()=>$('#search').classList.toggle('sxe',SX.on&&!$('#q').value.trim()));
