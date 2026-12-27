@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.4.0
+- **Sharper search background.** The liquid background in full-screen search is drawn in much more detail, so it's smooth instead of blocky on big screens.
+- **Jump back in, as songs.** It now shows your last 50 songs as normal song rows in two columns, newest first.
+- **No flicker when the window changes size** while search is open.
+
 ## 1.3.16
 - **Full-screen search.** Click the search bar in Library and it fills the window (the menu stays) over a slow, liquid background in the playing song's colours, with recent searches and Jump back in. Press Esc or ✕ to close.
 - **New Library top.** All songs, Albums and Connect in one row of clear glass cards that show the cover art through them.
