@@ -985,7 +985,9 @@ addEventListener('resize',()=>{if(SX.on||LQ.host)sxFit()});
    a playlist, a folder, Recently added. The search's canvas moves into that screen and keeps drawing there. */
 const LQ={host:null,st:0,busy:false};
 addEventListener('scroll',()=>{LQ.st=performance.now()},{capture:true,passive:true});addEventListener('touchstart',()=>{LQ.busy=true},{capture:true,passive:true});addEventListener('touchend',()=>{LQ.busy=false;LQ.st=performance.now()},{capture:true,passive:true});addEventListener('touchcancel',()=>{LQ.busy=false},{capture:true,passive:true});
-function lqWant(){if(SX.on)return null;const v=id=>!$(id).hidden;
+/* lists keep their plain background (the liquid one is only for search); the opening animation still borrows it */
+const LQ_LISTS=false;
+function lqWant(){if(SX.on||!LQ_LISTS)return null;const v=id=>!$(id).hidden;
  if(v('#pp'))return $('#pp');if(v('#rap'))return $('#rap');if(v('#folders')&&folders.cur!=null)return $('#folders');
  if(v('#search')&&(!$('#sres').hidden||(!$('#shelves').hidden&&shelf!=='lib')))return $('#search');return null}
 function lqSet(h){if(h===LQ.host)return;const bg=$('#sxbg'),sh=$('#sxsh'),srch=$('#search');if(LQ.host)LQ.host.classList.remove('lqon');LQ.host=h;
