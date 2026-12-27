@@ -2,6 +2,11 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.8
+- **Favorites is back on the Library top.** Albums, Favorites and Connect now sit in a row you swipe sideways, at full size.
+- **Liquid background in every list.** All songs, Favorites, albums, playlists, folders and Recently added now have the same moving background as search, in the playing song's colours. It pauses while you scroll or touch, so lists stay quick.
+- **Lists grow from what you tap.** Opening a list stretches the card or row you tapped out to fill the screen; going back shrinks it into the same spot.
+
 ## 1.4.7
 - **No more blinking in search.** The liquid background no longer flashes when the keyboard opens or closes.
 - **Jump back in is a list.** It now shows your last 50 songs as normal song rows, newest first. Tap one to play it.
