@@ -1335,7 +1335,10 @@ function sortable(box,done){box.addEventListener('pointerdown',e=>{const h=e.tar
     and counting them made the list scroll by itself once the finger came near the lower part of the screen */
  const onTop=el=>{if(!el||el.hidden)return false;const r=el.getBoundingClientRect();if(!r.height)return false;const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return!!hit&&el.contains(hit)};
  const edges=()=>{const R=sc.getBoundingClientRect(),m=$('#mini'),bar=$('#bar');let bot=R.bottom;if(onTop(m))bot=Math.min(bot,m.getBoundingClientRect().top);else if(onTop(bar))bot=Math.min(bot,bar.getBoundingClientRect().top);return[Math.max(R.top,0),bot]};
- const tick=()=>{if(!run)return;const[t,b]=edges();let v=0;if(ly<t+70)v=-Math.min(16,(t+70-ly)/5+2);else if(ly>b-70)v=Math.min(16,(ly-(b-70))/5+2);if(v){const s0=sc.scrollTop;sc.scrollTop+=v}place();requestAnimationFrame(tick)};requestAnimationFrame(tick);
+ /* edge scrolling: time-based (the same speed on 60 Hz and 144 Hz screens; it used to scroll faster the faster the
+    screen refreshed), starts gently and only after the finger or pointer has rested at the edge for a moment */
+ let tPrev=0,inZ=0;const tick=now=>{if(!run)return;const dt=tPrev?Math.min(50,now-tPrev):16;tPrev=now;const[t,b]=edges(),Z=60;let d=0;if(ly<t+Z)d=-(t+Z-ly)/Z;else if(ly>b-Z)d=(ly-(b-Z))/Z;
+  if(d){inZ+=dt;if(inZ>180){const sp=60+Math.min(1,Math.abs(d))**2*640;sc.scrollTop+=Math.sign(d)*sp*dt/1000}}else inZ=0;place();requestAnimationFrame(tick)};requestAnimationFrame(tick);
  const mv=ev=>{ly=ev.clientY};
  /* Android can cancel the pointer when its own long-press fires; the finger's touch events keep the drag going until it lifts */
  const tmv=ev=>{const t=ev.touches[0];if(!t)return;ly=t.clientY;if(ev.cancelable)ev.preventDefault()};
