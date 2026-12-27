@@ -115,6 +115,7 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #sxbg,#sxsh{position:fixed;display:none;pointer-events:none;z-index:0}
 #sxbg{filter:blur(2.5px) saturate(1.3);transform:scale(1.08)}
 #sxsh{background:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.42) 70%,rgba(0,0,0,.6))}
+.rpl{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;clip-path:circle(0px at 50% 50%)}.rpl i{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(2.5px) saturate(1.3);transform:scale(1.08)}.rpl b{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.42) 70%,rgba(0,0,0,.6))}
 .lqon{isolation:isolate}.lqon>#sxbg,.lqon>#sxsh{display:block;z-index:-1}.lqon>#sxbg{filter:saturate(1.3);transform:scale(1.08) translateZ(0);will-change:transform;contain:strict}
 .lqon .r .tx i,.lqon .mu,.lqon [data-m]{color:rgba(255,255,255,.78)}.lqon .r .tx b{color:#fff}
 #search.sx #sxbg,#search.sx #sxsh{display:block;animation:sxf .3s both}
@@ -2738,6 +2739,30 @@ $('#rc').onclick=async()=>{if(await dir.requestPermission({mode:'read'})==='gran
 if(!NATIVE&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 {const b=$('#s-lyx');if(b){b.hidden=!(xnet()&&xnet().sendLyrics);b.onclick=()=>lySendSheet('all','All your lyrics')}}
+
+/* ---------- opening and closing lists: the liquid ripple ----------
+   Tap a card, playlist, folder or album and a circle of the liquid background spreads out from your finger
+   to fill the screen; the list is put in place underneath and the circle melts into its background while the
+   songs rise in. Going back plays it the other way: the circle shrinks into the spot you opened it from. */
+const RP={x:innerWidth/2,y:innerHeight/2,t:0,busy:false,pass:false,stack:[]};
+addEventListener('pointerdown',e=>{RP.x=e.clientX;RP.y=e.clientY;RP.t=performance.now()},{capture:true,passive:true});
+const rpOk=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&performance.now()-RP.t<700&&!SX.on;
+function rpLayer(){if(!SX.cols)SX.cols=sxCols().map(c=>c.slice());if(!SX.t0)SX.t0=performance.now();const cv=$('#sxbg');if(!cv.width||!LQ.host){SX.fw=0;sxFit()}sxDraw((performance.now()-SX.t0)/1000);
+ const d=document.createElement('div');d.className='rpl';d.setAttribute('aria-hidden','true');d.innerHTML=`<i style="background-image:url(${cv.toDataURL()})"></i><b></b>`;document.body.appendChild(d);return d}
+const rpR=(x,y)=>Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+8;
+function rpRise(h){if(!h)return;const L=[...h.querySelectorAll('.lbk,#sinfo,#fc,.pph,.ppa,.ppt,#ppl>.r,#shv>.r,#ls>.r,#rl>.r,#fl>.r,#ral>.r,#shv>*,#alacts')].filter(x=>x.offsetParent!==null&&x.getBoundingClientRect().top<innerHeight).slice(0,14);
+ L.forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:260,delay:Math.min(i,10)*24,fill:'backwards',easing:'cubic-bezier(.2,.8,.2,1)'}))}
+function rpOpen(fn){if(RP.busy||!rpOk()){fn();return}RP.busy=true;const x=RP.x,y=RP.y,R=rpR(x,y),d=rpLayer();RP.stack.push([x,y]);if(RP.stack.length>8)RP.stack.shift();
+ const a=d.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${R}px at ${x}px ${y}px)`}],{duration:340,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ a.finished.catch(()=>{}).then(()=>{try{fn()}catch(e){console.error(e)}lqSync();rpRise(LQ.host);d.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-out',fill:'forwards'}).finished.catch(()=>{}).then(()=>{d.remove();RP.busy=false})})}
+function rpClose(fn){if(RP.busy||matchMedia('(prefers-reduced-motion: reduce)').matches){fn();return}RP.busy=true;const p=RP.stack.pop()||[innerWidth/2,innerHeight/2],x=p[0],y=p[1],R=rpR(x,y),d=rpLayer();
+ d.animate([{opacity:0},{opacity:1}],{duration:110,fill:'forwards'}).finished.catch(()=>{}).then(()=>{try{fn()}catch(e){console.error(e)}lqSync();
+  d.animate([{clipPath:`circle(${R}px at ${x}px ${y}px)`},{clipPath:`circle(0px at ${x}px ${y}px)`}],{duration:320,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'}).finished.catch(()=>{}).then(()=>{d.remove();RP.busy=false})})}
+/* which taps open a list, and which go back */
+{const W=(name,test)=>{const o=window[name];if(typeof o!=='function')return;window[name]=function(...A){if(test(...A)&&!RP.pass){const self=this;rpOpen(()=>{RP.pass=true;try{o.apply(self,A)}finally{RP.pass=false}});return}return o.apply(this,A)}};
+ W('libOpen',k=>!(shelf===k&&!$('#search').hidden&&!$('#shelves').hidden));W('openGroup',(t,ids,keep)=>!keep);W('openPl',id=>!(curPl&&curPl.id===id&&!$('#pp').hidden));W('folders',o=>o!=null&&!(folders.cur===o&&!$('#folders').hidden));W('openRecent',()=>true)}
+document.addEventListener('click',e=>{if(RP.pass)return;const b=e.target.closest&&e.target.closest('#lbkb,#ab,#ppb,#fb,#rab');if(!b)return;e.preventDefault();e.stopImmediatePropagation();rpClose(()=>{RP.pass=true;try{b.click()}finally{RP.pass=false}})},true);
+{const ob=window.__back;window.__back=function(){if(!RP.pass&&lqWant()&&$('#sheet').hidden&&$('#pl').hidden&&!FS&&!SEL&&$('#ly').hidden&&$('#qp').hidden&&$('#tap').hidden&&!SX.on){let r=true;rpClose(()=>{RP.pass=true;try{r=ob()}finally{RP.pass=false}});return true}return ob()}}
 </script>
 </body>
 </html>
