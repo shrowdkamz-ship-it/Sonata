@@ -2,6 +2,11 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.10
+- **Taps work again after opening a list.** In 1.4.9, opening a playlist could leave the app ignoring taps until you restarted it. Fixed for good.
+- **Calmer opening.** Lists now grow out of the card you tap as a plain panel in the list's own colour, instead of a bright flash.
+- **Search with the keyboard up.** The tabs and mini player hide while you type, so they no longer cover Jump back in.
+
 ## 1.4.9
 - **Favorites is back on the Library top.** Albums, Favorites and Connect sit in a row you swipe sideways, at full size, with a wider Connect card so its six buttons always fit.
 - **Lists grow from what you tap.** Opening a playlist, folder, album, All songs, Favorites or Recently added stretches the card or row you tapped out to fill the screen, in the playing song's colours. Going back is instant.
