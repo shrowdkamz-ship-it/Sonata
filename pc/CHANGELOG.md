@@ -4,6 +4,11 @@ Sonata for PC has its own versions, separate from the phone app. Downloads are o
 
 Windows may say "Windows protected your PC" the first time, because the app isn't signed yet. Click **More info → Run anyway**.
 
+## 1.3.15
+- **A thin glass strip on the floating bubble.** The two rings around the bubble are now one thin strip made from the song's cover, blurred like the Glass background. The part of the song already played is bright.
+- **Calmer dragging in Up next and playlists.** Holding a song near the top or bottom no longer sends the list racing off on its own: it only scrolls after a short pause at the edge, starts slowly, and moves at the same speed on every screen.
+- Turning Lyrics on the TV back on keeps your One line choice.
+
 ## 1.3.14
 - **One line lyrics on the TV.** In Playing on TV, the new "Just the current line" switch shows the big cover with the current line under the song's title, in time with your Sync lyrics.
 - **True colours on the TV.** The TV's flowing background now uses the same bright cover colours as the app.

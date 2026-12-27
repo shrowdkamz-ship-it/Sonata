@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.5
+- **Calmer dragging in Up next and playlists.** Holding a song near the top or bottom no longer sends the list racing off on its own: it only scrolls after a short pause at the edge, starts slowly, and moves at the same speed on every screen (it used to run faster on high-refresh screens).
+- **Smoother lyrics switching on the TV.** Switching Full / One line now only tells the TV the new layout; lyrics are resent only when they go on or off.
+
 ## 1.4.4
 - **One line lyrics on the TV.** In Playing on TV, the lyrics button now cycles Full → One line → Off. One line shows the big cover with the current line under the song's title, like full screen on your phone, in time with your Sync lyrics.
 - **True colours on the TV.** The TV's flowing background now uses the same bright cover colours as your phone.
