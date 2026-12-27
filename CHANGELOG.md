@@ -2,6 +2,10 @@
 
 Every version stays available on the [Releases page](https://github.com/shrowdkamz-ship-it/Sonata/releases), so you can install whichever one you like. Newer versions install over older ones and keep your playlists, favourites and lyrics.
 
+## 1.4.7
+- **No more blinking in search.** The liquid background no longer flashes when the keyboard opens or closes.
+- **Jump back in is a list.** It now shows your last 50 songs as normal song rows, newest first. Tap one to play it.
+
 ## 1.4.6
 - **Full-screen search.** Tap the search bar in Library and it fills the screen over a slow, liquid background in the playing song's colours. Your recent searches show as chips (tap × to remove one), with Jump back in for songs you played lately. Close it with ✕ or the back button.
 - **New Library top.** All songs sits across the top with Shuffle and a row of covers, with Albums and Connect as two squares under it. Connect keeps Jam, TV, Tap, Nearby, Friends and My QR one tap away.
