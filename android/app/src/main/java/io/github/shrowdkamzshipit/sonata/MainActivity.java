@@ -733,11 +733,19 @@ public class MainActivity extends Activity {
                         .setAlbumTitle(o.optString("al"));
                 // Covers for the lock screen and notification are read straight from the song file.
                 meta.setArtworkUri(Art.uriFor(id));
-                out.add(new MediaItem.Builder()
+                MediaItem.Builder mb = new MediaItem.Builder()
                         .setMediaId(id)
                         .setUri(songUri(id))
-                        .setMediaMetadata(meta.build())
-                        .build());
+                        .setMediaMetadata(meta.build());
+                // A trimmed song: play only from ts to te (milliseconds); the file itself is never changed.
+                long ts = o.optLong("ts", 0), te = o.optLong("te", 0);
+                if (ts > 0 || te > 0) {
+                    MediaItem.ClippingConfiguration.Builder cb = new MediaItem.ClippingConfiguration.Builder();
+                    if (ts > 0) cb.setStartPositionMs(ts);
+                    if (te > ts) cb.setEndPositionMs(te);
+                    mb.setClippingConfiguration(cb.build());
+                }
+                out.add(mb.build());
             }
         } catch (Exception ignored) {
         }

@@ -117,6 +117,14 @@ body:has(#sheet:not([hidden])) #w1,body:has(#fs:not([hidden])) #w1,body:has(#ly:
 #sxsh{background:linear-gradient(rgba(0,0,0,.08),rgba(0,0,0,.42) 70%,rgba(0,0,0,.6))}
 .rpl{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;clip-path:inset(50%);background:radial-gradient(120% 55% at 50% 0%,rgba(150,125,255,.14),transparent 70%),var(--bg)}
 :root.kbup #bar,:root.kbup #mini{display:none!important}
+.trm{padding:6px 2px 2px}.trb{position:relative;height:46px;margin:14px 12px 6px;border-radius:12px;background:var(--sf);touch-action:none;cursor:pointer}
+.trsel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ac) 35%,transparent);border-top:2px solid var(--ac);border-bottom:2px solid var(--ac)}
+.trx{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 6px,transparent 6px 12px);border-radius:12px}
+.trh{position:absolute;top:-6px;bottom:-6px;width:14px;margin-left:-7px;border-radius:7px;background:var(--ac);box-shadow:0 2px 8px rgba(0,0,0,.4)}.trh::after{content:'';position:absolute;left:5px;top:16px;bottom:16px;width:4px;border-radius:2px;background:rgba(0,0,0,.35)}
+.trnow{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:#fff;border-radius:1px}
+.trt{display:flex;justify-content:space-between;gap:8px;margin:12px 4px 8px;font-size:12.5px;color:var(--mu)}.trt span{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1}.trt b{font-size:17px;color:var(--tx,#fff);font-variant-numeric:tabular-nums}
+.trn{display:flex;align-items:center;gap:8px;margin:8px 0}.trn span{width:44px;font-weight:700;font-size:14px}.trn .bt{flex:1;padding:10px 6px;min-height:44px}.trn .bt:last-child{flex:1.6}.trn .bt:disabled{opacity:.4}
+.trh2{font-size:12.5px;color:var(--mu);margin:6px 2px 10px;text-align:center}
 .lqon{isolation:isolate}.lqon>#sxbg,.lqon>#sxsh{display:block;z-index:-1}.lqon>#sxbg{filter:saturate(1.3);transform:scale(1.08) translateZ(0);will-change:transform;contain:strict}
 .lqon .r .tx i,.lqon .mu,.lqon [data-m]{color:rgba(255,255,255,.78)}.lqon .r .tx b{color:#fff}
 #search.sx #sxbg,#search.sx #sxsh{display:block;animation:sxf .3s both}
@@ -865,7 +873,14 @@ const SN=window.SonataNative||null,NATIVE=!!SN,
  IOS=!NATIVE&&(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)),
  STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 if(!NATIVE)document.documentElement.classList.add('web');if(IOS)document.documentElement.classList.add('ios');
-const NA={src:'',paused:true,_run:false,_t:0,_at:0,_pp:true,duration:NaN,volume:1,playbackRate:1,defaultPlaybackRate:1,get currentTime(){return this._run?this._t+(performance.now()-this._at)/1000*this.playbackRate:this._t},set currentTime(v){v=Math.max(0,v);this._t=v;this._at=performance.now();SN.seek(Math.round(v*1000))},play(){SN.play();this.paused=false;return Promise.resolve()},pause(){SN.pause();this.paused=true},getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){}};
+/* ---------- trimming a song ----------
+   A trim never changes the file: Sonata just starts the song later and/or moves on earlier.
+   cfg.trim[path] = {s: start in seconds, e: end in seconds (0 = the real end)}.
+   The app keeps using the song's own clock everywhere (lyrics, progress, sync); on the phone the Android
+   player plays only the trimmed part, so its positions are shifted back and forth at the hand-off. */
+const trimOf=s=>{const t=s&&cfg.trim&&cfg.trim[s.path];return t&&(t.s>0||t.e>0)?t:null};
+const TS=s=>{const t=trimOf(s);return t&&t.s>0?t.s:0},TE=s=>{const t=trimOf(s);return t&&t.e>0?t.e:0};
+const NA={src:'',paused:true,_run:false,_t:0,_at:0,_pp:true,duration:NaN,volume:1,playbackRate:1,defaultPlaybackRate:1,get currentTime(){return this._run?this._t+(performance.now()-this._at)/1000*this.playbackRate:this._t},set currentTime(v){v=Math.max(0,v);this._t=v;this._at=performance.now();SN.seek(Math.max(0,Math.round((v-TS(songs[cur]))*1000)))},play(){SN.play();this.paused=false;return Promise.resolve()},pause(){SN.pause();this.paused=true},getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){}};
 const A=NATIVE?[NA]:[$('#au'),new Audio()];let au=A[0];if(!NATIVE)A[1].preload='metadata';
 let DK=false;
 let NM={};
@@ -1080,12 +1095,12 @@ function uiArt(s){const u=cu(s),paint=()=>{if(cs()!==s)return;document.querySele
  if(!u)paint();else{let done=false;const go=()=>{if(!done){done=true;paint()}};artLoad(u).then(go);setTimeout(go,700)}
  setTimeout(artAhead,300);lyr();document.querySelectorAll('.r.cur').forEach(e=>e.classList.remove('cur'));document.querySelectorAll(`.r[data-i="${cur}"]`).forEach(e=>e.classList.add('cur'));if(!$('#qp').hidden)renderQ();
 setMeta(s)}
-async function play(i,ql,o={}){const s=songs[i];if(!s)return;if(ql)q=ql;let pos=o.pos!=null&&q[o.pos]===i?o.pos:q.indexOf(i);if(pos<0){q=[i];pos=0}qi=pos;if(NATIVE){cur=i;NA.src='n';NA._t=0;NA._at=performance.now();NA._run=false;if(!ql&&o.pos!=null&&nSync)SN.skipTo(qi);else nQueue();SN.play();NA.paused=false;ui(s);NA._pp=false;playUI();return}if(cfg.sil)silOn();else if(actx&&actx.state!=='running')actx.resume();const fade=!!o.fade&&cfg.xf>0,el=fade?A.find(x=>x!==au):au;if(!fade){if(xfading)stopFade();A.forEach(x=>{if(x!==el)x.pause()})}
+async function play(i,ql,o={}){const s=songs[i];if(!s)return;if(ql)q=ql;let pos=o.pos!=null&&q[o.pos]===i?o.pos:q.indexOf(i);if(pos<0){q=[i];pos=0}qi=pos;if(NATIVE){cur=i;NA.src='n';NA._t=TS(s);NA._at=performance.now();NA._run=false;if(!ql&&o.pos!=null&&nSync)SN.skipTo(qi);else nQueue();SN.play();NA.paused=false;ui(s);NA._pp=false;playUI();return}if(cfg.sil)silOn();else if(actx&&actx.state!=='running')actx.resume();const fade=!!o.fade&&cfg.xf>0,el=fade?A.find(x=>x!==au):au;if(!fade){if(xfading)stopFade();A.forEach(x=>{if(x!==el)x.pause()})}
  let f;try{f=await gf(s.h)}catch(e){if(!o.retry&&s.h.requestPermission){try{if(await s.h.requestPermission({mode:'read'})==='granted')return play(i,null,{...o,pos:qi,retry:1})}catch{}}if(fade)stopFade();cur=i;ui(s);return broken(null,s)}
  if(el._u)URL.revokeObjectURL(el._u);el._bad=false;el.src=el._u=URL.createObjectURL(f);el.defaultPlaybackRate=el.playbackRate=cfg.speed;const old=au;au=el;cur=i;ui(s);$('#td').textContent='0:00';if(fade){el.volume=0;startFade(old,el)}else el.volume=V();
  try{await el.play()}catch(e){if(e.name==='NotSupportedError')broken(el,s)}playUI()}
 function nextPos(d,auto){if(!q.length)return -1;if(shuf&&q.length>1){let n;do n=Math.floor(Math.random()*q.length);while(n===qi);return n}let n=qi+d;if(n>=q.length){if(!rep&&auto)return -1;n=0}if(n<0)n=q.length-1;return n}
-function nxt(d,auto){if(!q.length&&!(JAM&&NATIVE))return;if(NATIVE){if(!JAM&&!auto&&!shuf&&q.length>1&&(d>0||(au.currentTime||0)<=3)){const k=qi+(d>0?1:-1);if(k>=0&&k<q.length&&songs[q[k]]){qi=k;cur=q[k];NA._t=0;NA._at=performance.now();ui(songs[cur]);tu()}}if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
+function nxt(d,auto){if(!q.length&&!(JAM&&NATIVE))return;if(NATIVE){if(!JAM&&!auto&&!shuf&&q.length>1&&(d>0||(au.currentTime||0)<=3)){const k=qi+(d>0?1:-1);if(k>=0&&k<q.length&&songs[q[k]]){qi=k;cur=q[k];NA._t=TS(songs[cur]);NA._at=performance.now();ui(songs[cur]);tu()}}if(d>0)SN.next();else SN.prev();return}if(rep===2&&auto){au.currentTime=0;au.play();return}const n=nextPos(d,auto);if(n>=0)play(q[n],null,{pos:n})}
 const tog=()=>(au.src||(JAM&&JAM.st))&&(au.paused?au.play():au.pause());
 $('#pb').onclick=$('#mb').onclick=tog;
 $('#mfav').onclick=e=>{e.stopPropagation();$('#hb').onclick()};$('#mpv').onclick=e=>{e.stopPropagation();$('#pv').onclick()};$('#mnx').onclick=e=>{e.stopPropagation();$('#nx').onclick()};$('#pv').onclick=()=>{if(JAM&&JAM.role==='guest'){toast('Only the host can go back a song');return}prev()};$('#nx').onclick=()=>{if(JAM&&JAM.role==='guest'){jamVote();return}nxt(1)};
@@ -1112,7 +1127,11 @@ function orderPlay(L){if(!L||!L.length)return;if(JAM){jamShelfFrom(L,false);retu
 $('#mtx').onclick=()=>DK?openLy():plFly(true);$('#cl').onclick=()=>DK?show(tab):plFly(false);
 function playUI(){try{flowKick()}catch{}const p=au.paused;if(FS)$('#fspb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');$('#pb').innerHTML=p?PLAY:PAUSE;$('#mb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'20');$('#mini').classList.toggle('on',!p);$('#pl').classList.toggle('playing',!p);$('#pl').classList.toggle('on',!p);$('#pb2').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'26');if(DK)$('#nppb').innerHTML=(p?PLAY:PAUSE).replace(/32/g,'28');lyLoop()}
 function tu(){logListen();if(FS)fsProg();dkProg();if(!drag)wave(au.duration?au.currentTime/au.duration:0);$('#tc').textContent=fmt(au.currentTime);lyTick();xfCheck();countPlay()}
-A.forEach(el=>{el.onplay=el.onpause=()=>{if(el===au)playUI()};el.ontimeupdate=()=>{if(el===au)tu()};el.onloadedmetadata=()=>{if(el===au)$('#td').textContent=fmt(el.duration)};el.onplaying=()=>{if(el===au)fails=0};el.onended=()=>{if(el!==au||xfading)return;if(sleepEnd){sleepEnd=false;sleepLbl();toast('Sleep timer: music stopped');return}nxt(1,true)};el.onerror=()=>{if(el===au&&el.getAttribute('src'))broken(el,songs[cur])}});
+/* web and PC: keep playback inside the trim (Android does this itself) */
+function trimTick(el){if(NATIVE)return;const s=songs[cur],t=trimOf(s);if(!t||el.paused||el.seeking)return;
+ if(t.s>0&&el.currentTime<t.s-.4){el.currentTime=t.s;return}
+ if(t.e>0&&el.currentTime>=t.e-.05&&!xfading){el.pause();el.dispatchEvent(new Event('ended'))}}
+A.forEach(el=>{el.onplay=el.onpause=()=>{if(el===au)playUI()};el.ontimeupdate=()=>{if(el===au){trimTick(el);tu()}};el.addEventListener('loadedmetadata',()=>{const t=TS(songs[cur]);if(el===au&&t&&el.currentTime<t-.25)el.currentTime=t});el.onloadedmetadata=()=>{if(el===au)$('#td').textContent=fmt(el.duration)};el.onplaying=()=>{if(el===au)fails=0};el.onended=()=>{if(el!==au||xfading)return;if(sleepEnd){sleepEnd=false;sleepLbl();toast('Sleep timer: music stopped');return}nxt(1,true)};el.onerror=()=>{if(el===au&&el.getAttribute('src'))broken(el,songs[cur])}});
 /* the played part is one long wave drawn once and uncovered up to where the song is; while music plays the wave
    travels along gently (a small slide of one tiny line, nothing else redrawn), and it rests when paused or on Battery Saver */
 let wvOn=false;function wave(p){p=Math.min(1,Math.max(0,+p||0));const x=3+p*328;
@@ -1475,8 +1494,43 @@ function songMenu(i,ctx){const s=songs[i];if(!s)return;const it=[['Add to playli
  if(ctx!=='player'){const r=visRow(i);if(r)it.push(['Select songs',()=>selStart(r.parentElement,i)])}
  if(ctx==='pl'&&curPl)it.push(['Remove from this playlist',()=>{curPl.ids=curPl.ids.filter(x=>x!==s.path);savePls();renderPl();shelfR();toast('Removed from '+curPl.name)}]);
  if(ctx==='player'&&NATIVE)it.unshift(['Audio space: '+['Off','3D','8D'][cfg.space||0],()=>sheet({title:'Audio space',sub:'Best with headphones',items:[0,1,2].map(v=>[(v===(cfg.space||0)?'✓  ':'')+['Off','3D: music sits around you','8D: music circles your head'][v],()=>setSpace(v)])})]);
+ it.push([trimOf(s)?`Trim (${fmt(TS(s))} to ${TE(s)?fmt(TE(s)):'end'})`:'Trim',()=>trimSheet(i)]);
  it.push(['Share',()=>shareSong(s)],...(NATIVE&&SN.sendSong?[['Send to a friend',()=>sendSheet(i)]]:[]),...(LY[s.path]&&xnet()&&xnet().sendLyrics?[['Send lyrics',()=>lySendSheet([i],`“${s.title}”`)]]:[]),['Track details',()=>details(i)]);
  it.push([picked()?'Remove from Sonata':'Delete from phone',()=>delSong(s),'dg']);sheet({title:s.title,sub:s.artist,items:it})}
+/* the trim editor: drag the two handles, or set them from where the song is playing right now */
+async function songLen(i){const s=songs[i];if(!s)return 0;if(i===cur&&au.duration>0&&isFinite(au.duration))return au.duration;if(s.dur>0)return s.dur/1000;
+ if(NATIVE)return 0;try{const f=await gf(s.h),u=URL.createObjectURL(f),a=new Audio();a.preload='metadata';a.src=u;const d=await new Promise(r=>{a.onloadedmetadata=()=>r(a.duration);a.onerror=()=>r(0);setTimeout(()=>r(0),6000)});URL.revokeObjectURL(u);return isFinite(d)?d:0}catch{return 0}}
+function setTrim(i,st,en){const s=songs[i];if(!s)return;cfg.trim=cfg.trim||{};const D=songLen.last||0;
+ if(st<.5&&(!en||(D&&en>D-.5)))delete cfg.trim[s.path];else cfg.trim[s.path]={s:Math.max(0,+st.toFixed(1)),e:en&&!(D&&en>D-.5)?+en.toFixed(1):0};saveCfg();
+ if(NATIVE&&q.includes(i)&&!JAM){const wasCur=i===cur,p=au.currentTime,ts=TS(s),te=TE(s);let pos=p;if(wasCur&&(p<ts||(te&&p>te-1)))pos=ts;
+  SN.setQueue(JSON.stringify(q.map(nItem)),qi,wasCur?Math.max(0,Math.round((pos-ts)*1000)):Math.max(0,Math.round((p-TS(songs[cur]))*1000)),!au.paused);nSync=true;if(wasCur){NA._t=pos;NA._at=performance.now()}}
+ else if(!NATIVE&&i===cur){const ts=TS(s),te=TE(s);if(au.currentTime<ts||(te&&au.currentTime>te-1))au.currentTime=ts}
+ if(typeof renderQ==='function'&&!$('#qp').hidden)renderQ()}
+async function trimSheet(i){const s=songs[i];if(!s)return;const D=await songLen(i);songLen.last=D;
+ if(!(D>2)){toast("Can't trim this song: Sonata couldn't tell how long it is");return}
+ const t=trimOf(s)||{s:0,e:0};let a=t.s||0,b=t.e>0?Math.min(t.e,D):D;const live=()=>i===cur;
+ sheet({title:'Trim',sub:`${s.title} · ${s.artist}`,html:`<div class="trm"><div class="trb" id="trb" aria-hidden="true"><i class="trx" id="trx1"></i><i class="trx" id="trx2"></i><i class="trsel" id="trsel"></i><i class="trnow" id="trnow"></i><b class="trh" data-h="a" id="tra"></b><b class="trh" data-h="b" id="trbb"></b></div>
+  <div class="trt"><span>Starts<b id="trs"></b></span><span>Plays for<b id="trl"></b></span><span>Ends<b id="tre"></b></span></div>
+  <div class="trn"><span>Start</span><button class="bt" data-n="a" data-d="-1" aria-label="Start one second earlier">−1s</button><button class="bt" data-n="a" data-d="1" aria-label="Start one second later">+1s</button><button class="bt" id="trS">Start here</button></div>
+  <div class="trn"><span>End</span><button class="bt" data-n="b" data-d="-1" aria-label="End one second earlier">−1s</button><button class="bt" data-n="b" data-d="1" aria-label="End one second later">+1s</button><button class="bt" id="trE">End here</button></div>
+  <p class="trh2" id="trhint"></p>
+  <div class="row2"><button class="bt" id="trR">Undo trim</button><button class="bt m" id="trO">Save</button></div></div>`,
+  init:el=>{const bar=el.querySelector('#trb'),pc=v=>(v/D*100)+'%';
+   const draw=()=>{el.querySelector('#tra').style.left=pc(a);el.querySelector('#trbb').style.left=pc(b);const sel=el.querySelector('#trsel');sel.style.left=pc(a);sel.style.width=((b-a)/D*100)+'%';
+    el.querySelector('#trx1').style.width=pc(a);const x2=el.querySelector('#trx2');x2.style.left=pc(b);x2.style.width=((D-b)/D*100)+'%';
+    el.querySelector('#trs').textContent=fmt(a);el.querySelector('#tre').textContent=fmt(b);el.querySelector('#trl').textContent=fmt(b-a);
+    el.querySelector('#trS').disabled=el.querySelector('#trE').disabled=!live();el.querySelector('#trhint').textContent=live()?'Start here and End here use where the song is playing right now.':'Play this song to set the start and end while you listen.'};
+   const now=()=>{const n=el.querySelector('#trnow');if(!n||!n.isConnected)return;if(live()){n.hidden=false;n.style.left=pc(Math.min(D,au.currentTime||0))}else n.hidden=true;requestAnimationFrame(now)};
+   const clampA=v=>Math.max(0,Math.min(v,b-3)),clampB=v=>Math.min(D,Math.max(v,a+3));
+   let drag=null;bar.addEventListener('pointerdown',e=>{const r=bar.getBoundingClientRect(),v=(e.clientX-r.left)/r.width*D;drag=e.target.dataset.h||(Math.abs(v-a)<Math.abs(v-b)?'a':'b');try{bar.setPointerCapture(e.pointerId)}catch{}move(e);e.preventDefault()});
+   const move=e=>{if(!drag)return;const r=bar.getBoundingClientRect(),v=Math.round(((e.clientX-r.left)/r.width*D)*2)/2;if(drag==='a')a=clampA(v);else b=clampB(v);draw()};
+   bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',()=>drag=null);bar.addEventListener('pointercancel',()=>drag=null);
+   el.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{const d=+x.dataset.d;if(x.dataset.n==='a')a=clampA(a+d);else b=clampB(b+d);draw()});
+   el.querySelector('#trS').onclick=()=>{if(live()){a=clampA(Math.round(au.currentTime*2)/2);draw()}};
+   el.querySelector('#trE').onclick=()=>{if(live()){b=clampB(Math.round(au.currentTime*2)/2);draw()}};
+   el.querySelector('#trR').onclick=()=>{closeSheet();setTrim(i,0,0);toast('Trim removed')};
+   el.querySelector('#trO').onclick=()=>{closeSheet();setTrim(i,a,b);toast(trimOf(s)?`Trimmed: plays ${fmt(a)} to ${fmt(b)}`:'Trim removed')};
+   draw();now()}})}
 function enqueue(i,next,quiet){if(cur<0||!q.length){play(i,[i]);return}
  if(q[qi]===i&&cfg.nodup){if(!quiet)toast('That song is already playing');return}
  if(cfg.nodup){for(let k=q.length-1;k>=0;k--)if(q[k]===i&&k!==qi){q.splice(k,1);if(NATIVE)SN.remove(k);if(k<qi)qi--}}
@@ -1581,7 +1635,7 @@ function chips(){const on=cfg.tabs.filter(t=>t[1]).map(t=>t[0]);if(shelf!=='lib'
 function broken(el,s){if(el){if(el._bad)return;el._bad=true}if(xfading)stopFade();fails++;if(fails>Math.min(q.length,6)){fails=0;toast("Several songs in a row couldn't play. Try rescanning your music folder.");return}toast(`Couldn't play "${s?s.title:'that song'}", so it was skipped`);setTimeout(()=>{const n=nextPos(1,true);if(n>=0)play(q[n],null,{pos:n})},400)}
 function startFade(old,el){xfading=true;const d=Math.max(1,cfg.xf)*1000,t0=performance.now();clearInterval(xfT);xfT=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/d);try{el.volume=k*V();old.volume=(1-k)*V()}catch{}if(k>=1)stopFade()},50)}
 function stopFade(){clearInterval(xfT);xfT=0;xfading=false;A.forEach(x=>{if(x!==au){x.pause();x.volume=1}});au.volume=V()}
-function xfCheck(){if(!IOS&&cfg.xf>0&&!xfading&&!sleepEnd&&rep!==2&&!au.paused&&au.duration&&au.duration>cfg.xf*2+2&&au.duration-au.currentTime<=cfg.xf){const n=nextPos(1,true);if(n>=0){xfading=true;play(q[n],null,{pos:n,fade:true})}}}
+function xfCheck(){if(!IOS&&cfg.xf>0&&!xfading&&!sleepEnd&&rep!==2&&!au.paused&&au.duration&&(TE(songs[cur])||au.duration)>cfg.xf*2+2&&(TE(songs[cur])||au.duration)-au.currentTime<=cfg.xf){const n=nextPos(1,true);if(n>=0){xfading=true;play(q[n],null,{pos:n,fade:true})}}}
 function silOn(){if(NATIVE){SN.setSkipSilence(!!cfg.sil&&!CAST&&!BS());return}if(IOS||!cfg.sil||BS()){clearInterval(silT);silT=0;return}try{if(!actx){actx=new(window.AudioContext||window.webkitAudioContext)();A.forEach(el=>{const sn=actx.createMediaElementSource(el),an=actx.createAnalyser();an.fftSize=1024;sn.connect(an);an.connect(actx.destination);ans.set(el,an)})}if(actx.state!=='running')actx.resume()}catch{cfg.sil=false;saveCfg();setUI();toast("Skip silence isn't supported in this browser");return}
  if(!silT){silLast=performance.now();silT=setInterval(()=>{const now=performance.now(),dt=(now-silLast)/1000;silLast=now;if(au.paused||!au.duration)return;if(actx.state!=='running')actx.resume();const an=ans.get(au);if(!an)return;const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v));quiet=m<.01?quiet+dt:0;const t=au.currentTime,rem=au.duration-t;if(quiet>=1.2&&rem<25&&rem>.5&&!xfading){quiet=0;nxt(1,true)}else if(quiet>=.4&&t<12){quiet=0;au.currentTime=Math.min(au.duration-1,t+1)}},250)}}
 /* ---------- settings ---------- */
@@ -1765,9 +1819,9 @@ wave(0);playUI();
 
 /* ---------- Android app layer (only active inside the Sonata APK) ---------- */
 let nSync=false,pendDel=null;
-const nItem=k=>{const s=songs[k];return{id:s.nid,t:s.title,a:s.artist,al:s.album||'',ai:s.albumId||0}};
+const nItem=k=>{const s=songs[k],o={id:s.nid,t:s.title,a:s.artist,al:s.album||'',ai:s.albumId||0},ts=TS(s),te=TE(s);if(ts)o.ts=Math.round(ts*1000);if(te)o.te=Math.round(te*1000);return o};
 function nQueue(){SN.setQueue(JSON.stringify(q.map(nItem)),qi,0,true);nSync=true}
-function nResync(){if(!q.length){SN.setQueue('[]',0,0,false);nSync=true;return}SN.setQueue(JSON.stringify(q.map(nItem)),qi,Math.round(au.currentTime*1000),!au.paused);nSync=true}
+function nResync(){if(!q.length){SN.setQueue('[]',0,0,false);nSync=true;return}SN.setQueue(JSON.stringify(q.map(nItem)),qi,Math.max(0,Math.round((au.currentTime-TS(songs[cur]))*1000)),!au.paused);nSync=true}
 function oneMove(o){let a=0,b=o.length-1;while(a<o.length&&o[a]===a)a++;if(a>=o.length)return[];while(o[b]===b)b--;if(o[a]===b){for(let k=a+1;k<=b;k++)if(o[k]!==k-1)return null;return[b,a]}if(o[b]===a){for(let k=a;k<b;k++)if(o[k]!==k+1)return null;return[a,b]}return null}
 function nClean(o){const parts=o.p.split('/'),file=parts.pop(),folder=parts.pop()||'',base=file.replace(/\.[^.]+$/,'');let t=(o.t||base).trim(),a=(!o.a||o.a==='<unknown>')?'':o.a.trim();
  if(t===base){t=t.replace(/_/g,' ').replace(/\s+/g,' ').trim();const m=t.split(' - ');if(m.length>1&&!a){a=m[0].trim();t=m.slice(1).join(' - ').trim()}}
@@ -1802,8 +1856,9 @@ function nst(e){if(JAM){jamNst(e);return}if(e.qh!==undefined&&e.qh!==nQh){nQh=e.
   if(nFirst&&e.n){if(!!e.sh!==shuf){shuf=!!e.sh;cfg.shuf=shuf;saveCfg();shufUI()}if(e.rp!==rep){rep=e.rp;cfg.rep=rep;saveCfg();repUI()}}
   if((e.oh||0)!==nOh){nOh=e.oh||0;if(nOh)qOrdFetch();else{qOrd=[];if(!$('#qp').hidden)renderQ()}}}
  if(e.idx>=0&&e.idx<q.length&&e.idx!==qi){qi=e.idx;cur=q[qi];const s=songs[cur];if(s)ui(s)}
+ {const ts=TS(songs[cur]);if(ts)NA._t+=ts}
  /* some files don't say how long they are; then use the length Android found when it scanned the song */
- const sd=songs[cur]&&songs[cur].dur>0?songs[cur].dur/1000:NaN,d=e.dur>0?e.dur/1000:sd;if(d!==NA.duration&&!(isNaN(d)&&isNaN(NA.duration))){NA.duration=d;$('#td').textContent=fmt(d)}
+ const sd=songs[cur]&&songs[cur].dur>0?songs[cur].dur/1000:NaN,tr=trimOf(songs[cur]),d=tr&&sd>0?sd:e.dur>0?e.dur/1000+TS(songs[cur]):sd;if(d!==NA.duration&&!(isNaN(d)&&isNaN(NA.duration))){NA.duration=d;$('#td').textContent=fmt(d)}
  if(NA._pp!==NA.paused){NA._pp=NA.paused;playUI()}tu()}
 /* Clean up library: songs you rarely touch (played at most once, not in the last 30 days,
    not a favourite, not in a playlist, not just downloaded), least played first. */
